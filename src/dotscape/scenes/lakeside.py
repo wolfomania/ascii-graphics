@@ -174,7 +174,8 @@ GRAIN = 0.075  # ...by up to this much
 
 
 # ---- colours, sampled from the original -----------------------------------------
-SKY = seasons((205, 236, 200), (240, 232, 192), (205, 218, 232))
+SKY = seasons((205, 236, 200), (221, 232, 210), (206, 223, 237))
+SKY_HIGH = seasons((168, 224, 188), (176, 204, 195), (178, 190, 208))  # ...at the top edge
 HILL = seasons((118, 150, 116), (172, 132, 82), (186, 198, 214))  # far hillside at the top
 HILL_FOOT = seasons((62, 98, 86), (75, 95, 60), (140, 153, 172))  # ...and where it ends
 PINES = seasons((26, 55, 48), (34, 58, 30), (52, 61, 79))  # trees on the far shore
@@ -483,7 +484,8 @@ class Lakeside(Scene):
         ridge = 37.0 + 3.0 * (value2(x[0] * 0.05, x[0] * 0, self.seed + 17) - 0.5) * 2
         depth = np.clip((y - ridge[None, :]) / (TREETOPS - ridge[None, :]), 0.0, 1.0)[..., None]
         hill = self.tone(HILL) + (self.tone(HILL_FOOT) - self.tone(HILL)) * depth
-        sky = np.broadcast_to(self.tone(SKY), (H, W, 3))
+        high = np.clip(1.0 - y / 20.0, 0.0, 1.0)[..., None]  # the sky deepens towards the top
+        sky = self.tone(SKY) + (self.tone(SKY_HIGH) - self.tone(SKY)) * high
         over = np.clip(ridge[None, :] - y + 0.5, 0.0, 1.0)[..., None]
         img = (hill * (1 - over) + sky * over).astype(F32)
         # a warm glow under the leaves where the sun gets through
