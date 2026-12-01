@@ -14,3 +14,6 @@ wheels/
 *.png
 !docs/*.png
 .coverage
+
+# Renders and working data
+out/

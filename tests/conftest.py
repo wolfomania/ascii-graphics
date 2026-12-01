@@ -17,3 +17,9 @@ def _pygame():
 @pytest.fixture(scope="session")
 def meadow():
     return get_scene("meadow", seed=7)
+
+
+@pytest.fixture(scope="session")
+def lakeside():
+    # shared across the suite: draw() rewrites .stats, so read stats right after a draw
+    return get_scene("lakeside", seed=7)

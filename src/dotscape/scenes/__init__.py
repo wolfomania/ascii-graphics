@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 from .base import Scene
+from .lakeside import Lakeside
 from .meadow import Meadow
 
-SCENES: dict[str, type[Scene]] = {Meadow.name: Meadow}
+SCENES: dict[str, type[Scene]] = {Meadow.name: Meadow, Lakeside.name: Lakeside}
 
 
 def get_scene(name: str, seed: int = 7) -> Scene:

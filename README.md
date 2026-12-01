@@ -6,14 +6,23 @@ Procedural dot-matrix scenes drawn entirely by code, with a live panel that show
 
 ![Spring, summer, autumn and winter frames](docs/seasons.jpg)
 
-No images are loaded, traced or converted. Every dot comes from maths:
+No images are loaded or converted. Every dot comes from maths:
 
 - **Fractal value noise** for clouds, mountain ridges, grass, ice and foliage.
-- **A recursive branching rule** for the tree, grown once from a seed.
+- **A recursive branching rule** for meadow's tree, grown once from a seed.
 - **Sine waves** for wind, gusts, water wobble and flicker.
 - **Stateless particles** (petals, falling leaves, fireflies, birds, snow). Each one's position is a pure function of time.
 
-The year cycles spring → summer → autumn → winter every 24 seconds. Leaves bud, blossom, turn and fall. Snow settles and melts, the pond freezes, and the lantern lights up as the evenings draw in.
+## Scenes
+
+Choose a scene with `--scene`. Both render 720x1280 at their default dot pitch: a 720x864 picture above a 416 px code panel.
+
+- **`meadow`** (default). A lone tree by a mountain pond, pictured above. The year cycles spring → summer → autumn → winter every 24 seconds: leaves bud, blossom, turn and fall, snow settles and melts, the pond freezes, and the lantern lights up as the evenings draw in.
+- **`lakeside`**. A willow leans over a lake, and a swing hangs from its low limb. Summer, autumn and winter pass in a seamless 21-second loop, with falling leaves, leaping fish, a butterfly and a winter snowfall.
+
+![Lakeside, round version, in summer, autumn and winter](docs/lakeside.jpg)
+
+**Credit:** `lakeside` recreates a piece by the Instagram artist `@dwcminh.ascii`, with the artist's permission. The code is new: element placement was measured from the artist's published video, and none of the artist's source code was used.
 
 ## Install
 
@@ -26,36 +35,79 @@ uv sync            # or: pip install -e .
 
 ## Usage
 
+### Meadow (default scene)
+
 ```bash
-uv run dotscape                          # play live in a window
+uv run dotscape play                     # play live in a window
 uv run dotscape render out.mp4           # export one full loop (720x1280, 30 fps)
 uv run dotscape render out.mp4 --seconds 10 --fps 60
 uv run dotscape still frame.png --t 14   # one frame at t = 14 s
 ```
 
+### Lakeside
+
+Put `--scene lakeside` before the command.
+
+```bash
+uv run dotscape --scene lakeside play                    # play live in a window
+uv run dotscape --scene lakeside render lakeside.mp4     # export the full 21 s loop (720x1280, 30 fps)
+uv run dotscape --scene lakeside still frame.png --t 10  # one frame at t = 10 s
+```
+
+### Round picture
+
+`--shape round` cuts the picture's corners and fades them into `--background`. Quote the colour: an unquoted `#` starts a shell comment.
+
+```bash
+uv run dotscape --scene lakeside --shape round --background '#0b0f14' render lakeside-round.mp4
+```
+
+### Options
+
 Global options go before the command:
 
 | Option | Effect |
 |---|---|
-| `--scene NAME` | Scene to draw (default `meadow`). |
-| `--seed N` | Grows a different tree and scatters different particles. |
-| `--cell PX` | Size of one dot in screen pixels (default 6). |
+| `--scene {lakeside,meadow}` | Scene to draw (default `meadow`). |
+| `--seed SEED` | Seeds the noise and the particle scatter (default 7). Meadow also grows a different tree. |
+| `--cell CELL` | Dot pitch in screen pixels, at least 2. Default: the scene's own (meadow 6, lakeside 5.33). |
 | `--no-code` | Hide the source panel. |
-| `--no-dither` | Skip the palette and Bayer dithering. |
-| `--handle TEXT` | Caption in the lower-left corner. |
+| `--no-dither` | Skip the palette and Bayer dithering. No effect on lakeside, which does not dither. |
+| `--handle HANDLE` | Credit above the stats, in the lower-left corner. Default: the scene's own (`@dotscape` for meadow, `@dwcminh.ascii` for lakeside). |
+| `--shape {square,round}` | Outline of the picture (default `square`). `round` cuts the corners and fades them into `--background`. |
+| `--background BACKGROUND` | Colour the round corners fade into: `#rrggbb`, `#rgb`, `black` or `white`; the `#` is optional (default `#000000`). |
+| `--corner CORNER` | Round corner radius as a fraction of the picture's shorter side, 0 to 0.5 (default 0.16). |
+| `--feather FEATHER` | Width of the round corner fade in pixels (default 30). |
+
+Command options go after the command:
+
+| Option | Effect |
+|---|---|
+| `play --scale SCALE` | Window scale; 0 fits the screen (default 0). |
+| `render --seconds SECONDS` | Length of the export; 0 exports one full loop (default 0). |
+| `render --fps FPS` | Frames per second (default 30). |
+| `render --start START` | Time in seconds at which the export starts (default 0). |
+| `still --t T` | Time in seconds of the frame (default 8). |
+
+MP4 video needs an even width and height. When a `--cell` gives an odd frame size (lakeside is 135 dots wide, so an odd whole-number `--cell` such as 3, 5 or 7 does), `render` drops the last pixel column or row.
 
 Live window keys: `space` pause, `←`/`→` seek one second, `c` toggle the code panel, `s` screenshot, `q` quit.
 
 ## How it works
 
 ```
-scene.draw(t)          120x144 float RGB canvas, pure function of t
+scene.draw(t)          float RGB canvas, pure function of t
+                       (meadow 120x144 dots, lakeside 135x162)
   │  traced by sys.settrace → list of executed source lines
   ▼
 palette.quantize       4x4 Bayer ordered dither onto a ~70-colour palette
+                       (skipped when the scene's dither strength is 0)
   ▼
 DotRenderer            nearest-scale ×cell, multiply by a round-dot mask,
                        add blurred haze between dots and bloom on bright ones
+  ▼
+Outline                --shape round: each dot fades into the background
+                       colour toward the corners (square: unchanged)
   ▼
 Compositor             caption overlay + CodePanel (tokenizer-highlighted
                        source, scrolls to follow the executed lines)
@@ -67,10 +119,13 @@ window (pygame)  |  MP4 (raw RGB piped into ffmpeg)  |  PNG
 |---|---|
 | `noise.py` | Seeded value noise, fBm and 1D ridges; table lookup, no dependencies. |
 | `draw.py` | Vectorised primitives: blend, capsules, disc stamping, blob fields, box blur. |
-| `seasons.py` | Season weights and derived `Year` values (leafage, snow) as functions of time. |
+| `cells.py` | Geometry on the cell canvas: measured profiles, polygons, soft strokes, rank stretch, particle splats. |
+| `seasons.py` | Meadow's season weights and derived `Year` values (leafage, snow) as functions of time. |
 | `palette.py` | Palette ramps, nearest-colour lookup table, ordered dithering. |
-| `scenes/meadow.py` | The scene. It is also the file shown in the code panel. |
+| `scenes/base.py` | The `Scene` contract and `Look`: a scene's dot pitch, dot shape, glow, dither strength and credit handle. |
+| `scenes/meadow.py`, `scenes/lakeside.py` | The scenes. The selected scene's file is the one shown in the code panel. |
 | `render/dots.py` | Low-res image → dot grid using pygame blits (C-speed at full resolution). |
+| `render/shape.py` | Square or round outline; fades the corners of a round picture into the background colour. |
 | `render/tracer.py` | Records executed lines of the scene file, capping loop repeats. |
 | `render/codepanel.py` | Editor-style panel with syntax highlighting and smooth scrolling. |
 | `render/compositor.py` | Assembles a frame. |
@@ -80,7 +135,7 @@ Because `draw(t)` holds no state between frames, live playback, seeking and expo
 
 ## Writing a scene
 
-Subclass `dotscape.scenes.base.Scene`, implement `draw(t) -> (height, width, 3) float32`, fill `self.stats` with whatever the caption should show, and register the class in `scenes/__init__.py`. Write the code to be read: it appears on screen.
+Subclass `dotscape.scenes.base.Scene`, implement `draw(t) -> (height, width, 3) float32`, fill `self.stats` with whatever the caption should show, and register the class in `scenes/__init__.py`. Set `look = Look(...)` to change the scene's defaults for dot pitch, dither and credit handle. Write the code to be read: it appears on screen.
 
 ## Development
 

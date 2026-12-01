@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import argparse
+import math
 import sys
 import time
 from pathlib import Path
 
 from .render.compositor import Compositor, FrameOptions, init_pygame
+from .render.shape import Shape, parse_colour
 from .scenes import SCENES, get_scene
 
 HELP_KEYS = "space pause · ←/→ seek 1s · c code panel · s screenshot · q quit"
@@ -17,10 +19,27 @@ def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="dotscape", description=__doc__)
     p.add_argument("--scene", default="meadow", choices=sorted(SCENES))
     p.add_argument("--seed", type=int, default=7)
-    p.add_argument("--cell", type=int, default=6, help="dot size in screen pixels")
+    p.add_argument(
+        "--cell", type=float, default=None, help="dot pitch in screen pixels (default: per scene)"
+    )
     p.add_argument("--no-code", action="store_true", help="hide the source panel")
     p.add_argument("--no-dither", action="store_true", help="skip the palette and dithering")
-    p.add_argument("--handle", default="@dotscape", help="caption shown in the corner")
+    p.add_argument("--handle", default=None, help="credit above the stats (default: per scene)")
+    p.add_argument(
+        "--shape", choices=("square", "round"), default="square", help="outline of the picture"
+    )
+    p.add_argument(
+        "--background",
+        default="#000000",
+        help="colour the round corners fade into: #rrggbb, #rgb, black or white",
+    )
+    p.add_argument(
+        "--corner",
+        type=float,
+        default=0.16,
+        help="round corner radius, fraction of the shorter side (0 to 0.5)",
+    )
+    p.add_argument("--feather", type=float, default=30.0, help="round corner fade, in pixels")
     sub = p.add_subparsers(dest="command")
 
     play = sub.add_parser("play", help="open a window and play live (default)")
@@ -38,21 +57,29 @@ def build_parser() -> argparse.ArgumentParser:
     return p
 
 
+def make_shape(args: argparse.Namespace) -> Shape:
+    try:
+        return Shape(args.shape, args.corner, args.feather, parse_colour(args.background))
+    except ValueError as exc:
+        raise SystemExit(f"dotscape: {exc}") from None
+
+
 def make_compositor(args: argparse.Namespace, fps: int = 30) -> Compositor:
-    if args.cell < 2:
-        raise SystemExit("--cell must be at least 2")
+    if args.cell is not None and not (math.isfinite(args.cell) and args.cell >= 2):
+        raise SystemExit("--cell must be a finite number, at least 2")
     opts = FrameOptions(
         cell=args.cell,
         show_code=not args.no_code,
-        dither=0.0 if args.no_dither else 0.9,
+        dither=0.0 if args.no_dither else None,
         handle=args.handle,
         fps=fps,
+        shape=make_shape(args),
     )
     return Compositor(get_scene(args.scene, args.seed), opts)
 
 
 def cmd_render(args: argparse.Namespace) -> int:
-    from .export import render_video
+    from .export import render_video, video_size
 
     if args.fps < 1:
         raise SystemExit("--fps must be at least 1")
@@ -67,7 +94,8 @@ def cmd_render(args: argparse.Namespace) -> int:
             print(f"\r{done}/{total} frames", end="", file=sys.stderr, flush=True)
 
     frames = render_video(comp, args.output, seconds, args.fps, args.start, progress)
-    print(f"\nwrote {args.output} ({frames} frames, {comp.size[0]}x{comp.size[1]})")
+    w, h = video_size(comp.size)
+    print(f"\nwrote {args.output} ({frames} frames, {w}x{h})")
     return 0
 
 
@@ -89,7 +117,7 @@ def cmd_play(args: argparse.Namespace) -> int:  # pragma: no cover - needs a dis
 
     def open_window(comp: Compositor) -> tuple[pygame.Surface, tuple[int, int]]:
         # fit the screen unless a scale was given; redone when the panel toggles
-        scale = args.scale or min(1.0, 0.9 * screen_h / comp.size[1])
+        scale = getattr(args, "scale", 0.0) or min(1.0, 0.9 * screen_h / comp.size[1])
         size = (int(comp.size[0] * scale), int(comp.size[1] * scale))
         return pygame.display.set_mode(size), size
 

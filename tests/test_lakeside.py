@@ -1,0 +1,169 @@
+"""The lakeside scene: frame format, a pure and looping year, and the caption numbers.
+
+Pixel colours are deliberately not checked: the picture is still being tuned.
+"""
+
+import math
+import re
+
+import numpy as np
+import pytest
+
+from dotscape.scenes import SCENES
+from dotscape.scenes.lakeside import ALOFT, GLINTS, LOOP, Lakeside, curve, season_of, swing_angle
+
+# one moment every three seconds, so each season and the end of the year are drawn
+YEAR = [0.5, 3.5, 6.5, 9.5, 12.5, 14.5, 17.5, 20.5]
+LEAFY = re.compile(
+    r"(?P<season>summer|autumn) +sparkles +(?P<sparkles>\d+) +leaves +(?P<count>\d+)"
+    r" +swing (?P<swing>[+-]\d+\.\d)°"
+)
+WINTER = re.compile(
+    r"(?P<season>winter) +sparkles +(?P<sparkles>\d+) +flakes +(?P<count>\d+)"
+    r" +swing (?P<swing>[+-]\d+\.\d)°"
+)
+
+
+def test_lakeside_is_registered_with_a_135_by_162_canvas_and_a_21_second_year(lakeside):
+    assert SCENES["lakeside"] is Lakeside
+    assert (lakeside.width, lakeside.height) == (135, 162)
+    assert lakeside.loop == LOOP == 21.0
+
+
+@pytest.mark.parametrize("t", YEAR)
+def test_draw_returns_a_finite_rgb_canvas_in_range(lakeside, t):
+    img = lakeside.draw(t)
+    assert img.shape == (162, 135, 3)
+    assert np.isfinite(img).all()
+    assert img.min() >= 0.0 and img.max() <= 1.0
+
+
+@pytest.mark.parametrize("t", YEAR)
+def test_draw_returns_float32_all_year_round(lakeside, t):
+    img = lakeside.draw(t)
+    assert img.dtype == np.float32, f"draw({t}) returned {img.dtype}"
+
+
+def test_draw_gives_the_same_frame_for_the_same_time(lakeside):
+    assert np.array_equal(lakeside.draw(5.0), lakeside.draw(5.0))
+
+
+def test_draw_does_not_depend_on_which_frames_came_before(lakeside):
+    first = lakeside.draw(3.0)
+    first_caption = lakeside.caption()
+    lakeside.draw(8.0)
+    again = lakeside.draw(3.0)
+    assert np.array_equal(first, again)
+    assert lakeside.caption() == first_caption
+
+
+def test_scenes_with_the_same_seed_draw_the_same_frame_whatever_they_drew_before():
+    used, fresh = Lakeside(), Lakeside()
+    used.draw(8.0)
+    assert np.array_equal(used.draw(3.0), fresh.draw(3.0))
+
+
+@pytest.mark.parametrize("t", [0.25, 3.25, 8.75, 11.25, 14.75, 17.25, 20.75])
+def test_the_year_repeats_exactly_after_21_seconds(lakeside, t):
+    # these times are exact in binary, so t and t + 21 reduce to the same moment
+    now = lakeside.draw(t)
+    stats_now = dict(lakeside.stats)
+    a_year_on = lakeside.draw(t + LOOP)
+    assert np.array_equal(now, a_year_on)
+    assert lakeside.stats == stats_now
+
+
+@pytest.mark.parametrize("t", [0.07, 3.37, 8.83, 11.77, 16.21, 19.57, 20.93])
+def test_the_year_repeats_to_within_rounding_for_any_time(lakeside, t):
+    now, a_year_on = lakeside.draw(t), lakeside.draw(t + LOOP)
+    assert np.abs(now - a_year_on).max() < 1e-4
+
+
+@pytest.mark.parametrize(
+    ("t", "season"), [(0.5, "summer"), (6.0, "autumn"), (13.0, "winter"), (20.0, "summer")]
+)
+def test_season_label_follows_the_year(lakeside, t, season):
+    lakeside.draw(t)
+    assert season_of(t) == season
+    assert lakeside.stats["season"] == season
+
+
+@pytest.mark.parametrize("t", [0.0, 5.9, 6.0, 12.9, 13.0, 19.99, 20.0])
+def test_season_label_repeats_every_year(t):
+    assert season_of(t) == season_of(t + LOOP) == season_of(t - LOOP)
+
+
+@pytest.mark.parametrize("t", [0.0, 0.7, 1.05, 2.1, 3.3, 12.34, 20.9, 25.0])
+def test_swing_angle_follows_a_sine_that_peaks_at_3_7_degrees_every_4_2_seconds(t):
+    assert swing_angle(t) == pytest.approx(3.7 * math.sin(2 * math.pi * t / 4.2), abs=1e-9)
+
+
+def test_swing_angle_stays_within_its_peak_and_repeats_every_year():
+    angles = [swing_angle(t) for t in np.linspace(0.0, LOOP, 400)]
+    assert max(abs(a) for a in angles) <= 3.7 + 1e-9
+    assert swing_angle(1.05) == pytest.approx(3.7)
+    assert swing_angle(3.3 + LOOP) == pytest.approx(swing_angle(3.3))
+
+
+@pytest.mark.parametrize("t", [0.5, 8.0, 16.0])
+def test_stats_report_the_swing_angle_of_the_frame(lakeside, t):
+    lakeside.draw(t)
+    assert lakeside.stats["swing"] == pytest.approx(swing_angle(t))
+
+
+@pytest.mark.parametrize("t", [0.5, 8.0])
+def test_caption_of_a_leafy_frame_lists_sparkles_leaves_and_swing(lakeside, t):
+    lakeside.draw(t)
+    caption = lakeside.caption()
+    match = LEAFY.fullmatch(caption)
+    assert match, caption
+    assert match["season"] == lakeside.stats["season"]
+    assert int(match["sparkles"]) == lakeside.stats["sparkles"]
+    assert int(match["count"]) == lakeside.stats["leaves"]
+    assert float(match["swing"]) == pytest.approx(lakeside.stats["swing"], abs=0.05)
+
+
+@pytest.mark.parametrize("t", [13.5, 16.0, 19.0])
+def test_caption_of_a_winter_frame_lists_sparkles_flakes_and_swing(lakeside, t):
+    lakeside.draw(t)
+    caption = lakeside.caption()
+    match = WINTER.fullmatch(caption)
+    assert match, caption
+    assert int(match["sparkles"]) == lakeside.stats["sparkles"]
+    assert int(match["count"]) == lakeside.stats["flakes"]
+    assert float(match["swing"]) == pytest.approx(lakeside.stats["swing"], abs=0.05)
+
+
+@pytest.mark.parametrize(("t", "leaves"), [(8.0, 25), (11.0, 63), (20.4, 0)])
+def test_leaves_in_the_air_follow_the_aloft_track(lakeside, t, leaves):
+    lakeside.draw(t)
+    assert lakeside.stats["leaves"] == math.floor(curve(t, ALOFT) + 0.5) == leaves
+
+
+@pytest.mark.parametrize("t", [8.3, 10.6, 12.2])
+def test_leaves_in_the_air_round_the_track_to_the_nearest_leaf(lakeside, t):
+    # between keyframes the track is a fraction of a leaf; at these times about .6
+    lakeside.draw(t)
+    assert lakeside.stats["leaves"] == math.floor(curve(t, ALOFT) + 0.5)
+
+
+@pytest.mark.parametrize("t", [13.5, 16.0, 19.0])
+def test_winter_flurry_keeps_around_75_flakes_in_view(lakeside, t):
+    lakeside.draw(t)
+    assert 65 <= lakeside.stats["flakes"] <= 85
+
+
+@pytest.mark.parametrize("t", [0.5, 3.0, 9.0])
+def test_no_snow_falls_before_winter(lakeside, t):
+    lakeside.draw(t)
+    assert lakeside.stats["flakes"] == 0
+
+
+@pytest.mark.parametrize("t", [0.5, 3.0, 5.0, 8.5, 12.5, 14.0, 17.0, 20.5])
+def test_sparkles_stay_near_the_glints_track(lakeside, t):
+    lakeside.draw(t)
+    assert lakeside.stats["sparkles"] == pytest.approx(curve(t, GLINTS), rel=0.3)
+
+
+def test_caption_before_the_first_frame_names_the_scene():
+    assert Lakeside(seed=7).caption() == "lakeside"

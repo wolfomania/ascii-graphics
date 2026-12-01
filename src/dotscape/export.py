@@ -17,14 +17,23 @@ class FFmpegMissingError(RuntimeError):
     pass
 
 
+def video_size(size: tuple[int, int]) -> tuple[int, int]:
+    """Size of the exported video: yuv420p needs even sides, so an odd last column or row goes."""
+    w, h = size
+    return w - w % 2, h - h % 2
+
+
 def ffmpeg_command(path: Path, size: tuple[int, int], fps: int, crf: int = 18) -> list[str]:
     exe = shutil.which("ffmpeg")
     if exe is None:
         raise FFmpegMissingError("ffmpeg was not found on PATH; install it to export video")
     w, h = size
+    vw, vh = video_size(size)
+    crop = ["-vf", f"crop={vw}:{vh}:0:0"] if (vw, vh) != (w, h) else []
     return [
         exe, "-y", "-loglevel", "error",
         "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{w}x{h}", "-r", str(fps), "-i", "-",
+        *crop,
         "-c:v", "libx264", "-preset", "medium", "-crf", str(crf), "-pix_fmt", "yuv420p",
         "-movflags", "+faststart", str(path),
     ]  # fmt: skip
@@ -39,8 +48,6 @@ def render_video(
     progress=None,
 ) -> int:
     """Render ``seconds`` of animation to ``path``. Returns the number of frames."""
-    if comp.size[0] % 2 or comp.size[1] % 2:
-        raise ValueError(f"frame size {comp.size} must be even for yuv420p video")
     frames = max(1, round(seconds * fps))
     # encode next to the target and only move it into place once ffmpeg succeeds,
     # so a crash or Ctrl+C never leaves a truncated file that looks complete
