@@ -101,3 +101,19 @@ def splat(img: np.ndarray, xs, ys, colour, alpha) -> None:
     if colour.ndim == 2:
         colour = colour[keep]
     img[ys, xs] += (colour - img[ys, xs]) * alpha[:, None]
+
+
+def lookup(table: np.ndarray, gx, gy) -> np.ndarray:
+    """Bilinear reading of a coarse table (at least 2x2) at fractional (column, row) positions.
+
+    Positions beyond the table's edges read its edge values.
+    """
+    h, w = table.shape
+    gx = np.clip(np.asarray(gx, F32), 0.0, w - 1.0)
+    gy = np.clip(np.asarray(gy, F32), 0.0, h - 1.0)
+    i = np.minimum(gy.astype(np.intp), h - 2)
+    j = np.minimum(gx.astype(np.intp), w - 2)
+    fy, fx = gy - i, gx - j
+    top = table[i, j] * (1 - fx) + table[i, j + 1] * fx
+    bottom = table[i + 1, j] * (1 - fx) + table[i + 1, j + 1] * fx
+    return (top * (1 - fy) + bottom * fy).astype(F32)

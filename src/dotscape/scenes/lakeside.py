@@ -13,7 +13,7 @@ import math
 
 import numpy as np
 
-from ..cells import along, blobs, capsules, catmull, line, polygon, rank, splat
+from ..cells import along, blobs, capsules, catmull, line, lookup, polygon, rank, splat
 from ..draw import box_blur
 from ..noise import fbm, hash2, value2
 from .base import Look, Scene
@@ -56,10 +56,26 @@ FOLIAGE = ((9.6, 1.0), (10.1, 0.89), (11.0, 0.72), (12.0, 0.5), (12.8, 0.33), (1
            (14.3, 0.1), (15.3, 0.0), (19.0, 0.0), (19.4, 0.13), (19.8, 0.46), (20.2, 0.78),
            (20.6, 0.96), (20.9, 1.0))
 # how far the shade under the tree reaches from its middle (1 = summer's outline)
-SHADE = ((9.8, 3.0), (10.0, 1.05), (11.0, 0.8), (12.0, 0.6), (12.6, 0.15), (12.9, 0.0),
-         (19.7, 0.0), (20.0, 0.6), (20.3, 1.0), (20.6, 3.0))
+SHADE = ((8.0, 1.2), (8.3, 0.84), (8.6, 0.63), (9.0, 0.56), (9.5, 0.5), (10.0, 0.43),
+         (10.5, 0.35), (11.0, 0.28), (11.5, 0.21), (12.0, 0.13), (12.5, 0.04), (12.9, 0.02),
+         (13.1, 0.0), (19.7, 0.0), (19.8, 0.25), (20.2, 0.3), (20.4, 0.43), (20.6, 0.54),
+         (20.8, 0.82), (20.95, 1.2))  # how much of the meadow's shade is left (1 = all)
 MELT = ((19.6, 20.0, 20.3, 20.6), (0.0, 0.75, 1.1, 3.0))  # spring thaw spreads from the shade
-SHADE_MIDDLE = (70.0, 138.0, 36.0, 20.0)  # middle of the shade on the meadow, and its radii
+# when the shade leaves each 4x4 patch of the meadow (rows 121-164, columns 0-119) as the
+# leaves fall: 0 = by 8.5 s, or never in shade ... 9 = at 13 s, the last to go
+SHADE_ORDER = (
+    "000000000000000000455543223300",
+    "000000000000344457866654554323",
+    "000000000004566777788777665333",
+    "000000003456678888888887765402",
+    "000000023345678888777776651000",
+    "000000002346777887765555500000",
+    "334300002456788887764331000000",
+    "345520002356778776655210000000",
+    "023540002344544666554420000000",
+    "344000000000003345543333000000",
+    "230000000000000135554334200000",
+)
 THAW_MIDDLE = (75.0, 126.0, 35.0, 18.0)  # where the snow melts first, and how it spreads
 DRIFTS = ((118, 0.85), (140, 0.95), (145, 0.5), (150, 0.2), (155, 0.0), (162, 0.25))  # snow
 # brightness by row, from blue shadow (0) to white (1)
@@ -350,12 +366,14 @@ class Lakeside(Scene):
         return {"x": cat(xs), "y": cat(ys).astype(np.intp), "depth": cat(depth), "tone": cat(tone)}
 
     def dapple(self) -> np.ndarray:
-        x, y = self.XX, self.YY
+        x, y, s = self.XX, self.YY, self.seed
         lit = np.zeros(x.shape, bool)
         for pts in SUNLIT:
             lit |= polygon(x, y, pts)
-        soft = box_blur(lit.astype(F32), 1)
-        return np.clip(soft + 0.35 * (fbm(x * 0.4, y * 0.4, self.seed + 16) - 0.5), 0.0, 1.0)
+        # ragged, soft edges, and flecks of light that reach the shade through the leaves
+        soft = box_blur(lit.astype(F32), 2) + 0.45 * (fbm(x * 0.35, y * 0.6, s + 16) - 0.5)
+        flecks = np.clip((fbm(x * 0.3, y * 0.6, s + 17) - 0.6) * 3.0, 0.0, 0.5)
+        return np.clip(np.maximum(soft, flecks), 0.0, 1.0)
 
     def glint_cells(self) -> dict[str, np.ndarray]:
         # every dot of water twinkles a whole number of times a year, so the loop is seamless
@@ -373,10 +391,13 @@ class Lakeside(Scene):
     def ground_fields(self) -> None:
         """Fixed fields that order how shade, snow and thaw spread over the meadow."""
         x, y, s = self.XX, self.YY, self.seed
-        cx, cy, rx, ry = SHADE_MIDDLE
         wobble = 0.45 * (fbm(x * 0.2, y * 0.4, s + 41) - 0.5)
-        # distance from the middle of the shade; the thaw and the shrinking shade follow it
-        self.core = np.maximum(np.hypot((x - cx) / rx, (y - cy) / ry) + wobble, 0.001)
+        # the order in which the shade leaves the grass, with ragged edges: 0 is the last
+        # dot to lose its shade in autumn, and the first to get it back in spring
+        table = np.array([[int(c) for c in row] for row in SHADE_ORDER], F32)
+        order = lookup(table, (x - 1.5) / 4, (y - 122.5) / 4)
+        order += 2.0 * (fbm(x * 0.6, y * 0.9, s + 47) - 0.5) + 0.3 * (self.r1 - 0.5)
+        self.core = 1.0 - rank(order, self.land)
         # the thaw starts a little nearer the water, and at the bottom edge too
         tx, ty, trx, try_ = THAW_MIDDLE
         centre = np.hypot((x - tx) / trx, (y - ty) / try_) + wobble
@@ -386,7 +407,8 @@ class Lakeside(Scene):
         self.arrival = rank(drift, (y >= self.shore[None, :] - 4) & ~self.trunk)
         offset = 3.0 * hash2(x[0], x[0] * 0 + 5, s + 43)[None, :]
         stroke = hash2(x, np.floor(y / 3.0 + offset), s + 44)
-        self.blades = 0.3 * (stroke - 0.5)  # short upright blades of grass
+        tip = 0.5 - (y / 3.0 + offset) % 1.0  # each blade is lighter towards its tip
+        self.blades = 0.3 * (stroke - 0.5) + 0.14 * tip  # short upright blades of grass
         rows, levels = zip(*DRIFTS, strict=True)
         level = np.interp(y, rows, levels) + 0.2 * (self.grain - 0.5)
         self.snowfield = ramp(SNOWFIELD, np.clip(level, 0.0, 1.0))
@@ -518,7 +540,7 @@ class Lakeside(Scene):
         fallen = keyed(t, FALLEN)
         # the shade shrinks to its middle as the leaves fall, and grows back in spring
         reach = float(curve(t, SHADE))
-        keep = np.clip((reach - self.core) / 0.3 + 0.5, 0.0, 1.0) * (0.55 + 0.45 * min(reach, 1.0))
+        keep = np.clip((reach - self.core) / 0.04 + 0.5, 0.0, 1.0) * (0.55 + 0.45 * min(reach, 1.0))
         sunlit = 1.0 - (1.0 - self.sunlit) * keep
         light = sunlit * 0.8 + 0.35 * (self.grain - 0.5) + 0.12 + self.blades
         light = np.clip(light, 0.0, 1.0)

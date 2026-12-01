@@ -3,7 +3,7 @@
 import numpy as np
 import pytest
 
-from dotscape.cells import along, blobs, capsules, catmull, line, polygon, rank, splat
+from dotscape.cells import along, blobs, capsules, catmull, line, lookup, polygon, rank, splat
 
 H, W = 12, 16
 Y, X = np.mgrid[0:H, 0:W].astype(np.float32)
@@ -75,3 +75,15 @@ def test_splat_skips_positions_just_left_of_or_above_the_canvas():
     img = np.zeros((H, W, 3), np.float32)
     splat(img, [-0.5, 3.0], [3.0, -0.5], (1.0, 1.0, 1.0), 1.0)
     assert img.sum() == 0.0
+
+
+def test_lookup_reads_the_table_at_its_points_and_blends_between_them():
+    table = np.array([[0.0, 10.0], [20.0, 30.0]])
+    out = lookup(table, np.array([0.0, 1.0, 0.5, 0.5]), np.array([0.0, 1.0, 0.0, 0.5]))
+    assert out.dtype == np.float32
+    assert out.tolist() == [0.0, 30.0, 5.0, 15.0]
+
+
+def test_lookup_reads_edge_values_beyond_the_table():
+    table = np.array([[0.0, 10.0], [20.0, 30.0]])
+    assert lookup(table, np.array([-3.0, 5.0]), np.array([-1.0, 9.0])).tolist() == [0.0, 30.0]
