@@ -190,6 +190,7 @@ PLANK = (rgb(186, 178, 138), rgb(122, 117, 99), rgb(72, 78, 64))  # top, face, u
 SNOWY = rgb(236, 243, 250)
 SNOW_BANK = rgb(150, 165, 182)  # snow on the grass along the shore, in the water's shadow
 SNOW_SHADE = rgb(160, 174, 202)  # snow where the tree's shade comes back to it in spring
+GRASS_COLD = np.array((0.74, 0.73, 1.0), np.float32)  # grass in winter's grey light, per channel
 FISH = rgb(26, 44, 48)
 SHADOW = rgb(8, 20, 6)
 GREEN_LEAF = np.stack([rgb(150, 186, 70), rgb(196, 222, 98), rgb(122, 160, 58)])
@@ -522,6 +523,7 @@ class Lakeside(Scene):
         bank = self.tone(BANK) * (0.82 + 0.3 * self.grain[..., None])
         bank = bank * (0.4 + 0.6 * sunlit[..., None])  # the bank lies in the shade too
         ground = np.where(tufts[..., None], bank, grass)
+        ground = ground * (1.0 + (GRASS_COLD - 1.0) * self.weights[2])  # dimmed as winter comes
         land = self.land | (tufts & ~self.trunk & (y >= WATER))
         img = np.where(land[..., None], ground, img).astype(F32)
         cover = self.snow_cover(t)
