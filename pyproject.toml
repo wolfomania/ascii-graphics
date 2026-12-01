@@ -1,0 +1,38 @@
+[project]
+name = "dotscape"
+version = "0.1.0"
+description = "Procedural dot-matrix scenes drawn entirely by code, with a live source-code panel"
+readme = "README.md"
+license = "MIT"
+authors = [
+    { name = "wolfomania", email = "134143749+wolfomania@users.noreply.github.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "numpy>=2.0",
+    "pygame-ce>=2.5",
+]
+
+[build-system]
+requires = ["uv_build>=0.12.12,<0.13.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "pytest-cov>=7.1.0",
+    "ruff>=0.17.6",
+]
+
+[project.scripts]
+dotscape = "dotscape.cli:main"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
