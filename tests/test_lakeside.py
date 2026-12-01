@@ -165,6 +165,38 @@ def test_no_snow_falls_before_winter(lakeside, t):
     assert lakeside.stats["flakes"] == 0
 
 
+def snow_share(lakeside, t):
+    cover = lakeside.snow_cover(t)
+    return 0.0 if cover is None else float(cover[lakeside.land].mean())
+
+
+@pytest.mark.parametrize(
+    ("t", "low", "high"),
+    [
+        (14.0, 0.0, 0.25),
+        (14.5, 0.35, 0.65),
+        (15.1, 0.97, 1.0),
+        (19.6, 0.9, 1.0),
+        (20.0, 0.35, 0.65),
+        (20.5, 0.0, 0.08),
+    ],
+)
+def test_snow_settles_and_melts_on_the_measured_schedule(lakeside, t, low, high):
+    # in the original half the meadow is white at 14.5 s, and half has melted at 20 s
+    assert low <= snow_share(lakeside, t) <= high
+
+
+@pytest.mark.parametrize("t", [12.9, 20.85, 0.5, 8.0])
+def test_the_meadow_has_no_snow_outside_winter(lakeside, t):
+    assert snow_share(lakeside, t) == 0.0
+
+
+def test_snow_melts_first_along_the_bottom_of_the_meadow(lakeside):
+    cover = lakeside.snow_cover(19.85)
+    bottom, top = cover[146:162, 0:15], cover[121:136, 25:50]
+    assert bottom.mean() < top.mean()
+
+
 @pytest.mark.parametrize("t", [0.5, 3.0, 5.0, 8.5, 12.5, 14.0, 17.0, 20.5])
 def test_sparkles_stay_near_the_glints_track(lakeside, t):
     lakeside.draw(t)
