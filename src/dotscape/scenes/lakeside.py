@@ -170,8 +170,10 @@ GRAIN = 0.075  # ...by up to this much
 
 
 # ---- colours, sampled from the original -----------------------------------------
-SKY = seasons((205, 236, 200), (221, 232, 210), (206, 223, 237))
-SKY_HIGH = seasons((168, 224, 188), (176, 204, 195), (178, 190, 208))  # ...at the top edge
+SKY = seasons((211, 238, 198), (231, 241, 212), (217, 236, 249))  # sky low on the sun's side
+SKY_FAR = seasons((138, 155, 120), (135, 170, 147), (171, 179, 193))  # ...away from the sun
+SKY_HIGH = seasons((138, 186, 144), (143, 186, 157), (180, 189, 207))  # ...and at the top edge
+SKY_GLOW = (25.0, 28.0, 70.0, 24.0)  # where the sky is brightest (x, row), and how far it reaches
 HILL = seasons((118, 150, 116), (172, 132, 82), (186, 198, 214))  # far hillside at the top
 HILL_FOOT = seasons((62, 98, 86), (75, 95, 60), (140, 153, 172))  # ...and where it ends
 PINES = seasons((26, 55, 48), (34, 58, 30), (52, 61, 79))  # trees on the far shore
@@ -197,8 +199,7 @@ MEADOW = {"summer": ((22, 44, 19), (34, 58, 26), (45, 70, 34), (117, 145, 45), (
                      (250, 214, 96))}
 SNOWFIELD = ((175, 189, 221), (204, 218, 241), (224, 239, 252), (244, 250, 253), (249, 253, 254))
 BARK = ((0, 0, 0), (37, 27, 20), (66, 54, 43), (95, 83, 69), (125, 113, 96))  # black to lit rim
-WOOD = rgb(30, 25, 17)  # limbs and twigs among leaves...
-WOOD_COLD = rgb(46, 42, 38)  # ...and greyer in the winter light
+WOOD = seasons((34, 31, 21), (50, 37, 22), (46, 42, 38))  # limbs and twigs, in each season's light
 FROND = ((54, 59, 64), (90, 90, 83), (134, 122, 96))  # bare strands: shaded, plain, lit
 ROPE = rgb(206, 192, 150)
 PLANK = (rgb(186, 178, 138), rgb(122, 117, 99), rgb(72, 78, 64))  # top, face, underside
@@ -306,10 +307,12 @@ class Lakeside(Scene):
         bend = 4.0 * (value2(x * 0.08, y * 0.1, s + 130) - 0.5)
         zones = blobs(x + bend, y + 0.6 * bend, LIGHT) - blobs(x + bend, y + 0.6 * bend, DARK)
         shade = zones + 0.16 * leaves.leaf_texture(x, y, crown, s + 140)
-        # the order in which dots lose their leaf; ``front`` says which hide the wood behind
-        self.fall = leaves.fall_order(x, y, crown, s + 150)
+        shade = leaves.shade_of(rank(shade, crown))
+        # the order in which dots lose their leaf, the shaded ones first; ``front`` says which
+        # clumps hide the wood behind them
+        self.fall = leaves.fall_order(x, y, crown, s + 150, shade=shade)
         self.front = leaves.fall_order(x, y, np.ones(x.shape, bool), s + 160)
-        return crown, leaves.shade_of(rank(shade, crown)), opening
+        return crown, shade, opening
 
     def grow_wood(self) -> tuple[np.ndarray, np.ndarray]:
         x, y = self.XX, self.YY
@@ -452,8 +455,11 @@ class Lakeside(Scene):
         ridge = 37.0 + 3.0 * (value2(x[0] * 0.05, x[0] * 0, self.seed + 17) - 0.5) * 2
         depth = np.clip((y - ridge[None, :]) / (TREETOPS - ridge[None, :]), 0.0, 1.0)[..., None]
         hill = self.tone(HILL) + (self.tone(HILL_FOOT) - self.tone(HILL)) * depth
-        high = np.clip(1.0 - y / 20.0, 0.0, 1.0)[..., None]  # the sky deepens towards the top
-        sky = self.tone(SKY) + (self.tone(SKY_HIGH) - self.tone(SKY)) * high
+        gx, gy, rx, ry = SKY_GLOW
+        glow = np.exp(-(((x - gx) / rx) ** 2) - ((y - gy) / ry) ** 2)[..., None]
+        sky = self.tone(SKY_FAR) + (self.tone(SKY) - self.tone(SKY_FAR)) * glow
+        high = np.clip(1.0 - y / 10.0, 0.0, 1.0)[..., None]  # the sky deepens towards the top
+        sky = sky + (self.tone(SKY_HIGH) - sky) * high
         over = np.clip(ridge[None, :] - y + 0.5, 0.0, 1.0)[..., None]
         img = (hill * (1 - over) + sky * over).astype(F32)
         # a warm glow under the leaves where the sun gets through
@@ -540,7 +546,7 @@ class Lakeside(Scene):
         img = np.where(self.trunk[..., None], self.bark, img)
         img = np.where(self.foot[..., None], img[ROOTS], img)  # meadow over the trunk's foot
         img = self.fronds(img, t)
-        tint = WOOD + (WOOD_COLD - WOOD) * self.weights[2]
+        tint = self.tone(WOOD)
         img = img + (tint * self.wood_tone[..., None] - img) * self.wood_mix[..., None]
         snowy = keyed(t, SNOW) * 0.9
         if snowy > 0:  # a line of snow along the top of each limb
@@ -595,7 +601,7 @@ class Lakeside(Scene):
         bare = np.clip((0.97 - foliage) / 0.45, 0.0, 1.0)
         if bare > 0:
             wood = np.maximum(self.limbs, self.twigs) * (leafy & (self.front < bare))
-            img = img + (WOOD - img) * wood[..., None]
+            img = img + (self.tone(WOOD) - img) * wood[..., None]
         return img
 
     def rays(self, img: np.ndarray, t: float, cold: float) -> np.ndarray:

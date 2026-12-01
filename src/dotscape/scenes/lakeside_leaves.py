@@ -19,13 +19,14 @@ F32 = np.float32
 SHADES = ((0.0, 0.0), (0.05, 0.099), (0.1, 0.153), (0.25, 0.27), (0.5, 0.48), (0.75, 0.698),
           (0.9, 0.827), (0.95, 0.883), (1.0, 1.0))
 # the autumn leaves fade as the tree empties: their colours, as measured, with a twentieth,
-# three tenths and half of the leaves left (ramps like LEAVES in the scene, deepest shade first)
-WITHER = ((0.05, ((44, 35, 32), (54, 43, 39), (65, 51, 45), (79, 62, 55), (99, 83, 77),
-                  (144, 126, 112))),
-          (0.3, ((48, 38, 31), (64, 51, 42), (86, 66, 52), (113, 85, 73), (154, 117, 95),
-                 (224, 175, 117))),
-          (0.5, ((61, 55, 39), (80, 70, 48), (97, 74, 46), (126, 92, 54), (178, 126, 76),
-                 (252, 196, 111))))
+# three tenths and half of the leaves left (ramps like LEAVES in the scene, deepest shade first),
+# refitted with the limbs and twigs drawn apart from the leaves
+WITHER = ((0.05, ((53, 42, 38), (65, 52, 47), (78, 61, 54), (95, 74, 66),
+                  (119, 100, 92), (173, 151, 134))),
+          (0.3, ((58, 46, 37), (77, 61, 50), (103, 79, 62), (136, 102, 88),
+                 (185, 140, 114), (255, 210, 140))),
+          (0.5, ((73, 66, 47), (96, 84, 58), (116, 89, 55), (151, 110, 65),
+                 (214, 151, 91), (255, 235, 133))))
 # fmt: on
 
 
@@ -92,15 +93,19 @@ def crown_mask(x, y, edge, opening, seed, reach=7.0):
     return (y < edge + reach * (hang - 0.5) * 2) & (hash2(x, y, seed + 1) >= opening)
 
 
-def fall_order(x, y, mask, seed, clumpy=0.7):
+def fall_order(x, y, mask, seed, clumpy=0.7, shade=None, lead=1.0):
     """Where each dot stands in the queue to lose its leaf, spread evenly over [0, 1].
 
     Each dot has its own luck, and clumps a few dots across add to it, so that a patch of
-    leaves thins out together while its dots still fall one by one.
+    leaves thins out together while its dots still fall one by one. Given ``shade`` (each
+    dot's place on the ramp of leaf colours), leaves in deep shade go first, by ``lead``.
     """
     clumps = zscore(layered(x, y, seed, 6.0, 1.0, 0.3, 3), mask)
     dots = zscore(hash2(x, y, seed + 1), mask)
-    return rank(clumpy * clumps + dots, mask)
+    order = clumpy * clumps + dots
+    if shade is not None:
+        order = order - lead * zscore(shade, mask)
+    return rank(order, mask)
 
 
 def withered(fresh, foliage):
