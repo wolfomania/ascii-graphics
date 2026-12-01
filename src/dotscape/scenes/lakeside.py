@@ -16,6 +16,7 @@ import numpy as np
 from ..cells import along, blobs, capsules, catmull, line, lookup, polygon, rank, splat
 from ..draw import box_blur
 from ..noise import fbm, hash2, value2
+from . import lakeside_leaves as leaves
 from .base import Look, Scene
 
 F32 = np.float32
@@ -102,12 +103,15 @@ TRUNK = ((0, 119.5), (40, 119.0), (50, 117.3), (62, 116.0), (85, 115.0), (100, 1
 ROOTS = 128  # first row below the trunk
 CROWN = ((0, 44), (12, 40), (26, 37), (40, 40), (47, 45), (56, 45), (60, 37), (66, 34),
          (76, 34), (82, 37), (92, 40), (100, 44), (106, 42), (114, 38), (122, 37),
-         (135, 37))  # lower edge of the leaf canopy: (x, row)
-GAPS = ((3, 28, 13, 9), (28, 22, 6.5, 7.5), (102, 0, 9, 3.5), (96, 26, 3, 3.5))  # sky holes
-LIGHT = ((43, 5, 8, 7, 0.25), (29, 21, 12, 9, 0.45), (76, 22, 14, 9, 0.15), (124, 1, 12, 3, 0.5),
-         (129, 24, 6, 12, 0.35), (8, 17, 9, 5, 0.35), (66, 32, 12, 4, 0.4))  # sunlit leaves
-DARK = ((20, 6, 14, 7, 0.5), (105, 20, 18, 13, 0.7), (30, 37, 18, 5, 0.4), (58, 9, 8, 5, 0.3),
-        (2, 6, 6, 6, 0.3), (52, 22, 14, 10, 0.25), (131, 26, 6, 12, 0.6))  # leaves in deep shade
+         (135, 37))  # lower edge of the crown of leaves: (x, row)
+# sky holes, as (x, row, half width, half height, share of dots open)
+GAPS = ((-0.8, 26.7, 13, 6.2, 1), (25.2, 17.7, 3, 3.1, 0.9), (28.8, 24.5, 4.2, 4, 1),
+        (103.1, -0.4, 6.3, 3, 1), (93.4, 26, 2.8, 1.5, 0.7), (12.4, 28.4, 1.9, 2.7, 1))
+LIGHT = ((20, 15, 9, 9, 1.48), (74, 28, 16, 17, 0.46), (43, 14, 12, 18, 1.14),
+         (22, 29, 21, 7, 1.19), (118, 0, 20, 3, 0.36), (70, 18, 18, 5, 0.39), (96, 4, 11, 8, 0.81),
+         (61, 35, 7, 8, 0.67), (6, 20, 9, 5, 0.66), (29, 19, 9, 10, 1.47))  # sunlit leaves
+DARK = ((113, 12, 19, 10, 0.41), (27, 19, 19, 18, 2.01), (112, 27, 9, 9, 0.6),
+        (60, 22, 16, 18, 0.85), (94, 8, 14, 9, 0.83), (39, 32, 11, 4, 0.41))  # deep shade
 # the two limbs that arch left from the trunk: (x, y, half thickness)
 UPPER = ((122, 25.5, 4.6), (117, 23.5, 4.4), (114, 21, 4.0), (108, 16.5, 3.4), (102, 13.5, 3.0),
          (96, 10.5, 2.8), (90, 8.5, 2.7), (84, 6.5, 2.7), (78, 5.0, 2.6), (72, 4.0, 2.4),
@@ -171,7 +175,6 @@ GRAIN = 0.075  # ...by up to this much
 
 # ---- colours, sampled from the original -----------------------------------------
 SKY = seasons((205, 236, 200), (240, 232, 192), (205, 218, 232))
-GLOW = seasons((228, 248, 232), (248, 238, 200), (215, 228, 240))  # sky seen through leaves
 HILL = seasons((118, 150, 116), (172, 132, 82), (186, 198, 214))  # far hillside at the top
 HILL_FOOT = seasons((62, 98, 86), (75, 95, 60), (140, 153, 172))  # ...and where it ends
 PINES = seasons((26, 55, 48), (34, 58, 30), (52, 61, 79))  # trees on the far shore
@@ -183,10 +186,10 @@ NEAR = seasons((42, 105, 112), (36, 95, 105), (38, 50, 74))  # water by the near
 SHINE = seasons((229, 248, 233), (190, 228, 208), (150, 165, 185))  # the sun on the water
 GLINT = rgb(235, 252, 240)
 BANK = seasons((182, 216, 88), (226, 205, 88), (205, 190, 110))
-LEAVES = {"summer": ((13, 30, 12), (29, 52, 21), (48, 75, 28), (71, 101, 35), (103, 133, 46),
-                     (166, 197, 99)),
-          "autumn": ((45, 19, 9), (81, 28, 12), (122, 44, 18), (167, 63, 22), (218, 93, 31),
-                     (245, 179, 105))}
+LEAVES = {"summer": ((10, 26, 10), (26, 48, 20), (48, 75, 29), (74, 105, 36), (114, 145, 50),
+                     (188, 222, 106)),
+          "autumn": ((39, 19, 9), (76, 29, 13), (121, 47, 20), (174, 70, 25), (229, 114, 47),
+                     (255, 198, 106))}
 STRANDS = {"summer": ((49, 78, 47), (107, 138, 67), (138, 167, 74), (171, 197, 90),
                       (234, 249, 118)),
            "autumn": ((140, 72, 28), (187, 115, 47), (232, 133, 47), (246, 161, 62),
@@ -299,17 +302,16 @@ class Lakeside(Scene):
     # ---- fixed shapes, worked out once -----------------------------------------
     def grow_crown(self):
         x, y, s = self.XX, self.YY, self.seed
-        edge = along(CROWN, x[0])[None, :] + 4.0 * (fbm(x * 0.3, y * 0.1, s + 7) - 0.5)
-        crown = y < edge
-        # the sky shows through in soft, ragged openings
-        rough = 0.7 * (fbm(x * 0.45, y * 0.45, s + 8) - 0.5) + 0.5 * (self.r1 - 0.5)
-        opening = np.zeros(x.shape, F32)
-        for cx, cy, rx, ry in GAPS:
-            d2 = ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2
-            np.maximum(opening, np.clip(1.0 - d2 - rough, 0.0, 1.0) ** 0.7, out=opening)
-        shade = 0.55 * fbm(x * 0.11, y * 0.15, s + 9) + 0.3 * fbm(x * 0.45, y * 0.5, s + 10)
-        shade += blobs(x, y, LIGHT) - blobs(x, y, DARK)
-        return crown, rank(shade, crown), opening
+        opening = leaves.sky_holes(x, y, GAPS, s + 110)  # the sky shows through ragged holes
+        crown = leaves.crown_mask(x, y, along(CROWN, x[0])[None, :], opening, s + 120)
+        # broad light and dark zones, bent so that no spot shows as a disc, under leaf clumps
+        bend = 4.0 * (value2(x * 0.08, y * 0.1, s + 130) - 0.5)
+        zones = blobs(x + bend, y + 0.6 * bend, LIGHT) - blobs(x + bend, y + 0.6 * bend, DARK)
+        shade = zones + 0.16 * leaves.leaf_texture(x, y, crown, s + 140)
+        # the order in which dots lose their leaf; ``front`` says which hide the wood behind
+        self.fall = leaves.fall_order(x, y, crown, s + 150)
+        self.front = leaves.fall_order(x, y, np.ones(x.shape, bool), s + 160)
+        return crown, leaves.shade_of(rank(shade, crown)), opening
 
     def grow_wood(self) -> tuple[np.ndarray, np.ndarray]:
         x, y = self.XX, self.YY
@@ -603,14 +605,15 @@ class Lakeside(Scene):
         return img.astype(F32)
 
     def crown_leaves(self, img: np.ndarray, foliage: float, turn: float):
-        # each leaf has its moment to fall: the lowest random numbers go first
-        # leaves in front of the trunk go first, so it shows early
-        crown = self.crown & (self.r2 >= 1.0 - np.where(self.trunk, foliage**2, foliage))
-        summer = ramp(LEAVES["summer"], self.crown_shade)
-        autumn = ramp(LEAVES["autumn"], self.crown_shade)
-        leaves = summer + (autumn - summer) * turn
-        leaves = leaves + (self.tone(GLOW) - leaves) * self.opening[..., None]
-        return np.where(crown[..., None], leaves, img), crown
+        # each dot has its moment to fall, clump by clump; leaves in front of the trunk go
+        # first, so it shows early
+        on = self.crown & (self.fall < np.where(self.trunk, foliage**2, foliage))
+        shade = self.crown_shade[on]
+        autumn = ramp(leaves.withered(LEAVES["autumn"], foliage), shade)
+        turn = 1.0 if 0.0 < turn and foliage < 1.0 else turn  # the last leaves die brown
+        out = img.copy()
+        out[on] = ramp(LEAVES["summer"], shade) * (1.0 - turn) + autumn * turn
+        return out, on
 
     def strand_leaves(self, img: np.ndarray, t: float, foliage: float, turn: float):
         sway = self.wind(t) * 0.9
@@ -621,10 +624,10 @@ class Lakeside(Scene):
         return np.where(on[..., None], summer + (autumn - summer) * turn, img), on
 
     def limbs_through_leaves(self, img: np.ndarray, foliage: float, leafy: np.ndarray):
-        # as the leaves thin, the limbs and twigs behind them show through
-        bare = np.clip((0.95 - foliage) * 2.5, 0.0, 1.0)
+        # as the leaves thin, limbs and twigs show through wherever no clump hangs in front
+        bare = np.clip((0.97 - foliage) / 0.45, 0.0, 1.0)
         if bare > 0:
-            wood = np.maximum(self.limbs, self.twigs) * (leafy & (self.r1 < bare))
+            wood = np.maximum(self.limbs, self.twigs) * (leafy & (self.front < bare))
             img = img + (WOOD - img) * wood[..., None]
         return img
 

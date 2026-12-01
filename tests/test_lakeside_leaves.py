@@ -1,0 +1,260 @@
+"""The helpers that shape the willow's crown of leaves: noise, holes, leaf fall and colours."""
+
+import numpy as np
+import pytest
+
+from dotscape.draw import box_blur
+from dotscape.scenes.lakeside_leaves import (
+    SHADES,
+    WITHER,
+    crown_mask,
+    fall_order,
+    layered,
+    leaf_texture,
+    shade_of,
+    sky_holes,
+    withered,
+    zscore,
+)
+
+Y, X = np.mgrid[0:48, 0:72].astype(np.float32)
+EVERYWHERE = np.ones(X.shape, bool)
+FRESH = ((39, 19, 9), (80, 31, 14), (123, 48, 20), (173, 69, 25), (224, 106, 43), (255, 199, 106))
+
+
+def neighbour_gap(field, axis):
+    """Mean absolute difference between neighbouring dots along one axis."""
+    return float(np.abs(np.diff(field, axis=axis)).mean())
+
+
+def correlation(field, lag, axis=1):
+    """Correlation of the field with itself ``lag`` dots away along one axis."""
+    a, b = (field[:, lag:], field[:, :-lag]) if axis == 1 else (field[lag:], field[:-lag])
+    return float(np.corrcoef(a.ravel(), b.ravel())[0, 1])
+
+
+# ---- layered noise ----------------------------------------------------------------
+def test_layered_stays_in_the_unit_range_as_float32():
+    field = layered(X, Y, 3, 5.0)
+    assert field.dtype == np.float32
+    assert field.min() >= 0.0 and field.max() < 1.0
+
+
+def test_layered_repeats_for_one_seed_and_changes_with_another():
+    assert np.array_equal(layered(X, Y, 3, 5.0), layered(X, Y, 3, 5.0))
+    assert not np.array_equal(layered(X, Y, 3, 5.0), layered(X, Y, 4, 5.0))
+
+
+def test_layered_is_smoother_when_its_widest_octave_is_wider():
+    assert neighbour_gap(layered(X, Y, 3, 12.0, count=1), 1) < neighbour_gap(
+        layered(X, Y, 3, 3.0, count=1), 1
+    )
+
+
+def test_layered_squash_makes_features_wider_than_tall():
+    field = layered(X, Y, 3, 8.0, squash=3.0, count=1)
+    assert neighbour_gap(field, 0) > 2 * neighbour_gap(field, 1)
+
+
+def test_layered_gain_weights_the_finer_octaves():
+    coarse = layered(X, Y, 3, 8.0, gain=0.2, count=3)
+    fine = layered(X, Y, 3, 8.0, gain=1.0, count=3)
+    assert neighbour_gap(fine, 1) > neighbour_gap(coarse, 1)
+
+
+# ---- z-scores ---------------------------------------------------------------------
+def test_zscore_centres_and_scales_the_dots_inside_the_mask():
+    mask = X < 40
+    scored = zscore(layered(X, Y, 1, 6.0) * 7.0 + 3.0, mask)
+    assert scored.dtype == np.float32
+    assert scored[mask].mean() == pytest.approx(0.0, abs=1e-4)
+    assert scored[mask].std() == pytest.approx(1.0, abs=1e-4)
+
+
+# ---- the texture of the leaves ----------------------------------------------------
+@pytest.fixture(scope="module")
+def texture():
+    return leaf_texture(X, Y, EVERYWHERE, 5)
+
+
+def test_leaf_texture_has_zero_mean_and_unit_spread_inside_the_mask(texture):
+    mask = (X > 10) & (Y < 30)
+    scored = leaf_texture(X, Y, mask, 5)
+    assert scored[mask].mean() == pytest.approx(0.0, abs=1e-4)
+    assert scored[mask].std() == pytest.approx(1.0, abs=1e-4)
+
+
+def test_leaf_texture_repeats_for_one_seed(texture):
+    assert np.array_equal(texture, leaf_texture(X, Y, EVERYWHERE, 5))
+    assert not np.array_equal(texture, leaf_texture(X, Y, EVERYWHERE, 6))
+
+
+def test_leaf_texture_makes_clumps_a_few_dots_across(texture):
+    near, far = correlation(texture, 1), correlation(texture, 12)
+    assert near > 0.2  # neighbours belong to the same clump
+    assert abs(far) < near / 2  # far dots do not
+
+
+def kurtosis_of_detail(field):
+    """Fourth moment of what is left once each dot's 3x3 surroundings are taken away."""
+    detail = field - box_blur(field, 1)
+    return float(((detail - detail.mean()) ** 4).mean() / detail.var() ** 2)
+
+
+def test_leaf_texture_has_single_dots_that_stand_out(texture):
+    # heavy tails: a few sunlit or shaded dots far from the rest, which plain noise lacks
+    plain = leaf_texture(X, Y, EVERYWHERE, 5, speck=0.0, glint=0.0)
+    assert kurtosis_of_detail(texture) > 4.0
+    assert kurtosis_of_detail(texture) > kurtosis_of_detail(plain) + 1.0
+
+
+def test_leaf_texture_weights_can_remove_the_speckles():
+    smooth = leaf_texture(X, Y, EVERYWHERE, 5, lit=0.0, speck=0.0, glint=0.0)
+    rough = leaf_texture(X, Y, EVERYWHERE, 5, lit=0.0, speck=2.0, glint=0.0)
+    assert neighbour_gap(rough, 1) > neighbour_gap(smooth, 1)
+
+
+# ---- shades and colours -----------------------------------------------------------
+def test_shade_of_keeps_the_ends_and_never_falls():
+    order = np.linspace(0.0, 1.0, 101, dtype=np.float32)
+    shades = shade_of(order)
+    assert shades.dtype == np.float32
+    assert shades[0] == 0.0 and shades[-1] == 1.0
+    assert (np.diff(shades) >= 0.0).all()
+
+
+def test_shade_of_hits_each_knot():
+    for share, shade in SHADES:
+        assert shade_of(np.float32(share)) == pytest.approx(shade, abs=1e-6)
+
+
+def test_withered_is_the_fresh_ramp_with_every_leaf_on():
+    assert np.allclose(withered(FRESH, 1.0), FRESH)
+
+
+def test_withered_is_each_measured_ramp_at_its_own_share_of_leaves():
+    for share, stops in WITHER:
+        assert np.allclose(withered(FRESH, share), stops)
+
+
+def test_withered_stays_on_the_last_ramp_when_the_tree_is_nearly_bare():
+    assert np.allclose(withered(FRESH, 0.0), WITHER[0][1])
+
+
+def test_withered_blends_between_two_ramps():
+    (low, lower), (high, upper) = WITHER[-2:]
+    between = withered(FRESH, (low + high) / 2)
+    assert np.allclose(between, (np.asarray(lower, np.float32) + np.asarray(upper, np.float32)) / 2)
+    nearly_full = withered(FRESH, (high + 1.0) / 2)
+    assert np.allclose(
+        nearly_full, (np.asarray(upper, np.float32) + np.asarray(FRESH, np.float32)) / 2
+    )
+
+
+def test_withered_ramps_fade_from_orange_to_grey_as_the_leaves_go():
+    saturation = [np.ptp(np.asarray(stops, np.float32)[4]) for _, stops in WITHER]
+    assert saturation == sorted(saturation)  # fewer leaves left, less colour in the bright stops
+
+
+# ---- sky holes --------------------------------------------------------------------
+HOLE = ((36.0, 24.0, 10.0, 7.0, 1.0),)
+
+
+def test_sky_holes_are_open_inside_closed_outside_and_in_range():
+    opening = sky_holes(X, Y, HOLE, 2)
+    assert opening.dtype == np.float32
+    assert opening.min() >= 0.0 and opening.max() <= 1.0
+    assert opening[24, 36] == 1.0  # the middle of the hole
+    assert opening[0, 0] == 0.0 and opening[47, 71] == 0.0  # well away from it
+
+
+def test_sky_holes_have_ragged_rims_not_perfect_ellipses():
+    opening = sky_holes(X, Y, HOLE, 2)
+    ellipse = np.hypot((X - 36.0) / 10.0, (Y - 24.0) / 7.0) < 1.0
+    open_dots = opening >= 0.5
+    overlap = (open_dots & ellipse).sum() / (open_dots | ellipse).sum()
+    assert 0.7 < overlap < 0.99  # the same hole, but not the same outline
+
+
+def test_sky_holes_rims_are_soft_over_a_few_dots():
+    opening = sky_holes(X, Y, HOLE, 2)
+    rim = opening[24]  # along the middle row
+    assert ((rim > 0.05) & (rim < 0.95)).sum() >= 4  # some dots are only partly open
+
+
+def test_sky_holes_openness_caps_how_open_a_hole_gets():
+    sparse = sky_holes(X, Y, ((36.0, 24.0, 10.0, 7.0, 0.4),), 2)
+    assert sparse.max() == pytest.approx(0.4, abs=1e-6)
+
+
+def test_sky_holes_of_two_gaps_take_the_more_open_one():
+    both = sky_holes(X, Y, ((20.0, 24.0, 6.0, 6.0, 1.0), (52.0, 24.0, 6.0, 6.0, 0.5)), 2)
+    assert both[24, 20] == 1.0 and both[24, 52] == pytest.approx(0.5)
+
+
+def test_sky_holes_repeat_for_one_seed():
+    assert np.array_equal(sky_holes(X, Y, HOLE, 2), sky_holes(X, Y, HOLE, 2))
+
+
+# ---- which dots hold leaves -------------------------------------------------------
+EDGE = np.full((1, X.shape[1]), 30.0, np.float32)
+CLOSED = np.zeros(X.shape, np.float32)
+
+
+def test_crown_mask_keeps_leaves_above_the_edge_and_clears_them_below():
+    leafy = crown_mask(X, Y, EDGE, CLOSED, 4)
+    assert leafy.dtype == bool
+    assert leafy[:20].all()  # well above the edge
+    assert not leafy[40:].any()  # well below it
+
+
+def test_crown_mask_edge_breaks_into_strands_of_different_lengths():
+    per_column = crown_mask(X, Y, EDGE, CLOSED, 4).sum(axis=0)
+    assert per_column.max() - per_column.min() >= 3
+
+
+def test_crown_mask_takes_the_sky_out_of_the_crown_dot_by_dot():
+    open_sky = np.where(X < 36, 1.0, 0.5).astype(np.float32)
+    leafy = crown_mask(X, Y, EDGE, open_sky, 4)
+    assert not leafy[:20, :36].any()  # fully open: no leaf at all
+    assert leafy[:20, 36:].mean() == pytest.approx(0.5, abs=0.08)  # half open: dot by dot
+
+
+def test_crown_mask_repeats_for_one_seed_and_changes_with_another():
+    a = crown_mask(X, Y, EDGE, CLOSED + 0.4, 4)
+    assert np.array_equal(a, crown_mask(X, Y, EDGE, CLOSED + 0.4, 4))
+    assert not np.array_equal(a, crown_mask(X, Y, EDGE, CLOSED + 0.4, 5))
+
+
+# ---- the order in which leaves fall -----------------------------------------------
+@pytest.fixture(scope="module")
+def order():
+    mask = (X > 6) & (Y < 36)
+    return fall_order(X, Y, mask, 8), mask
+
+
+def test_fall_order_spreads_the_crown_evenly_over_the_unit_range(order):
+    values, mask = order
+    inside = np.sort(values[mask])
+    assert inside[0] == 0.0 and inside[-1] == pytest.approx(1.0)
+    assert np.allclose(np.diff(inside), 1.0 / (len(inside) - 1), atol=1e-4)
+
+
+@pytest.mark.parametrize("foliage", [0.1, 0.5, 0.9])
+def test_the_share_of_dots_in_leaf_follows_the_foliage(order, foliage):
+    values, mask = order
+    assert (values[mask] < foliage).mean() == pytest.approx(foliage, abs=0.01)
+
+
+def test_fall_order_goes_clump_by_clump_when_clumpy():
+    lumpy = fall_order(X, Y, EVERYWHERE, 8, clumpy=2.0)
+    random = fall_order(X, Y, EVERYWHERE, 8, clumpy=0.0)
+    assert correlation(lumpy, 4) > correlation(random, 4) + 0.2
+    assert abs(correlation(random, 1)) < 0.1
+
+
+def test_fall_order_thins_a_patch_out_unevenly_before_the_tree_is_bare():
+    values = fall_order(X, Y, EVERYWHERE, 8)
+    half = values < 0.5
+    cells = half[:48, :72].reshape(6, 8, 6, 12).mean(axis=(1, 3))  # share in leaf per patch
+    assert cells.std() > 0.05  # patches differ; with pure luck they would hardly differ at all
