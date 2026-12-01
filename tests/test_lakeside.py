@@ -73,6 +73,12 @@ def test_the_year_repeats_exactly_after_21_seconds(lakeside, t):
     assert lakeside.stats == stats_now
 
 
+@pytest.mark.parametrize("t", [1.0, 2.5, 5.0, 5.5])
+def test_the_butterfly_beats_its_wings_the_same_way_every_year(lakeside, t):
+    # video frames land on these times, while the butterfly is in the air
+    assert np.array_equal(lakeside.draw(t), lakeside.draw(t + LOOP))
+
+
 @pytest.mark.parametrize("t", [0.07, 3.37, 8.83, 11.77, 16.21, 19.57, 20.93])
 def test_the_year_repeats_to_within_rounding_for_any_time(lakeside, t):
     now, a_year_on = lakeside.draw(t), lakeside.draw(t + LOOP)

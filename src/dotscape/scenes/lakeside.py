@@ -683,7 +683,9 @@ class Lakeside(Scene):
         if at is None:
             return img
         bx, by = at
-        open_wings = math.sin(TAU * 5.0 * t) > 0
+        # five beats a second; the sixth of a turn keeps video frames off the moment the
+        # wings change, where rounding alone would decide
+        open_wings = math.sin(TAU * 5.0 * (t % LOOP) + TAU / 12) > 0
         spots = ((-1, -1), (1, -1), (-1, 1), (1, 1)) if open_wings else ((-1, 0), (1, 0))
         for dx, dy in spots:
             px, py = int(round(bx + dx * 0.5)), int(round(by + dy * 0.5))
