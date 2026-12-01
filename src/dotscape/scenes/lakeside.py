@@ -18,6 +18,19 @@ from ..draw import box_blur
 from ..noise import fbm, hash2, value2
 from . import lakeside_leaves as leaves
 from .base import Look, Scene
+from .lakeside_strands import (
+    SPRING_FROM,
+    SWAY_BARE,
+    SWAY_LAG,
+    SWAY_LEAVES,
+    bare_shown,
+    bare_strands,
+    grow_strands,
+    leaves_kept,
+    opacity,
+    sway,
+    tint_scale,
+)
 
 F32 = np.float32
 TAU = 2 * math.pi
@@ -133,18 +146,6 @@ TWIGS = (((3, 4.5), (3, 1)), ((12, 6), (8, 10), (2, 16)), ((27, 5), (22, 10), (2
          ((93, 23), (89, 27)), ((108.5, 12), (110.5, 5), (111.5, 0)),
          ((112.5, 24), (108, 33), (105, 38)), ((100, 44), (100, 50)),
          ((38, 33), (36, 41), (33, 48), (31, 62)))
-# bare willow strands, seen once the leaves are gone: (x, lowest row); each one hangs
-# from the limb above it
-FRONDS = ((2, 70), (5.5, 86), (9.5, 84), (12, 92), (15.5, 100), (19.5, 80), (25, 70), (28, 76),
-          (31.5, 88), (37, 72), (41, 78), (45, 84), (46.5, 70), (50, 66), (54.5, 58),
-          (58.5, 40), (62, 37), (79.5, 35), (85, 36), (89, 38), (97.5, 40), (102, 22),
-          (106, 56), (110, 42), (113.5, 62))
-# willow strands in leaf, left of the swing: (first column, last column, lowest row)
-BUNDLES = ((0, 4, 86), (5, 11, 86), (11, 14, 102), (14, 17, 86), (18, 21, 98), (21, 24, 81),
-           (24, 29, 88), (29, 36, 96), (36, 38, 84), (38, 48, 87), (48, 50, 75), (50, 54, 81),
-           (54, 57, 70))
-CLUSTER = ((87, 48), (92, 48), (95, 47), (98, 49), (101, 52), (104, 58), (106, 61), (108, 60),
-           (110, 56), (112, 51), (115, 46))  # strands right of the swing: (x, lowest row)
 SUNLIT = (  # patches of sun on the meadow
     ((0, 120), (74, 120), (49, 125), (43, 130), (31, 135), (29, 146), (24, 149), (16, 148),
      (8, 146), (0, 146)),
@@ -202,7 +203,7 @@ MEADOW = {"summer": ((22, 44, 19), (34, 58, 26), (45, 70, 34), (117, 145, 45), (
 SNOWFIELD = ((175, 189, 221), (204, 218, 241), (224, 239, 252), (244, 250, 253), (249, 253, 254))
 BARK = ((10, 11, 6), (14, 12, 8), (18, 14, 10), (26, 20, 16), (50, 35, 24))
 WOOD = rgb(38, 30, 24)
-FROND = rgb(112, 104, 84)
+FROND = ((54, 59, 64), (90, 90, 83), (134, 122, 96))  # bare strands: shaded, plain, lit
 ROPE = rgb(206, 192, 150)
 PLANK = (rgb(186, 178, 138), rgb(122, 117, 99), rgb(72, 78, 64))  # top, face, underside
 SNOWY = rgb(236, 243, 250)
@@ -321,52 +322,14 @@ class Lakeside(Scene):
         return limbs, np.maximum.reduce(twigs)
 
     def hang_strands(self):
-        x, y, s = self.XX, self.YY, self.seed
-        col = x[0]
-        bottom = np.full(W, -1.0, F32)
-        for x0, x1, low in BUNDLES:
-            cols = np.arange(x0, x1)
-            bottom[cols] = low - 7.0 * hash2(cols, cols * 0 + 2, s + 11) ** 2
-        top = along(CROWN, col) - 4.0
-        lower = along([p[:2] for p in LOWER], col)
-        for cx, low in CLUSTER:
-            bottom[cx] = max(bottom[cx], low)
-        cluster = (col >= 86) & (bottom > 0)
-        top[cluster] = lower[cluster] + 1.0
-        bottom = np.where(
-            (col >= 95) & (col <= 115) & (bottom < 0),
-            along(CLUSTER, col) - 3 * hash2(col, col * 0 + 3, s + 12),
-            bottom,
-        )
-        drop = (y - top[None, :]) / np.maximum(bottom - top, 1.0)[None, :]
-        hanging = (y >= top[None, :]) & (y <= bottom[None, :])
-        streak = value2(x * 0.9, y * 0.12, s + 13)  # long vertical runs of leaves
-        clumps = value2(x * 0.8, y * 0.5, s + 14)
-        dense = (y < 66) & (col[None, :] < 57)  # the curtain is solid at the top
-        keep = np.where(dense, clumps > 0.18, (streak > 0.26 + 0.25 * drop) & (clumps > 0.15))
-        strands = hanging & keep
-        # strands are shaded where they leave the leaves, and catch the sun lower down
-        shade = 0.6 * streak + 0.4 * value2(x * 1.3, y * 0.7, s + 15) + 0.3 * drop
-        shade -= 0.5 * np.clip((top[None, :] + 12.0 - y) / 8.0, 0.0, 1.0) * (x < 57)
-        shade += 0.25 * np.exp(-(((x - 8) / 10) ** 2) - ((y - 65) / 15) ** 2)
-        return strands, rank(shade, strands), top
+        # every leaf dot of every strand, how it is lit, and where its strand starts
+        col = np.arange(W, dtype=F32)
+        return grow_strands(self.seed, along(CROWN, col), along([p[:2] for p in LOWER], col))
 
     def bare_fronds(self) -> dict[str, np.ndarray]:
-        # every point of every bare strand, with how far down its strand it hangs
-        lower = along([p[:2] for p in LOWER], np.arange(W))
-        upper = along([p[:2] for p in UPPER], np.arange(W))
-        xs, ys, depth, tone = [], [], [], []
-        for k, (fx, low) in enumerate(FRONDS):
-            limb = lower if fx < 70 else upper
-            top = float(np.interp(fx, np.arange(W), limb)) + 1.0
-            rows = np.arange(math.ceil(top), int(low) + 1, dtype=F32)
-            drop = (rows - top) / max(low - top, 1.0)
-            xs.append(fx + 0.25 * np.sin(0.35 * rows + k))
-            ys.append(rows)
-            depth.append(drop**1.5 * (low - top) / 40.0)
-            tone.append(0.75 + 0.45 * value2(rows * 0.4, rows * 0 + k * 7.0, self.seed + 22))
-        cat = np.concatenate
-        return {"x": cat(xs), "y": cat(ys).astype(np.intp), "depth": cat(depth), "tone": cat(tone)}
+        # every dot of the strands that stay bare, with where each strand starts
+        col = np.arange(W, dtype=F32)
+        return bare_strands(self.seed, along(CROWN, col), along([p[:2] for p in LOWER], col))
 
     def dapple(self) -> np.ndarray:
         x, y, s = self.XX, self.YY, self.seed
@@ -585,15 +548,12 @@ class Lakeside(Scene):
         return img
 
     def fronds(self, img: np.ndarray, t: float) -> np.ndarray:
-        # bare strands sway with the wind, the lower ends furthest; each point is shared
-        # between the two columns it falls between
+        # bare strands sway with the wind, the lower ends furthest; they show as the leaves go
         f = self.frond
-        xs = f["x"] + 1.2 * self.wind(t) * f["depth"]
-        left = np.floor(xs)
-        share = (xs - left).astype(F32)
-        colour = FROND * f["tone"][:, None]
-        splat(img, left, f["y"], colour, 0.9 * (1.0 - share))
-        splat(img, left + 1, f["y"], colour, 0.9 * share)
+        shown = bare_shown(float(curve(t, FOLIAGE)), t % LOOP > SPRING_FROM)
+        if shown > 0:
+            col = sway(f, f["top"], self.wind(t - SWAY_LAG), SWAY_BARE)
+            splat(img, col, f["y"], ramp(FROND, f["tone"]), 0.92 * shown)
         return img
 
     def leafage(self, img: np.ndarray, t: float) -> np.ndarray:
@@ -618,12 +578,17 @@ class Lakeside(Scene):
         return out, on
 
     def strand_leaves(self, img: np.ndarray, t: float, foliage: float, turn: float):
-        sway = self.wind(t) * 0.9
-        strands, shade = self.shifted(self.strands, sway), self.shifted(self.strand_shade, sway)
-        on = (strands > 0.5) & (self.r2 >= 1.0 - foliage**2)  # the strands empty sooner
-        summer = ramp(STRANDS["summer"], shade)
-        autumn = ramp(STRANDS["autumn"], shade)
-        return np.where(on[..., None], summer + (autumn - summer) * turn, img), on
+        # the strands empty from their tips up, a run of leaves at a time, before the crown does
+        d = self.strands
+        col = sway(d, self.strand_top, self.wind(t - SWAY_LAG), SWAY_LEAVES)
+        left = (d["fall"] < leaves_kept(foliage, t % LOOP > SPRING_FROM)) & (col >= 0) & (col < W)
+        row, col, shade = d["y"][left], col[left], self.strand_shade[left]
+        summer, autumn = ramp(STRANDS["summer"], shade), ramp(STRANDS["autumn"], shade)
+        leaf = summer + (autumn - summer) * turn + d["tint"][left] * tint_scale(turn)
+        img[row, col] += (leaf - img[row, col]) * opacity(d["alpha"][left], turn)[:, None]
+        on = np.zeros((H, W), bool)
+        on[row, col] = True
+        return img, on
 
     def limbs_through_leaves(self, img: np.ndarray, foliage: float, leafy: np.ndarray):
         # as the leaves thin, limbs and twigs show through wherever no clump hangs in front
@@ -632,17 +597,6 @@ class Lakeside(Scene):
             wood = np.maximum(self.limbs, self.twigs) * (leafy & (self.front < bare))
             img = img + (WOOD - img) * wood[..., None]
         return img
-
-    def shifted(self, field: np.ndarray, sway: float) -> np.ndarray:
-        # strands swing more the further they hang below their branch
-        depth = np.clip((self.YY - self.strand_top[None, :]) / 40.0, 0.0, 1.0) ** 1.5
-        src = np.clip(self.XX - sway * depth, 0, W - 1.001)
-        i = src.astype(np.intp)
-        f = (src - i).astype(F32)
-        rows = np.arange(H)[:, None]
-        a = field[rows, i].astype(F32)
-        b = field[rows, np.minimum(i + 1, W - 1)].astype(F32)
-        return a * (1 - f) + b * f
 
     def rays(self, img: np.ndarray, t: float, cold: float) -> np.ndarray:
         strength = (1.0 - cold) * (0.55 + 0.45 * float(curve(t, FOLIAGE)))
