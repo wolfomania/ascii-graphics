@@ -13,7 +13,7 @@ import math
 
 import numpy as np
 
-from ..cells import along, blobs, capsules, catmull, line, lookup, polygon, rank, splat
+from ..cells import along, blobs, catmull, line, lookup, polygon, rank, splat
 from ..draw import box_blur
 from ..noise import fbm, hash2, value2
 from . import lakeside_leaves as leaves
@@ -31,6 +31,7 @@ from .lakeside_strands import (
     sway,
     tint_scale,
 )
+from .lakeside_wood import LIMBS, TWIGS, bark_light, paint, wood_alpha, wood_light
 
 F32 = np.float32
 TAU = 2 * math.pi
@@ -111,8 +112,10 @@ TREETOPS = 69.8  # tops of the trees on the far shore
 WATER = 86  # first row of open water
 SHORE = ((0, 119.5), (61, 119.5), (65, 116.2), (135, 115.6))  # near shore: (x, row)
 SUN = (69.0, 33.0)  # where the light breaks through the leaves
-TRUNK = ((0, 119.5), (40, 119.0), (50, 117.3), (62, 116.0), (85, 115.0), (100, 114.2),
-         (116, 113.0), (121, 111.5), (125, 108.5), (127, 105.0))  # (row, left edge)
+TRUNK = ((0, 119), (22, 119), (23, 118), (42, 118), (43, 117), (52, 117), (53, 116), (65, 116),
+         (66, 115), (92, 115), (93, 116), (110, 116), (111, 115), (112, 115), (113, 114),
+         (114, 114), (115, 113), (116, 113), (117, 112), (118, 112), (119, 111), (121, 111),
+         (122, 110), (124, 110), (125, 109), (126, 109), (127, 110))  # (row, first column)
 ROOTS = 128  # first row below the trunk
 CROWN = ((0, 44), (12, 40), (26, 37), (40, 40), (47, 45), (56, 45), (60, 37), (66, 34),
          (76, 34), (82, 37), (92, 40), (100, 44), (106, 42), (114, 38), (122, 37),
@@ -125,27 +128,19 @@ LIGHT = ((20, 15, 9, 9, 1.48), (74, 28, 16, 17, 0.46), (43, 14, 12, 18, 1.14),
          (61, 35, 7, 8, 0.67), (6, 20, 9, 5, 0.66), (29, 19, 9, 10, 1.47))  # sunlit leaves
 DARK = ((113, 12, 19, 10, 0.41), (27, 19, 19, 18, 2.01), (112, 27, 9, 9, 0.6),
         (60, 22, 16, 18, 0.85), (94, 8, 14, 9, 0.83), (39, 32, 11, 4, 0.41))  # deep shade
-# the two limbs that arch left from the trunk: (x, y, half thickness)
-UPPER = ((122, 25.5, 4.6), (117, 23.5, 4.4), (114, 21, 4.0), (108, 16.5, 3.4), (102, 13.5, 3.0),
-         (96, 10.5, 2.8), (90, 8.5, 2.7), (84, 6.5, 2.7), (78, 5.0, 2.6), (72, 4.0, 2.4),
-         (66, 4.0, 2.3), (60, 3.8, 2.2), (54, 3.0, 1.6), (48, 2.6, 1.6), (42, 3.0, 1.5),
-         (36, 3.0, 1.5), (30, 3.0, 1.5), (24, 3.2, 1.6), (18, 4.0, 1.4), (12, 5.0, 1.4),
-         (6, 5.0, 1.3), (0, 5.5, 1.1))
-LOWER = ((122, 58, 4.6), (117, 55, 4.0), (114, 53, 3.5), (111, 50, 3.0), (108, 47, 2.8),
-         (105, 44.5, 2.6), (102, 42.5, 2.5), (99, 41, 2.4), (96, 39, 2.2), (93, 37.5, 2.0),
-         (90, 35.8, 2.0), (86, 34.6, 1.9), (81, 33.5, 1.8), (75, 32.2, 1.8), (69, 32, 1.6),
-         (63, 31.8, 1.6), (57, 31.8, 1.5), (51, 32.2, 1.4), (45, 32.8, 1.3), (39, 34, 1.3),
-         (33, 35, 1.2), (27, 36.6, 1.2), (21, 38.5, 1.1), (15, 40.5, 1.1), (9, 43.5, 1.0),
-         (4, 46.5, 1.0), (0, 49.5, 0.9))
-# thin branchlets, each a line through (x, y) points
-TWIGS = (((3, 4.5), (3, 1)), ((12, 6), (8, 10), (2, 16)), ((27, 5), (22, 10), (21, 17)),
-         ((45.5, 4), (45.5, 16)), ((61, 8), (58.5, 17), (56, 23), (59.5, 30)),
-         ((55, 26), (52, 21)), ((84, 10), (84, 22)), ((91.5, 11), (91.5, 24)),
-         ((98, 17), (95.5, 22)), ((82, 21.5), (88, 22.5), (96, 22)),
-         ((85, 23), (80, 25.5), (75, 30.5)), ((86, 23), (83, 27), (87, 31)),
-         ((93, 23), (89, 27)), ((108.5, 12), (110.5, 5), (111.5, 0)),
-         ((112.5, 24), (108, 33), (105, 38)), ((100, 44), (100, 50)),
-         ((38, 33), (36, 41), (33, 48), (31, 62)))
+# the two limbs that arch left from the trunk: (x, y, half thickness); they are drawn from
+# the Bézier curves in lakeside_wood, and these centre lines are where the strands hang from
+UPPER = ((122, 23.1, 4.4), (117, 23.1, 4.1), (114, 20.9, 4.2), (108, 15.2, 3.4), (102, 14.0, 3.6),
+         (96, 11.4, 2.9), (90, 9.2, 3.0), (84, 6.5, 3.8), (78, 5.1, 3.8), (72, 4.7, 3.1),
+         (66, 4.1, 2.7), (60, 3.9, 2.6), (54, 3.0, 1.7), (48, 2.5, 2.0), (42, 3.0, 1.7),
+         (36, 3.0, 1.7), (30, 3.1, 1.6), (24, 3.2, 1.6), (18, 4.1, 1.6), (12, 4.7, 1.3),
+         (6, 5.0, 1.5), (0, 5.5, 1.1))
+LOWER = ((122, 56.0, 3.0), (117, 54.0, 2.8), (114, 52.5, 3.0), (111, 49.7, 3.0), (108, 47.1, 2.9),
+         (105, 45.0, 3.3), (102, 43.1, 3.3), (99, 41.5, 2.4), (96, 38.9, 2.2), (93, 37.6, 2.3),
+         (90, 35.6, 2.3), (86, 34.4, 2.5), (81, 33.5, 2.0), (75, 32.5, 1.7), (69, 32.0, 1.5),
+         (63, 31.9, 1.5), (57, 31.6, 1.1), (51, 32.5, 1.4), (45, 32.5, 1.1), (39, 34.0, 1.2),
+         (33, 34.6, 1.1), (27, 36.5, 1.0), (21, 38.6, 1.2), (15, 40.6, 1.1), (9, 42.9, 0.6),
+         (4, 45.4, 0.7), (0, 49.8, 1.0))
 SUNLIT = (  # patches of sun on the meadow
     ((0, 120), (74, 120), (49, 125), (43, 130), (31, 135), (29, 146), (24, 149), (16, 148),
      (8, 146), (0, 146)),
@@ -201,8 +196,9 @@ MEADOW = {"summer": ((22, 44, 19), (34, 58, 26), (45, 70, 34), (117, 145, 45), (
           "fallen": ((70, 44, 16), (110, 66, 20), (150, 92, 28), (214, 150, 52),
                      (250, 214, 96))}
 SNOWFIELD = ((175, 189, 221), (204, 218, 241), (224, 239, 252), (244, 250, 253), (249, 253, 254))
-BARK = ((10, 11, 6), (14, 12, 8), (18, 14, 10), (26, 20, 16), (50, 35, 24))
-WOOD = rgb(38, 30, 24)
+BARK = ((0, 0, 0), (37, 27, 20), (66, 54, 43), (95, 83, 69), (125, 113, 96))  # black to lit rim
+WOOD = rgb(30, 25, 17)  # limbs and twigs among leaves...
+WOOD_COLD = rgb(46, 42, 38)  # ...and greyer in the winter light
 FROND = ((54, 59, 64), (90, 90, 83), (134, 122, 96))  # bare strands: shaded, plain, lit
 ROPE = rgb(206, 192, 150)
 PLANK = (rgb(186, 178, 138), rgb(122, 117, 99), rgb(72, 78, 64))  # top, face, underside
@@ -317,9 +313,18 @@ class Lakeside(Scene):
 
     def grow_wood(self) -> tuple[np.ndarray, np.ndarray]:
         x, y = self.XX, self.YY
-        limbs = np.maximum(capsules(x, y, UPPER), capsules(x, y, LOWER))
-        twigs = [capsules(x, y, [(px, py, 0.42) for px, py in pts]) for pts in TWIGS]
-        return limbs, np.maximum.reduce(twigs)
+        bare = ~self.trunk  # the trunk's rim hides where the limbs join it
+        limbs, twigs = paint(x, y, LIMBS) * bare, paint(x, y, TWIGS) * bare
+        # the light on the wood and the bark never changes, so it is worked out only once
+        wood = np.maximum(limbs, twigs)
+        self.wood_mix = wood_alpha(wood)
+        self.wood_tone = wood_light(wood, self.grain)
+        self.snow_cap = np.clip(np.roll(limbs, -1, axis=0) - limbs, 0.0, 1.0)
+        self.bark = ramp(BARK, bark_light(x, y, self.trunk_x, self.seed + 21))
+        # tufts of the meadow creep over the foot of the trunk, more of them the lower down
+        chance = np.interp(y, (ROOTS - 4, ROOTS - 3, ROOTS - 2, ROOTS - 1), (0.0, 0.1, 0.3, 0.65))
+        self.foot = self.trunk & (value2(x * 0.4, y * 0.6, self.seed + 23) > 1 - chance)
+        return limbs, twigs
 
     def hang_strands(self):
         # every leaf dot of every strand, how it is lit, and where its strand starts
@@ -532,19 +537,14 @@ class Lakeside(Scene):
         return img
 
     def tree(self, img: np.ndarray, t: float) -> np.ndarray:
-        x, y = self.XX, self.YY
-        streaks = value2(x * 0.7, y * 0.06, self.seed + 21)
-        bark = ramp(BARK, np.clip(streaks * 0.9 + 0.15 * (self.grain - 0.5), 0, 1))
-        rim = np.clip(1.6 - (x - self.trunk_x[:, None]), 0.0, 1.0)[..., None] * 0.55
-        bark = bark + (rgb(120, 92, 62) - bark) * rim
-        img = np.where(self.trunk[..., None], bark, img)
+        img = np.where(self.trunk[..., None], self.bark, img)
+        img = np.where(self.foot[..., None], img[ROOTS], img)  # meadow over the trunk's foot
         img = self.fronds(img, t)
-        wood = np.maximum(self.limbs, self.twigs)[..., None]
-        img = img + (WOOD - img) * wood
+        tint = WOOD + (WOOD_COLD - WOOD) * self.weights[2]
+        img = img + (tint * self.wood_tone[..., None] - img) * self.wood_mix[..., None]
         snowy = keyed(t, SNOW) * 0.9
         if snowy > 0:  # a line of snow along the top of each limb
-            cap = np.clip(np.roll(self.limbs, -1, axis=0) - self.limbs, 0.0, 1.0)[..., None]
-            img = img + (SNOWY - img) * cap * snowy
+            img = img + (SNOWY - img) * self.snow_cap[..., None] * snowy
         return img
 
     def fronds(self, img: np.ndarray, t: float) -> np.ndarray:
