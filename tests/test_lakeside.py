@@ -15,8 +15,10 @@ from dotscape.scenes.lakeside import (
     FOLIAGE,
     GLINTS,
     LOOP,
+    RIPEN,
     ROPES,
     SEAT,
+    SPECKLE,
     Lakeside,
     curve,
     leaf_turn,
@@ -207,6 +209,24 @@ def test_the_seat_casts_a_three_row_shadow_that_follows_it(lakeside, t):
 def test_the_bank_by_the_water_lies_in_the_sun_beyond_the_trees_shade(lakeside):
     lum = lakeside.draw(3.3) @ LUMA
     assert lum[116:119, 102:110].mean() > 2.5 * lum[122:126, 102:110].mean()
+
+
+def leaf_roughness(img):
+    """Mean brightness step between side-by-side orange leaf dots high in the crown."""
+    part = img[2:34, 2:108]
+    leaf = part[..., 0] > part[..., 1] + 0.06
+    pairs = leaf[:, 1:] & leaf[:, :-1]
+    return np.abs(np.diff(part @ LUMA, axis=1))[pairs].mean()
+
+
+def test_the_crowns_leaves_speckle_as_they_wither(lakeside):
+    assert leaf_roughness(lakeside.draw(10.5)) > 1.3 * leaf_roughness(lakeside.draw(8.0))
+
+
+@pytest.mark.parametrize("t", [3.0, 8.0, 16.0, 20.5])
+def test_the_crown_neither_ripens_nor_speckles_outside_late_autumn(t):
+    assert curve(t, SPECKLE) == 0.0
+    assert curve(t, RIPEN) == 1.0
 
 
 def snow_share(lakeside, t):

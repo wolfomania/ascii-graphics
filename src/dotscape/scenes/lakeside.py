@@ -66,6 +66,10 @@ TURN = ((5.4, 0), (6.8, 1), (14.0, 1), (15.0, 0))  # leaves go from green to ora
 COLD = ((12.6, 0), (13.6, 1), (19.3, 1), (20.4, 0))  # winter light and grey water
 SNOW = ((13.2, 0), (15.0, 1), (19.4, 1), (20.6, 0))  # snow lying on the ground
 FALLEN = ((9.0, 0), (12.6, 1), (14.6, 1), (15.2, 0))  # leaves lying in the grass
+# before they fall, the crown's leaves take the colours of a tree with only RIPEN's share
+# of its leaves left, and their shades drift apart dot by dot, by up to SPECKLE
+RIPEN = ((8.3, 1.0), (10.5, 0.85), (15.3, 0.85), (15.4, 1.0))
+SPECKLE = ((8.3, 0.0), (10.5, 0.35), (12.5, 0.2), (15.3, 0.2), (15.4, 0.0))
 FLURRY = (12.9, 19.9)  # snow falls between these seconds
 # the rest are joined by straight lines, not eased
 # share of the leaves still on the willow, as measured in the original
@@ -272,6 +276,7 @@ class Lakeside(Scene):
         # a few tables of fixed random numbers, one value per dot or per particle
         self.r1 = hash2(x, y, seed + 3)
         self.r2 = hash2(x, y, seed + 4)
+        self.drift = hash2(x, y, seed + 9)  # which way each leaf's shade drifts as it ages
         self.rand = hash2(np.arange(256)[None, :], np.arange(16)[:, None], seed + 5)
         self.grain = fbm(x * 0.3, y * 0.6, seed + 6)
         self.crown, self.crown_shade, self.opening = self.grow_crown()
@@ -553,17 +558,19 @@ class Lakeside(Scene):
         if foliage <= 0:
             return img
         turn = keyed(t, TURN)
-        img, crown = self.crown_leaves(img, foliage, leaf_turn(t, foliage))
+        img, crown = self.crown_leaves(img, t, foliage, leaf_turn(t, foliage))
         img, on = self.strand_leaves(img, t, foliage, turn)
         img = self.limbs_through_leaves(img, foliage, crown | on)
         return img.astype(F32)
 
-    def crown_leaves(self, img: np.ndarray, foliage: float, turn: float):
+    def crown_leaves(self, img: np.ndarray, t: float, foliage: float, turn: float):
         # each dot has its moment to fall, clump by clump; leaves in front of the trunk go
         # first, so it shows early
         on = self.crown & (self.fall < np.where(self.trunk, foliage**2, foliage))
-        shade = self.crown_shade[on]
-        autumn = ramp(leaves.withered(LEAVES["autumn"], foliage), shade)
+        speckle = float(curve(t, SPECKLE))
+        shade = np.clip(self.crown_shade[on] + speckle * (self.drift[on] - 0.5), 0.0, 1.0)
+        aged = min(foliage, float(curve(t, RIPEN)))
+        autumn = ramp(leaves.withered(LEAVES["autumn"], aged), shade)
         out = img.copy()
         out[on] = ramp(LEAVES["summer"], shade) * (1.0 - turn) + autumn * turn
         return out, on
