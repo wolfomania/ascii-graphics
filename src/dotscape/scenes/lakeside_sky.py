@@ -1,9 +1,10 @@
 """Lakeside's far side: the sky, the hills behind the lake and the tree line along its far shore.
 
-None of it moves, so each season's picture is painted once, when the scene is built, and a
-frame only mixes the three by how far the year has turned (``season_mix``). Every number was
-measured from the original. In every table the seasons come in the scene's order: summer
-(spring looks the same), autumn, winter.
+None of it moves. The sky's shape is worked out once, when the scene is built, and each frame
+colours it from keyframes measured through the year. The hills and the far shore are painted
+once for each season, and a frame mixes the three by how far the year has turned
+(``season_mix``). Every number was measured from the original. In every table of seasons they
+come in the scene's order: summer (spring looks the same), autumn, winter.
 """
 
 from __future__ import annotations
@@ -29,12 +30,41 @@ COLD_AT = ((0.0, 0.0), (12.2, 0.0), (12.4, 0.06), (12.7, 0.26), (13.0, 0.52), (1
            (21.0, 0.0))
 
 # ---- sky -----------------------------------------------------------------------
-# colours at the top edge, away from the sun and where the sky is brightest
-SKY = (((147, 213, 181), (127, 155, 116), (214, 252, 227)),
-       ((166, 205, 180), (124, 156, 131), (238, 249, 220)),
-       ((169, 184, 206), (181, 193, 211), (213, 234, 250)))
+# the sky's colours through the year, as (second, colour at the top edge, away from the sun,
+# where the sky is brightest, and the tint of the sun's halo: light it adds or, below zero,
+# takes away), joined by straight lines and wrapping at LOOP. Each was fitted, a quarter second
+# at a time, to the dots where the original's sky shows through the tree: yellower around the
+# sun in summer, warm there in early autumn, cooling as the leaves come down, grey in spring
+SKY = ((0.0, (145, 207, 172), (141, 162, 74), (215, 253, 232), (-9, -17, -44)),  # summer
+       (5.5, (145, 207, 172), (141, 162, 74), (215, 253, 232), (-9, -17, -44)),
+       (6.0, (150, 201, 170), (141, 149, 101), (222, 254, 228), (5, -20, -42)),
+       (6.5, (166, 198, 171), (160, 149, 111), (233, 253, 227), (26, -22, -38)),  # autumn
+       (8.25, (167, 198, 171), (159, 148, 111), (233, 252, 226), (26, -15, -35)),
+       (8.5, (172, 203, 171), (161, 126, 94), (233, 259, 232), (28, -27, -49)),
+       (9.0, (170, 201, 167), (153, 115, 81), (233, 262, 238), (25, -35, -59)),
+       (9.5, (160, 200, 169), (145, 105, 71), (239, 260, 232), (13, -37, -56)),
+       (10.0, (157, 187, 158), (133, 122, 97), (233, 217, 181), (18, 13, 3)),
+       (10.5, (153, 184, 155), (137, 141, 116), (232, 215, 180), (15, 17, 9)),
+       (11.0, (151, 187, 157), (137, 150, 124), (233, 226, 193), (11, 13, 5)),
+       (11.5, (150, 190, 160), (137, 158, 130), (232, 236, 204), (9, 11, 3)),
+       (12.0, (146, 195, 164), (136, 168, 139), (234, 242, 211), (6, 10, 5)),
+       (12.5, (144, 193, 173), (140, 171, 151), (232, 245, 222), (2, 7, 10)),
+       (13.0, (154, 172, 187), (143, 162, 166), (224, 244, 234), (1, 4, 12)),  # winter comes
+       (13.5, (156, 171, 190), (153, 170, 176), (214, 235, 238), (2, 5, 10)),
+       (14.0, (158, 173, 190), (160, 177, 185), (211, 232, 241), (1, 4, 7)),
+       (14.5, (165, 181, 197), (166, 183, 193), (213, 232, 242), (0, 4, 7)),
+       (15.0, (174, 186, 204), (174, 184, 198), (216, 235, 247), (-3, 1, 3)),
+       (15.5, (178, 189, 207), (176, 185, 200), (219, 236, 249), (-4, 0, 2)),  # winter
+       (19.25, (178, 189, 207), (176, 185, 200), (219, 236, 249), (-4, 0, 2)),
+       (19.5, (174, 183, 200), (167, 174, 184), (217, 235, 242), (-3, 1, 3)),
+       (19.75, (164, 173, 186), (151, 155, 161), (211, 228, 224), (2, 6, 7)),
+       (20.0, (161, 169, 178), (140, 143, 142), (207, 224, 210), (6, 10, 11)),  # spring
+       (20.25, (155, 173, 170), (129, 137, 122), (202, 222, 199), (12, 15, 17)),
+       (20.5, (150, 194, 167), (109, 126, 85), (201, 230, 200), (15, 15, 14)),
+       (20.75, (150, 204, 169), (119, 139, 86), (220, 254, 232), (-6, -10, -27)))
 SKY_GLOW = (25.0, 28.0, 70.0, 24.0)  # where the sky is brightest (x, row), and how far it reaches
 SKY_TOP = 10.0  # rows over which the sky turns to its top-edge colour
+HALO = (22.0, 23.0, 14.0)  # the sun's halo behind the crown: middle (x, row) and reach
 SUN = (70.0, 35.0, 10.0, 6.0)  # warm patch where the light breaks through: x, row, reach, reach
 SUN_GLOW = ((30, 17, 32), (34, 8, 2), (0, 0, 0))  # what it adds to the sky, by season
 
@@ -127,15 +157,30 @@ def speck_mask(rows: int, width: int) -> np.ndarray:
     return out
 
 
-def sky_picture(season: int, x: np.ndarray, y: np.ndarray) -> np.ndarray:
-    top, far, glow = (np.array(c, F32) / 255 for c in SKY[season])
+def sky_colours(t: float) -> np.ndarray:
+    """(4, rgb): the sky's colour at the top edge, away from the sun and in its glow at ``t``,
+    and the light the sun's halo adds."""
+    times = [SKY[-1][0] - LOOP, *(k[0] for k in SKY), SKY[0][0] + LOOP]
+    keys = np.array([k[1:] for k in (SKY[-1], *SKY, SKY[0])], F32) / 255  # (n, 3, 3)
+    flat = keys.reshape(len(times), -1)
+    now = [np.interp(t % LOOP, times, flat[:, k]) for k in range(flat.shape[1])]
+    return np.array(now, F32).reshape(4, 3)
+
+
+def sky_shape(x: np.ndarray, y: np.ndarray) -> np.ndarray:
+    """(row, column, 4): how much of each of ``sky_colours`` makes up each dot of the sky."""
     gx, gy, rx, ry = SKY_GLOW
-    lit = np.exp(-(((x - gx) / rx) ** 2) - ((y - gy) / ry) ** 2)[..., None]
-    sky = far + (glow - far) * lit
-    sky = sky + (top - sky) * np.clip(1.0 - y / SKY_TOP, 0.0, 1.0)[..., None]
+    lit = np.exp(-(((x - gx) / rx) ** 2) - ((y - gy) / ry) ** 2)
+    top = np.clip(1.0 - y / SKY_TOP, 0.0, 1.0)
+    hx, hy, reach = HALO
+    halo = np.exp(-(((x - hx) / reach) ** 2) - ((y - hy) / reach) ** 2)
+    return np.stack([top, (1.0 - lit) * (1.0 - top), lit * (1.0 - top), halo], -1).astype(F32)
+
+
+def sun_spot(x: np.ndarray, y: np.ndarray) -> np.ndarray:
+    """(row, column, 1): how much of the season's SUN_GLOW each dot of the sky takes."""
     sx, sy, rx, ry = SUN
-    spot = np.exp(-(((x - sx) / rx) ** 2) - ((y - sy) / ry) ** 2)[..., None]
-    return sky + spot * np.array(SUN_GLOW[season], F32) / 255
+    return np.exp(-(((x - sx) / rx) ** 2) - ((y - sy) / ry) ** 2)[..., None].astype(F32)
 
 
 def hill_picture(season: int, x: np.ndarray, y: np.ndarray) -> np.ndarray:
@@ -148,14 +193,18 @@ def hill_picture(season: int, x: np.ndarray, y: np.ndarray) -> np.ndarray:
     return (level[..., None] * slope + offset) / 255
 
 
-def hill_stack(rows: int, width: int) -> np.ndarray:
-    """(season, row, column, rgb): the sky, and the hills from the ridge down."""
+def hill_cover(rows: int, width: int) -> np.ndarray:
+    """(row, column, 1): how much of each dot the hills cover, from the ridge down."""
     x, y = grid(rows, width)
     ridge = along(RIDGE, np.arange(width, dtype=F32))
-    hill = np.clip(y - ridge[None, :] + 1.0, 0.0, 1.0)[..., None]
-    pictures = [
-        sky_picture(s, x, y) * (1.0 - hill) + hill_picture(s, x, y) * hill for s in range(3)
-    ]
+    return np.clip(y - ridge[None, :] + 1.0, 0.0, 1.0)[..., None].astype(F32)
+
+
+def hill_stack(rows: int, width: int) -> np.ndarray:
+    """(season, row, column, rgb): the hills, painted over every dot; ``hill_cover`` says where
+    they show."""
+    x, y = grid(rows, width)
+    pictures = [hill_picture(s, x, y) for s in range(3)]
     return np.clip(np.stack(pictures), 0.0, 1.0).astype(F32)
 
 
@@ -182,12 +231,22 @@ class FarSide:
     def __init__(self, rows: int, width: int) -> None:
         self.tops = tree_tops(width)
         self.trees = np.arange(rows, dtype=F32)[:, None] >= self.tops[None, :]
+        x, y = grid(rows, width)
+        self.shape, self.spot = sky_shape(x, y), sun_spot(x, y)
+        self.cover = hill_cover(rows, width)
         self.hills = hill_stack(rows, width)
         self.shore = shore_stack(rows, width, self.trees)
 
-    def sky_and_hills(self, mix: np.ndarray) -> np.ndarray:
-        """The sky and hills for a mix of seasons (see ``season_mix``)."""
-        return np.tensordot(mix, self.hills, axes=1)
+    def sky(self, t: float, mix: np.ndarray) -> np.ndarray:
+        """The sky at second ``t``; the sun's warm patch follows the mix of seasons."""
+        sun = np.asarray(mix, F32) @ (np.array(SUN_GLOW, F32) / 255)
+        return self.shape @ sky_colours(t) + self.spot * sun
+
+    def sky_and_hills(self, t: float, mix: np.ndarray) -> np.ndarray:
+        """The sky at second ``t``, and the hills for a mix of seasons (see ``season_mix``)."""
+        hills = np.tensordot(mix, self.hills, axes=1)
+        out = self.sky(t, mix) * (1.0 - self.cover) + hills * self.cover
+        return np.clip(out, 0.0, 1.0).astype(F32)
 
     def paint_shore(self, img: np.ndarray, mix: np.ndarray) -> np.ndarray:
         """Draw the far trees and the haze over the rows above the water, in place."""

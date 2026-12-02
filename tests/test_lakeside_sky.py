@@ -1,4 +1,5 @@
-"""Lakeside's far side: the year's mix, the tree line, the winter snow and the season pictures."""
+"""Lakeside's far side: the year's mix, the sky's colours, the tree line, the winter snow and the
+season pictures."""
 
 import numpy as np
 import pytest
@@ -132,40 +133,86 @@ def test_pictures_are_float32_unit_range_season_stacks(far):
         assert stack.min() >= 0.0 and stack.max() <= 1.0
 
 
-def test_sky_and_hills_with_one_season_alone_is_that_seasons_picture(far):
-    for season in range(3):
-        mix = np.zeros(3, np.float32)
-        mix[season] = 1.0
-        assert np.allclose(far.sky_and_hills(mix), far.hills[season], atol=1e-6)
+# one moment in each season, when the sky holds its season's colours
+SEASON_AT = {sky.SUMMER: 2.0, sky.AUTUMN: 7.5, sky.WINTER: 17.0}
 
 
-def test_sky_and_hills_blend_linearly_between_seasons(far):
+def picture(far, season):
+    """The sky and hills at a moment of ``season`` alone."""
+    mix = np.zeros(3, np.float32)
+    mix[season] = 1.0
+    return far.sky_and_hills(SEASON_AT[season], mix)
+
+
+@pytest.mark.parametrize("t", np.arange(0.0, 21.0, 0.37))
+def test_the_sky_colours_are_float32_and_repeat_every_year(t):
+    colours = sky.sky_colours(t)
+    assert colours.dtype == np.float32 and colours.shape == (4, 3)
+    assert np.isfinite(colours).all()
+    assert np.allclose(colours, sky.sky_colours(t + LOOP), atol=1e-6)
+
+
+def test_the_sky_colours_pass_through_each_keyframe():
+    for second, *colours in sky.SKY:
+        assert np.allclose(sky.sky_colours(second) * 255, colours, atol=1e-3)
+
+
+def test_the_sky_is_warm_around_the_sun_in_early_autumn_and_cool_at_the_crowns_edge(far):
+    autumn = far.sky(7.5, sky.season_mix(7.5)) * 255
+    hx, hy, _ = sky.HALO
+    centre, edge = autumn[int(hy), int(hx)], autumn[28, 3]
+    assert centre[0] > centre[2] + 40  # red over blue around the sun
+    assert edge[2] > centre[2] + 15 and edge[1] > edge[0]  # mint at the edge of the crown
+
+
+def test_the_sky_turns_grey_as_spring_comes():
+    _, far_off, _, _ = sky.sky_colours(20.0) * 255
+    assert np.ptp(far_off) < 10  # a grey with no tint
+    summer = sky.sky_colours(2.0) * 255
+    assert far_off[1] < summer[1][1] - 10  # far less green than the summer sky
+
+
+@pytest.mark.parametrize("t", np.arange(0.0, 21.0, 0.5))
+def test_the_sky_and_hills_stay_in_range_all_year(far, t):
+    out = far.sky_and_hills(t, sky.season_mix(t))
+    assert out.min() >= 0.0 and out.max() <= 1.0
+
+
+def test_the_hills_blend_linearly_between_seasons_under_one_sky(far):
     mix = np.array([0.5, 0.0, 0.5], np.float32)
-    expected = (far.hills[sky.SUMMER] + far.hills[sky.WINTER]) / 2
-    assert np.allclose(far.sky_and_hills(mix), expected, atol=1e-6)
-    assert far.sky_and_hills(mix).dtype == np.float32
+    out = far.sky_and_hills(17.0, mix)
+    hills = (far.hills[sky.SUMMER] + far.hills[sky.WINTER]) / 2
+    expected = far.sky(17.0, mix) * (1.0 - far.cover) + hills * far.cover
+    assert np.allclose(out, np.clip(expected, 0.0, 1.0), atol=1e-6)
+    assert out.dtype == np.float32
+
+
+def test_the_sky_is_the_same_whatever_the_hills_season_away_from_the_sun(far):
+    one, other = (np.array(m, np.float32) for m in ((1, 0, 0), (0, 0, 1)))
+    away = far.spot[..., 0] < 1e-3
+    assert np.allclose(far.sky(9.0, one)[away], far.sky(9.0, other)[away], atol=1e-3)
 
 
 def test_winter_sky_and_hills_are_paler_than_summers_and_autumns(far):
-    mean = [luminance(far.hills[s])[:60].mean() for s in range(3)]
+    mean = [luminance(picture(far, s))[:60].mean() for s in range(3)]
     assert mean[sky.WINTER] > mean[sky.SUMMER] + 0.1
     assert mean[sky.WINTER] > mean[sky.AUTUMN] + 0.1
 
 
 def test_the_winter_sky_darkens_towards_the_top_edge(far):
-    lum = luminance(far.hills[sky.WINTER])
+    lum = luminance(picture(far, sky.WINTER))
     assert lum[0, 100] < lum[9, 100]
 
 
 def test_the_sky_is_brightest_where_the_glow_is_in_every_season(far):
     for season in range(3):
-        lum = luminance(far.hills[season])
+        lum = luminance(picture(far, season))
         assert lum[28, 25] > lum[28, 125]
 
 
 def test_the_ridge_is_a_step_from_sky_to_hill_in_the_summer_picture(far):
     ridge = sky.along(sky.RIDGE, np.arange(WIDTH, dtype=np.float32))
-    lum = luminance(far.hills[sky.SUMMER])
+    lum = luminance(picture(far, sky.SUMMER))
     for x in (60, 70, 85):
         row = int(ridge[x])
         assert lum[row - 1, x] - lum[row, x] > 0.15  # sky just above, hill just below
@@ -223,7 +270,7 @@ def test_scene_far_side_matches_its_helpers(lakeside):
 def test_scene_backdrop_is_the_season_mix_of_the_pictures(lakeside, t):
     img = lakeside.backdrop(t)
     assert img.shape == (162, WIDTH, 3) and img.dtype == np.float32
-    assert np.allclose(img[:ROWS], lakeside.far.sky_and_hills(sky.season_mix(t)), atol=1e-6)
+    assert np.allclose(img[:ROWS], lakeside.far.sky_and_hills(t, sky.season_mix(t)), atol=1e-6)
 
 
 def test_scene_far_shore_does_not_touch_the_water_rows():

@@ -373,7 +373,7 @@ class Lakeside(Scene):
     def backdrop(self, t: float) -> np.ndarray:
         self.mix = season_mix(t)  # the far shore is drawn next, in the same mix
         img = np.empty((H, W, 3), F32)
-        img[:WATER] = self.far.sky_and_hills(self.mix)
+        img[:WATER] = self.far.sky_and_hills(t, self.mix)
         img[WATER:] = img[WATER - 1]  # the water and the land are drawn over these rows
         return img
 
