@@ -314,6 +314,19 @@ def test_limbs_seen_through_the_thinning_leaves_keep_their_bark_shading(lakeside
     assert middle - low > 8
 
 
+@pytest.mark.parametrize("t", [3.0, 8.0])
+def test_the_crowns_leaves_flicker_in_the_wind_from_frame_to_frame(lakeside, t):
+    # Arrange: the leafy top of the crown
+    y, x = np.mgrid[0:162, 0:135]
+    crown = (y >= 2) & (y < 30) & (x >= 4) & (x < 108)
+
+    # Act: the change in a tenth of a second
+    step = np.abs(lakeside.draw(t + 0.1) @ LUMA - lakeside.draw(t) @ LUMA)[crown].mean() * 255
+
+    # Assert: measured 2.8 grey levels in summer and 3.4 in autumn in the original
+    assert 1.5 < step < 5.0
+
+
 def rim_bands(lakeside, t):
     """Brightness of the crown at ``t`` by dots from the nearest sky hole's rim (inside > 0)."""
     y, x = np.mgrid[0:162, 0:135]

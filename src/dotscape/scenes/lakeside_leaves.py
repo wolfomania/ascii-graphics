@@ -1,7 +1,7 @@
 """The willow's leaf crown: clumps from layered noise, soft sky holes, leaf fall in clumps.
 
 Every function here is pure and vectorised. The scene calls the ones that build fixed fields
-once, when it grows the crown; only ``withered`` runs for every frame.
+once, when it grows the crown; only ``flutter`` and ``withered`` run for every frame.
 """
 
 from __future__ import annotations
@@ -107,6 +107,30 @@ def fall_order(x, y, mask, seed, clumpy=0.7, shade=None, lead=1.0):
     if shade is not None:
         order = order - lead * zscore(shade, mask)
     return rank(order, mask)
+
+
+def flutter_rhythm(x, y, seed, rates=(8, 16), power=2.0):
+    """Each leaf's own way of turning in the wind: (whole turns a year, phase, signed size).
+
+    Sizes are mostly small and now and then large, by ``power``. Half the leaves catch the
+    light as they turn (size above 0), half fall into shade.
+    """
+    lo, hi = rates
+    turns = np.floor(lo + (hi - lo + 1) * hash2(x, y, seed))
+    phase = 2 * np.pi * hash2(x, y, seed + 1)
+    luck = 2 * hash2(x, y, seed + 2) - 1
+    return np.stack([turns, phase, np.sign(luck) * np.abs(luck) ** power]).astype(F32)
+
+
+def flutter(rhythm, year, rare=0.85):
+    """How far each leaf has turned, ``year`` of the way through the loop (0 to 1).
+
+    A leaf turns briefly each time its sine rises above ``rare``: the higher ``rare``, the
+    briefer and rarer the turn. Whole turns a year bring every leaf back where it started.
+    """
+    turns, phase, size = rhythm
+    rise = np.sin(2 * np.pi * turns * year + phase)
+    return size * np.clip((rise - rare) / (1.0 - rare), 0.0, 1.0)
 
 
 def withered(fresh, foliage):

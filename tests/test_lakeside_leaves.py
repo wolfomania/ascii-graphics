@@ -9,6 +9,8 @@ from dotscape.scenes.lakeside_leaves import (
     WITHER,
     crown_mask,
     fall_order,
+    flutter,
+    flutter_rhythm,
     layered,
     leaf_texture,
     shade_of,
@@ -263,3 +265,53 @@ def test_fall_order_thins_a_patch_out_unevenly_before_the_tree_is_bare():
     half = values < 0.5
     cells = half[:48, :72].reshape(6, 8, 6, 12).mean(axis=(1, 3))  # share in leaf per patch
     assert cells.std() > 0.05  # patches differ; with pure luck they would hardly differ at all
+
+
+# ---- leaves turning in the wind ---------------------------------------------------
+YEAR = np.linspace(0.0, 1.0, 210, endpoint=False)  # a frame every tenth of a 21 s year
+
+
+@pytest.fixture(scope="module")
+def rhythm():
+    return flutter_rhythm(X, Y, 6)
+
+
+def test_flutter_rhythm_gives_whole_turns_a_phase_and_a_signed_size(rhythm):
+    turns, phase, size = rhythm
+    assert rhythm.dtype == np.float32
+    assert np.array_equal(turns, np.round(turns)) and turns.min() >= 8 and turns.max() <= 16
+    assert phase.min() >= 0.0 and phase.max() < 2 * np.pi
+    assert size.min() >= -1.0 and size.max() <= 1.0
+
+
+def test_flutter_sizes_are_mostly_small_and_now_and_then_large(rhythm):
+    size = np.abs(rhythm[2])
+    assert np.median(size) < 0.3
+    assert (size > 0.8).mean() > 0.05
+
+
+def test_flutter_turns_half_the_leaves_toward_the_light_and_half_away(rhythm):
+    assert (rhythm[2] > 0).mean() == pytest.approx(0.5, abs=0.05)
+
+
+def test_flutter_is_still_most_of_the_time_and_brief_now_and_then(rhythm):
+    # Act
+    moving = np.stack([flutter(rhythm, year) != 0 for year in YEAR])
+
+    # Assert: a sine stays above 0.85 for 18 % of each turn
+    assert moving.mean() == pytest.approx(0.18, abs=0.03)
+
+
+def test_flutter_never_goes_further_than_a_leafs_own_size(rhythm):
+    turned = np.stack([flutter(rhythm, year) for year in YEAR])
+    assert (np.abs(turned) <= np.abs(rhythm[2]) + 1e-6).all()
+
+
+def test_flutter_comes_round_to_the_same_place_each_year(rhythm):
+    assert np.allclose(flutter(rhythm, 0.0), flutter(rhythm, 1.0), atol=1e-4)
+
+
+def test_a_rarer_flutter_moves_fewer_leaves(rhythm):
+    common = np.mean([(flutter(rhythm, year, rare=0.5) != 0).mean() for year in YEAR])
+    rare = np.mean([(flutter(rhythm, year, rare=0.95) != 0).mean() for year in YEAR])
+    assert rare < common / 2

@@ -126,6 +126,7 @@ CROWN = ((0, 44), (12, 40), (26, 37), (40, 40), (47, 45), (56, 45), (60, 37), (6
 GAPS = ((-0.8, 26.7, 13, 6.2, 1), (25.2, 17.7, 3, 3.1, 0.9), (28.8, 24.5, 4.2, 4, 1),
         (103.1, -0.4, 6.3, 3, 1), (93.4, 26, 2.8, 1.5, 0.7), (12.4, 28.4, 1.9, 2.7, 1))
 HOLE_GLOW = (0.8, 3)  # leaves round a sky hole catch its light: how much, and how many dots out
+FLUTTER = (0.45, 0.85)  # leaves turning in the wind: how far along the shades at most, how rarely
 LIGHT = ((20, 15, 9, 9, 1.48), (74, 28, 16, 17, 0.46), (43, 14, 12, 18, 1.14),
          (22, 29, 21, 7, 1.19), (118, 0, 20, 3, 0.36), (70, 18, 18, 5, 0.39), (96, 4, 11, 8, 0.81),
          (61, 35, 7, 8, 0.67), (6, 20, 9, 5, 0.66), (29, 19, 9, 10, 1.47))  # sunlit leaves
@@ -332,6 +333,7 @@ class Lakeside(Scene):
         # ones a little sooner; ``front`` says which clumps hide the wood behind them
         self.fall = leaves.fall_order(x, y, crown, s + 150, clumpy=0.2, shade=shade, lead=0.45)
         self.sprout = hash2(x, y, s + 170)  # in spring they come back at random dots
+        self.rhythm = leaves.flutter_rhythm(x, y, s + 180)  # how each leaf turns in the wind
         self.front = leaves.fall_order(x, y, np.ones(x.shape, bool), s + 160)
         return crown, shade, opening
 
@@ -607,7 +609,10 @@ class Lakeside(Scene):
         order = self.sprout if spring else self.fall
         on = self.crown & (order < np.where(self.trunk, foliage**2, foliage))
         speckle = float(curve(t, SPECKLE))
-        shade = np.clip(self.crown_shade[on] + speckle * (self.drift[on] - 0.5), 0.0, 1.0)
+        reach, rare = FLUTTER  # now and then a leaf turns, into the light or into shade
+        turned = reach * leaves.flutter(self.rhythm[:, on], t % LOOP / LOOP, rare)
+        shade = self.crown_shade[on] + speckle * (self.drift[on] - 0.5) + turned
+        shade = np.clip(shade, 0.0, 1.0)
         aged = min(foliage, float(curve(t, RIPEN)))
         autumn = ramp(leaves.withered(LEAVES["autumn"], aged), shade)
         colour = ramp(LEAVES["summer"], shade) * (1.0 - turn) + autumn * turn
