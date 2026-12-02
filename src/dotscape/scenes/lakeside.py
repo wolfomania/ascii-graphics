@@ -17,6 +17,7 @@ from ..cells import along, blobs, catmull, line, lookup, polygon, rank, splat
 from ..draw import box_blur
 from ..noise import fbm, hash2, value2
 from . import lakeside_leaves as leaves
+from . import lakeside_light as sunlight
 from .base import Look, Scene
 from .lakeside_maps import DRIFT_LEVELS, SHADE_ORDER, SNOW_ARRIVES, SNOW_MELTS, digits
 from .lakeside_sky import FarSide, season_mix
@@ -158,11 +159,8 @@ BANK_SUN = (
     (0.6, ((101, 100), (112, 100), (112, 120), (101, 120))),
     (1.0, ((101, 100), (112, 100), (112, 119), (101, 119))),
 )
-# shafts of sunlight below the leaves: where each starts (x, row), its slope in columns
-# per row, its half width and how much light it adds
-SHAFTS = ((72, 40, 0.51, 3.5, 0.13), (66, 40, -0.15, 3.0, 0.1), (70, 40, 0.16, 2.5, 0.05),
-          (71, 40, 0.7, 2.5, 0.05), (66, 40, -0.5, 2.5, 0.04))
-GLARE = (45.0, 102.5, 11.0, 3.4)  # the sun on the lake: centre and radii of its core
+LAKE_END = 120  # first row below the water, which ends at the shore
+BEAMS_FROM = 36  # first row that a shaft of sunlight reaches
 ROPES = ((70.5, 34.5), (93.5, 39.5))  # where the ropes are tied to the low limb
 SEAT = (81.5, 112, 13.5)  # seat centre at rest (column, row) and half its length
 SWING = (3.7, 4.2)  # largest angle in degrees, and seconds per swing
@@ -180,11 +178,7 @@ GRAIN = 0.075  # ...by up to this much
 
 
 # ---- colours, sampled from the original -----------------------------------------
-DEEP =seasons((70, 120, 115), (69, 110, 100), (90, 106, 124))  # water by the far shore
-OPEN = seasons((84, 162, 160), (60, 136, 139), (104, 119, 137))  # open water
-NEAR = seasons((42, 105, 112), (36, 95, 105), (38, 50, 74))  # water by the near shore
-SHINE = seasons((229, 248, 233), (190, 228, 208), (150, 165, 185))  # the sun on the water
-GLINT = rgb(235, 252, 240)
+GLINT = rgb(235, 252, 240)  # a sparkle on the water (the water's own colours: lakeside_light)
 BANK = seasons((182, 216, 88), (226, 205, 88), (205, 190, 110))
 LEAVES = {"summer": ((10, 26, 10), (26, 48, 20), (48, 75, 29), (74, 105, 36), (114, 145, 50),
                      (188, 222, 106)),
@@ -214,7 +208,6 @@ SEAT_DIM = np.array(((0.56, 0.56, 0.62), (0.86, 0.91, 0.95)), np.float32)  # on 
 GREEN_LEAF = np.stack([rgb(150, 186, 70), rgb(196, 222, 98), rgb(122, 160, 58)])
 GOLD_LEAF = np.stack([rgb(232, 112, 36), rgb(250, 170, 60), rgb(206, 170, 110)])
 WINGS = rgb(246, 242, 224)
-RAY = rgb(255, 246, 205)
 # fmt: on
 
 
@@ -297,10 +290,22 @@ class Lakeside(Scene):
         self.frond = self.bare_fronds()
         self.sunlit = self.dapple()
         self.ground_fields()
-        self.shine = self.water * (
-            0.9 * np.exp(-(((x - GLARE[0]) / GLARE[2]) ** 2) - ((y - GLARE[1]) / GLARE[3]) ** 2)
-            + 0.45 * np.exp(-(((x - GLARE[0]) / 20) ** 2) - ((y - GLARE[1] + 3) / 8.0) ** 2)
-        )
+        # the light on the lake: the sun's glare in each season, the shafts, the water's colours
+        box = sunlight.GLARE_BOX
+        self.shine = (
+            np.stack(
+                [
+                    scale * sunlight.glare_field(x[box], y[box], core, halo, column)
+                    for core, halo, column, scale in sunlight.GLARES
+                ]
+            )
+            * self.water[box]
+        ).astype(F32)
+        self.flickers: dict = {}  # patterns of the glare's flicker, made once when first needed
+        self.beams = sunlight.shaft_cover(x, y)
+        rows = np.arange(BEAMS_FROM, LAKE_END)
+        self.beam_light = sunlight.by_row(sunlight.LIGHT_ROWS, sunlight.LIGHT, rows)
+        self.water_tones = sunlight.by_row(sunlight.WATER_ROWS, sunlight.WATER, rows[rows >= WATER])
         self.glints = self.glint_cells()
         self.leaf_on = self.leaf_start_times()
         pattern = np.array(TEXTURE, F32)[np.arange(H)[:, None] % 2, np.arange(W)[None, :] % 2]
@@ -370,17 +375,10 @@ class Lakeside(Scene):
         return np.clip(np.maximum(np.maximum(soft, flecks), bank), 0.0, 1.0)
 
     def glint_cells(self) -> dict[str, np.ndarray]:
-        # every dot of water twinkles a whole number of times a year, so the loop is seamless
+        # the dots of water a sparkle can light up, and for each season the odds of each dot
         ys, xs = np.nonzero(self.water)
-        x, y = xs.astype(F32), ys.astype(F32)
-        near_sun = np.exp(-(((x - 45) / 26) ** 2) - ((y - 104) / 7.5) ** 2)
-        return {
-            "x": xs,
-            "y": ys,
-            "rate": TAU * np.floor(10 + 21 * self.r2[ys, xs]) / LOOP,
-            "phase": TAU * self.r1[ys, xs],
-            "weight": (0.25 + 1.2 * near_sun + 0.3 * self.r1[ys, xs] * self.r2[ys, xs]).astype(F32),
-        }
+        odds = sunlight.sparkle_odds(xs.astype(F32), ys.astype(F32))
+        return {"x": xs, "y": ys, "odds": odds}
 
     def ground_fields(self) -> None:
         """Fixed fields that order how shade, snow and thaw spread over the meadow."""
@@ -451,13 +449,12 @@ class Lakeside(Scene):
             "flakes": 0,
             "swing": swing_angle(t),
         }
-        img = self.backdrop(t, cold)
-        img = self.far_shore(img, cold)
-        img = self.lake(img, t, cold)
+        img = self.backdrop(t)
+        img = self.far_shore(img)
+        img = self.lake(img, t)
         img = self.meadow(img, t)
         img = self.tree(img, t)
         img = self.leafage(img, t)
-        img = self.rays(img, t, cold)
         img = self.swing(img, t)
         img = self.fish(img, t)
         img = self.butterfly(img, t)
@@ -482,46 +479,59 @@ class Lakeside(Scene):
     def wind(self, t: float) -> float:
         return 0.7 * math.sin(turns(t, 9)) + 0.3 * math.sin(turns(t, 23) + 1.3)
 
-    def backdrop(self, t: float, cold: float) -> np.ndarray:
+    def backdrop(self, t: float) -> np.ndarray:
         self.mix = season_mix(t)  # the far shore is drawn next, in the same mix
         img = np.empty((H, W, 3), F32)
         img[:WATER] = self.far.sky_and_hills(self.mix)
         img[WATER:] = img[WATER - 1]  # the water and the land are drawn over these rows
         return img
 
-    def far_shore(self, img: np.ndarray, cold: float) -> np.ndarray:
+    def far_shore(self, img: np.ndarray) -> np.ndarray:
         return self.far.paint_shore(img, self.mix)
 
-    def lake(self, img: np.ndarray, t: float, cold: float) -> np.ndarray:
-        x, y = self.XX, self.YY
-        far, mid, near = self.tone(DEEP), self.tone(OPEN), self.tone(NEAR)
-        u = ((y - WATER) / (self.shore[None, :] - WATER))[..., None]
-        water = np.where(
-            u < 0.45,
-            far + (mid - far) * np.clip(u / 0.45, 0, 1),
-            mid + (near - mid) * np.clip((u - 0.45) / 0.55, 0, 1) ** 1.3,
-        )
-        a = turns(t, 1)
-        ripple = value2(x * 0.1 + 6 * math.cos(a), y * 0.8 + 6 * math.sin(a), self.seed + 19)
-        water = water * (0.9 + 0.2 * ripple[..., None])
-        # the sun's reflection: bright in summer, softer in autumn, gone under winter cloud
-        sun = (1.0 - cold) * (1.0 - 0.25 * self.weights[1])
-        k = np.clip(self.shine * sun * (0.85 + 0.3 * ripple), 0.0, 1.0)[..., None]
-        water = water + (self.tone(SHINE) - water) * k
-        img = np.where(self.water[..., None], water, img).astype(F32)
-        return self.sparkle(img, t)
+    def lake(self, img: np.ndarray, t: float) -> np.ndarray:
+        # the water, by row, in the colours of the season; then the shafts and glare that light
+        # it. All of it lies under the leaves, which are drawn later, so the shafts show only
+        # where no leaf hides them
+        mix = sunlight.season_mix(t, sunlight.WATER_TURN, sunlight.WATER_COLD)
+        rows = slice(WATER, LAKE_END)
+        water = np.tensordot(mix, self.water_tones, axes=1)
+        img[rows] = np.where(self.water[rows, :, None], water[:, None, :], img[rows])
+        img = self.shafts(img, t)
+        img = self.glare(img, t, mix)
+        return self.sparkle(img, t, mix)
 
-    def sparkle(self, img: np.ndarray, t: float) -> np.ndarray:
-        # the brightest-twinkling dots of water light up, as many as the year calls for
+    def shafts(self, img: np.ndarray, t: float) -> np.ndarray:
+        # bands of sunlight that fan out from the gap above the swing, over sky, pines and water
+        rows = slice(BEAMS_FROM, LAKE_END)
+        mix = sunlight.season_mix(t, sunlight.SHAFT_TURN, sunlight.SHAFT_COLD)
+        add = np.tensordot(mix, self.beam_light, axes=1)
+        img[rows] += self.beams[rows, :, None] * add[:, None, :]
+        return img
+
+    def glare(self, img: np.ndarray, t: float, mix: np.ndarray) -> np.ndarray:
+        # the sun's reflection swells and shrinks through the year and flickers; where it lifts
+        # the water past the sun's colour the dots burn out to white
+        box = sunlight.GLARE_BOX
+        strength = sunlight.track(t, sunlight.GLARE_LEVEL)
+        noise = sunlight.flicker(self.XX[box], self.YY[box], t, self.seed + 24, self.flickers)
+        field = np.tensordot(mix, self.shine, axes=1) * (1.0 + sunlight.GLARE_FLICKER * noise)
+        k = np.clip(strength * field, 0.0, sunlight.GLARE_MAX)
+        sun = (mix @ (np.array(sunlight.SHINES, F32) / 255)).astype(F32)
+        img[box] += (sun - img[box]) * k[..., None]
+        return img
+
+    def sparkle(self, img: np.ndarray, t: float, mix: np.ndarray) -> np.ndarray:
+        # as many sparkles as the year calls for, dealt anew every tenth of a second
         g = self.glints
         wobble = 1.0 + 0.1 * math.sin(turns(t, 53)) + 0.06 * math.sin(turns(t, 97) + 2.0)
-        n = min(int(round(float(curve(t, GLINTS)) * wobble)), len(g["x"]) - 1)
+        n = int(round(float(curve(t, GLINTS)) * wobble))
         self.stats["sparkles"] = n
+        n = min(n, sunlight.SPARKLE_CAP)
         if n <= 0:
             return img
-        twinkle = 0.5 + 0.5 * np.sin(g["rate"] * (t % LOOP) + g["phase"])
-        best = np.argpartition(-(twinkle**6) * g["weight"], n)[:n]
-        splat(img, g["x"][best], g["y"][best], GLINT, 0.55 + 0.4 * twinkle[best])
+        pick, alpha = sunlight.sparkles(g["odds"], mix, t, n, self.seed + 25)
+        splat(img, g["x"][pick], g["y"][pick], GLINT, alpha)
         return img
 
     def meadow(self, img: np.ndarray, t: float) -> np.ndarray:
@@ -626,22 +636,6 @@ class Lakeside(Scene):
             wood = np.maximum(self.limbs, self.twigs) * (leafy & (self.front < bare))
             img = img + (self.tone(WOOD) - img) * wood[..., None]
         return img
-
-    def rays(self, img: np.ndarray, t: float, cold: float) -> np.ndarray:
-        strength = (1.0 - cold) * (0.55 + 0.45 * float(curve(t, FOLIAGE)))
-        if strength <= 0:
-            return img
-        x, y = self.XX, self.YY
-        beams = np.zeros(x.shape, F32)
-        for k, (x0, y0, slope, half, power) in enumerate(SHAFTS):
-            across = np.abs(x - x0 - slope * (y - y0)) / math.hypot(1.0, slope)
-            width = half * (0.6 + 0.8 * np.clip((y - y0) / 70.0, 0.0, 1.0))
-            pulse = 0.8 + 0.2 * math.sin(turns(t, 3 + k) + k)
-            beams += power * pulse * np.exp(-((across / width) ** 2))
-        start = np.clip((y - 36.0) / 6.0, 0.0, 1.0)
-        end = np.clip((122.0 - y) / 14.0, 0.0, 1.0)
-        light = beams * start * end * strength * ~self.trunk
-        return img + light[..., None] * RAY
 
     def swing(self, img: np.ndarray, t: float) -> np.ndarray:
         x, y = self.XX, self.YY

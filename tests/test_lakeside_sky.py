@@ -221,19 +221,19 @@ def test_scene_far_side_matches_its_helpers(lakeside):
 
 @pytest.mark.parametrize("t", [0.5, 6.0, 13.0, 17.0, 20.0])
 def test_scene_backdrop_is_the_season_mix_of_the_pictures(lakeside, t):
-    img = lakeside.backdrop(t, 0.0)
+    img = lakeside.backdrop(t)
     assert img.shape == (162, WIDTH, 3) and img.dtype == np.float32
     assert np.allclose(img[:ROWS], lakeside.far.sky_and_hills(sky.season_mix(t)), atol=1e-6)
 
 
 def test_scene_far_shore_does_not_touch_the_water_rows():
     scene = Lakeside(seed=7)
-    img = scene.backdrop(17.0, 1.0)
+    img = scene.backdrop(17.0)
     below = img[WATER:].copy()
-    scene.far_shore(img, 1.0)
+    scene.far_shore(img)
     assert np.array_equal(img[WATER:], below)
 
 
 def test_the_backdrop_does_not_depend_on_the_seed():
     a, b = Lakeside(seed=1), Lakeside(seed=99)
-    assert np.array_equal(a.backdrop(9.0, 0.0), b.backdrop(9.0, 0.0))
+    assert np.array_equal(a.backdrop(9.0), b.backdrop(9.0))
