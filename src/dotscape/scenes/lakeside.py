@@ -70,6 +70,11 @@ FALLEN = ((9.0, 0), (12.6, 1), (14.6, 1), (15.2, 0))  # leaves lying in the gras
 # of its leaves left, and their shades drift apart dot by dot, by up to SPECKLE
 RIPEN = ((8.3, 1.0), (10.5, 0.85), (15.3, 0.85), (15.4, 1.0))
 SPECKLE = ((8.3, 0.0), (10.5, 0.35), (12.5, 0.2), (15.3, 0.2), (15.4, 0.0))
+# in spring the crown leafs out after the strands, and its young leaves let some of the light
+# through at first: the share of its leaves out, and how much of the light they stop
+LEAF_OUT = ((17.0, 0.0), (19.5, 0.0), (19.8, 0.1), (20.0, 0.31), (20.2, 0.62), (20.4, 0.86),
+            (20.6, 0.97), (20.9, 1.0))
+YOUNG = ((17.0, 0.6), (20.0, 0.6), (20.4, 0.8), (20.8, 0.92), (21.0, 1.0))
 FLURRY = (12.9, 19.9)  # snow falls between these seconds
 # the rest are joined by straight lines, not eased
 # share of the leaves still on the willow, as measured in the original
@@ -558,9 +563,10 @@ class Lakeside(Scene):
         if foliage <= 0:
             return img
         turn = keyed(t, TURN)
-        img, crown = self.crown_leaves(img, t, foliage, leaf_turn(t, foliage))
+        crowned = float(curve(t, LEAF_OUT)) if t % LOOP > SPRING_FROM else foliage
+        img, crown = self.crown_leaves(img, t, crowned, leaf_turn(t, crowned))
         img, on = self.strand_leaves(img, t, foliage, turn)
-        img = self.limbs_through_leaves(img, foliage, crown | on)
+        img = self.limbs_through_leaves(img, crowned, crown | on)
         return img.astype(F32)
 
     def crown_leaves(self, img: np.ndarray, t: float, foliage: float, turn: float):
@@ -571,8 +577,10 @@ class Lakeside(Scene):
         shade = np.clip(self.crown_shade[on] + speckle * (self.drift[on] - 0.5), 0.0, 1.0)
         aged = min(foliage, float(curve(t, RIPEN)))
         autumn = ramp(leaves.withered(LEAVES["autumn"], aged), shade)
+        colour = ramp(LEAVES["summer"], shade) * (1.0 - turn) + autumn * turn
+        young = float(curve(t, YOUNG)) if t % LOOP > SPRING_FROM else 1.0
         out = img.copy()
-        out[on] = ramp(LEAVES["summer"], shade) * (1.0 - turn) + autumn * turn
+        out[on] = img[on] + (colour - img[on]) * young
         return out, on
 
     def strand_leaves(self, img: np.ndarray, t: float, foliage: float, turn: float):

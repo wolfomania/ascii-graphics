@@ -229,6 +229,17 @@ def test_the_crown_neither_ripens_nor_speckles_outside_late_autumn(t):
     assert curve(t, RIPEN) == 1.0
 
 
+def crown_green_share(img):
+    part = img[0:40, 0:112]
+    r, g, b = part[..., 0], part[..., 1], part[..., 2]
+    return ((g > b + 0.1) & (g > r - 0.04)).mean()
+
+
+def test_the_crown_leafs_out_late_in_spring(lakeside):
+    assert crown_green_share(lakeside.draw(19.6)) < 0.05
+    assert crown_green_share(lakeside.draw(20.6)) > 0.7
+
+
 def snow_share(lakeside, t):
     cover = lakeside.snow_cover(t)
     return 0.0 if cover is None else float(cover[lakeside.land].mean())
