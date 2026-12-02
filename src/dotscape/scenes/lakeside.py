@@ -35,10 +35,11 @@ from .lakeside_strands import (
     SPRING_FROM,
     SWAY_BARE,
     SWAY_LAG,
-    SWAY_LEAVES,
+    SWAY_SPAN,
     bare_shown,
     bare_strands,
     grow_strands,
+    gust,
     leaves_kept,
     opacity,
     sway,
@@ -196,7 +197,7 @@ LEAVES = {"summer": ((10, 26, 10), (26, 48, 20), (48, 75, 29), (74, 105, 36), (1
                      (234, 104, 32), (255, 192, 94))}
 STRANDS = {"summer": ((49, 78, 47), (107, 138, 67), (138, 167, 74), (171, 197, 90),
                       (234, 249, 118)),
-           "autumn": ((140, 72, 28), (187, 115, 47), (232, 133, 47), (246, 161, 62),
+           "autumn": ((74, 66, 20), (187, 115, 47), (232, 133, 47), (246, 161, 62),
                       (255, 215, 101))}
 MEADOW = {"summer": ((13, 30, 13), (32, 59, 25), (45, 73, 29), (129, 159, 47), (211, 241, 94)),
           "autumn": ((28, 29, 14), (43, 50, 20), (71, 71, 34), (172, 158, 53), (255, 235, 97)),
@@ -624,7 +625,7 @@ class Lakeside(Scene):
     def strand_leaves(self, img: np.ndarray, t: float, foliage: float, turn: float):
         # the strands empty from their tips up, a run of leaves at a time, before the crown does
         d = self.strands
-        col = sway(d, self.strand_top, self.wind(t - SWAY_LAG), SWAY_LEAVES)
+        col = sway(d, self.strand_top, gust(t), d["gain"], SWAY_SPAN, 1.0)
         left = (d["fall"] < leaves_kept(foliage, t % LOOP > SPRING_FROM)) & (col >= 0) & (col < W)
         row, col, shade = d["y"][left], col[left], self.strand_shade[left]
         summer, autumn = ramp(STRANDS["summer"], shade), ramp(STRANDS["autumn"], shade)
