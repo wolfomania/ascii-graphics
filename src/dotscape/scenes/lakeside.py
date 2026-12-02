@@ -141,7 +141,7 @@ LOWER = ((122, 56.0, 3.0), (117, 54.0, 2.8), (114, 52.5, 3.0), (111, 49.7, 3.0),
          (4, 45.4, 0.7), (0, 49.8, 1.0))
 LAKE_END = 120  # first row below the water, which ends at the shore
 BEAMS_FROM = 36  # first row that a shaft of sunlight reaches
-ROPES = ((70.5, 34.5), (93.5, 39.5))  # where the ropes are tied to the low limb
+ROPES = ((70, 34), (92, 39))  # each rope's knot under the low limb: (column, first row)
 SEAT = (81.5, 112, 13.5)  # seat centre at rest (column, row) and half its length
 SWING = (3.7, 4.2)  # largest angle in degrees, and seconds per swing
 LEAPS = ((1.5, 49, 107, 68, 106, 17), (9.3, 18, 110, 35, 109, 15))  # fish: t, x0, y0, x1, y1, h
@@ -174,7 +174,9 @@ WOOD = seasons((34, 31, 21), (50, 37, 22), (42, 39, 35))  # limbs and twigs, in 
 # spring leaves hide them anyway
 FINE = ((14.1, 0.75), (14.3, 0.45), (14.6, 0.23), (14.9, 0.16), (20.4, 0.16), (20.9, 0.75))
 FROND = ((54, 59, 64), (90, 90, 83), (134, 122, 96))  # bare strands: shaded, plain, lit
-ROPE = rgb(206, 192, 150)
+ROPE = rgb(200, 190, 150)
+ROPE_HIDES = 0.75  # how much of what lies behind a rope it hides
+ROPE_TWIST = 0.78  # every third row of a rope is a twist in shade, this much as bright
 PLANK = (rgb(186, 178, 138), rgb(122, 117, 99), rgb(72, 78, 64))  # top, face, underside
 SNOWY = rgb(236, 243, 250)
 FISH = rgb(26, 44, 48)
@@ -535,9 +537,12 @@ class Lakeside(Scene):
         reach = sy - (ROPES[0][1] + ROPES[1][1]) / 2
         cx = sx + reach * math.sin(angle)
         cy = round(sy - reach * (1 - math.cos(angle)))
-        for (rx, ry), end in zip(ROPES, (cx - 11.0, cx + 12.0), strict=True):
-            k = line(x, y, (rx, ry), (end, cy), 0.4)
-            img = img + (ROPE - img) * k[..., None] * 0.9
+        img = img.copy()
+        for kx, ky in ROPES:  # each rope one dot wide, swinging about its knot
+            rows = np.arange(ky, cy)
+            cols = np.floor(kx + (rows - ky) * math.sin(angle) + 0.5).astype(int)
+            twist = np.where(rows % 3 == 0, ROPE_TWIST, 1.0).astype(F32)[:, None]
+            img[rows, cols] += (ROPE * twist - img[rows, cols]) * ROPE_HIDES
         seat = (np.abs(x - cx) <= half + 0.01) & (y >= cy) & (y < cy + 3)
         face = np.select([y == cy, y == cy + 1], [0, 1], 2)
         colours = np.stack(PLANK)[face]

@@ -225,6 +225,38 @@ def test_the_seat_casts_a_three_row_shadow_that_follows_it(lakeside, t):
     assert np.median(beside) > 0.8
 
 
+def rope_columns(img, row, lo, hi):
+    """The columns between ``lo`` and ``hi`` where a rope shows on ``row``: warm dots far paler
+    than the water and hills behind them (a glint on the water is pale but blue)."""
+    r, _, b = img[row, lo:hi].T
+    lum = img[row, lo:hi] @ LUMA
+    return [lo + k for k in np.nonzero((lum > np.median(lum) + 0.12) & (r > b + 0.06))[0]]
+
+
+@pytest.mark.parametrize("row", [50, 75, 100])
+def test_at_rest_the_ropes_hang_one_dot_wide_straight_down_from_their_knots(lakeside, row):
+    img = lakeside.draw(0.0)  # the swing passes through rest at the start of the loop
+    assert rope_columns(img, row, 60, 80) == [70]
+    assert rope_columns(img, row, 84, 100) == [92]
+
+
+def test_the_ropes_swing_about_their_knots_as_in_the_original(lakeside):
+    # at the far end of the swing the original's left rope crosses row 61 at column 72 and row
+    # 91 at column 74, and its right rope row 61 at column 93 (rows off the darker twists)
+    img = lakeside.draw(1.0)
+    assert rope_columns(img, 61, 60, 80) == [72]
+    assert rope_columns(img, 91, 60, 80) == [74]
+    assert rope_columns(img, 61, 84, 100) == [93]
+
+
+def test_every_third_row_of_a_rope_is_a_darker_twist(lakeside):
+    lum = lakeside.draw(0.0) @ LUMA
+    rows = np.arange(45, 100)
+    rope = lum[rows, 70]
+    twist = rows % 3 == 0
+    assert rope[twist].mean() < 0.86 * rope[~twist].mean()
+
+
 def test_the_bank_by_the_water_lies_in_the_sun_beyond_the_trees_shade(lakeside):
     lum = lakeside.draw(3.3) @ LUMA
     assert lum[116:119, 102:110].mean() > 2.5 * lum[122:126, 102:110].mean()
