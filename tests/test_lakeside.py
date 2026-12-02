@@ -10,7 +10,17 @@ import numpy as np
 import pytest
 
 from dotscape.scenes import SCENES
-from dotscape.scenes.lakeside import ALOFT, GLINTS, LOOP, Lakeside, curve, season_of, swing_angle
+from dotscape.scenes.lakeside import (
+    ALOFT,
+    FOLIAGE,
+    GLINTS,
+    LOOP,
+    Lakeside,
+    curve,
+    leaf_turn,
+    season_of,
+    swing_angle,
+)
 
 # one moment every three seconds, so each season and the end of the year are drawn
 YEAR = [0.5, 3.5, 6.5, 9.5, 12.5, 14.5, 17.5, 20.5]
@@ -163,6 +173,18 @@ def test_winter_flurry_keeps_around_75_flakes_in_view(lakeside, t):
 def test_no_snow_falls_before_winter(lakeside, t):
     lakeside.draw(t)
     assert lakeside.stats["flakes"] == 0
+
+
+@pytest.mark.parametrize("t", [14.5, 15.0, 15.2])
+def test_the_last_leaves_of_autumn_stay_brown_until_they_fall(t):
+    foliage = float(curve(t, FOLIAGE))
+    assert foliage > 0.0
+    assert leaf_turn(t, foliage) == 1.0
+
+
+@pytest.mark.parametrize("t", [19.6, 20.0, 20.95])
+def test_the_leaves_come_back_green_in_spring(t):
+    assert leaf_turn(t, float(curve(t, FOLIAGE))) == 0.0
 
 
 def snow_share(lakeside, t):

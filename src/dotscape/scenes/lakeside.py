@@ -224,6 +224,13 @@ def swing_angle(t: float) -> float:
     return peak * math.sin(TAU * (t % LOOP) / period)
 
 
+def leaf_turn(t: float, foliage: float) -> float:
+    """How far the crown's leaves have turned: once they start to fall, the last die brown."""
+    if 0.0 < foliage < 1.0 and t % LOOP < SPRING_FROM:
+        return 1.0
+    return keyed(t, TURN)
+
+
 class Lakeside(Scene):
     name = "lakeside"
     width, height = W, H
@@ -528,7 +535,7 @@ class Lakeside(Scene):
         if foliage <= 0:
             return img
         turn = keyed(t, TURN)
-        img, crown = self.crown_leaves(img, foliage, turn)
+        img, crown = self.crown_leaves(img, foliage, leaf_turn(t, foliage))
         img, on = self.strand_leaves(img, t, foliage, turn)
         img = self.limbs_through_leaves(img, foliage, crown | on)
         return img.astype(F32)
@@ -539,7 +546,6 @@ class Lakeside(Scene):
         on = self.crown & (self.fall < np.where(self.trunk, foliage**2, foliage))
         shade = self.crown_shade[on]
         autumn = ramp(leaves.withered(LEAVES["autumn"], foliage), shade)
-        turn = 1.0 if 0.0 < turn and foliage < 1.0 else turn  # the last leaves die brown
         out = img.copy()
         out[on] = ramp(LEAVES["summer"], shade) * (1.0 - turn) + autumn * turn
         return out, on
