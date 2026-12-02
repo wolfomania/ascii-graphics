@@ -254,6 +254,18 @@ def test_the_crowns_leaves_shift_in_the_light_over_seconds_as_in_the_original(la
     assert np.mean(later) < 0.65
 
 
+def test_the_autumn_crown_holds_its_pattern_as_long_as_the_originals(lakeside):
+    # Act: how alike the crown's detail stays after half a second, from four moments
+    starts = (8.0, 8.8, 9.6, 10.4)
+    kept = [
+        np.corrcoef(crown_detail(lakeside, t), crown_detail(lakeside, t + 0.5))[0, 1]
+        for t in starts
+    ]
+
+    # Assert: the original keeps 0.65 of it, on average from the same moments
+    assert np.mean(kept) > 0.64
+
+
 def rope_columns(img, row, lo, hi):
     """The columns between ``lo`` and ``hi`` where a rope shows on ``row``: warm dots far paler
     than the water and hills behind them (a glint on the water is pale but blue)."""
@@ -325,8 +337,10 @@ def leaf_roughness(img):
     return np.abs(np.diff(part @ LUMA, axis=1))[pairs].mean()
 
 
-def test_the_crowns_leaves_speckle_as_they_wither(lakeside):
-    assert leaf_roughness(lakeside.draw(10.5)) > 1.3 * leaf_roughness(lakeside.draw(8.0))
+@pytest.mark.parametrize("t", [10.5, 12.5])
+def test_the_crowns_leaves_speckle_as_they_wither(lakeside, t):
+    # measured in the original: 17.6 at 8 s, 28.5 at 10.5 s and still 25.2 at 12.5 s
+    assert leaf_roughness(lakeside.draw(t)) > 1.3 * leaf_roughness(lakeside.draw(8.0))
 
 
 @pytest.mark.parametrize("t", [3.0, 8.0, 16.0, 20.5])

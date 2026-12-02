@@ -122,13 +122,15 @@ CROWN = ((0, 44), (12, 40), (26, 37), (40, 40), (47, 45), (56, 45), (60, 37), (6
 # sky holes, as (x, row, half width, half height, share of dots open)
 GAPS = ((-0.8, 26.7, 13, 6.2, 1), (25.2, 17.7, 3, 3.1, 0.9), (28.8, 24.5, 4.2, 4, 1),
         (103.1, -0.4, 6.3, 3, 1), (93.4, 26, 2.8, 1.5, 0.7), (12.4, 28.4, 1.9, 2.7, 1))
-# leaves turning in the wind: how far along the shades at most, and how rarely; as they wilt
-# through autumn they turn twice as far and more often
-FLUTTER = {"fresh": (0.45, 0.85), "wilted": (0.9, 0.5)}
-WILT = ((8.3, 0.0), (10.5, 1.0), (15.3, 1.0), (15.4, 0.0))
+# leaves turning in the wind: how far along the shades at most, and how rarely; the original's
+# wilted leaves turn no more than its fresh ones
+FLUTTER = (0.45, 0.85)
 # and they shift in the light as the breeze moves them: each eases to a new level this many
-# times a year, at its own moments, and at most this far along the shades either way
-WANDER = (18, 0.12)
+# times a year, at its own moments, and at most this far along the shades either way, through
+# the year; the original's leaves drift apart in shade as they wither through late autumn
+WANDER = 18
+WANDER_REACH = ((0.0, 0.12), (6.0, 0.12), (7.5, 0.06), (8.0, 0.06), (9.0, 0.15), (10.0, 0.17),
+                (10.5, 0.23), (11.5, 0.24), (12.5, 0.3), (15.3, 0.3), (15.4, 0.12))
 CROWN_DETAIL = 0.8  # share of the measured light's finest detail that stays put; the rest wanders
 # the two limbs that arch left from the trunk: (x, y, half thickness); they are drawn from
 # the Bézier curves in lakeside_wood, and these centre lines are where the strands hang from
@@ -280,7 +282,7 @@ class Lakeside(Scene):
         self.falls = self.leaf_times(LEAVES_FALL, LEAF_DROP, s + 150)
         self.returns = self.leaf_times(LEAVES_RETURN, LEAF_RETURN, s + 170)
         self.rhythm = leaves.flutter_rhythm(x, y, s + 180)  # how each leaf turns in the wind
-        self.levels, self.lag = leaves.wander_levels(x, y, s + 190, WANDER[0])  # and wanders
+        self.levels, self.lag = leaves.wander_levels(x, y, s + 190, WANDER)  # and wanders
         # ``front`` says which clumps hide the wood behind them
         self.front = leaves.fall_order(x, y, np.ones(x.shape, bool), s + 160)
         return crown, shade, opening
@@ -488,11 +490,11 @@ class Lakeside(Scene):
         spring = t % LOOP > SPRING_FROM
         on = self.crown & ((t % LOOP >= self.returns) if spring else (t % LOOP < self.falls))
         # now and then a leaf turns, into the light or into shade
-        wilt = float(curve(t, WILT))
-        (reach, rare), (far, often) = FLUTTER["fresh"], FLUTTER["wilted"]
-        reach, rare = reach + (far - reach) * wilt, rare + (often - rare) * wilt
+        reach, rare = FLUTTER
         turned = reach * leaves.flutter(self.rhythm[:, on], t % LOOP / LOOP, rare)
-        wandered = WANDER[1] * leaves.wander(self.levels[:, on], self.lag[on], t % LOOP / LOOP)
+        wandered = float(curve(t, WANDER_REACH)) * leaves.wander(
+            self.levels[:, on], self.lag[on], t % LOOP / LOOP
+        )
         shade = self.crown_shade[on] + turned + wandered
         shade = np.clip(shade, 0.0, 1.0)
         aged = min(foliage, float(curve(t, RIPEN)))
