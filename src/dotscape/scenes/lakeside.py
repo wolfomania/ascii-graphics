@@ -71,11 +71,14 @@ LEAF_LITTER = 0.1  # share of the meadow they cover once all are down
 # of its leaves left, and their shades drift apart dot by dot, by up to SPECKLE
 RIPEN = ((8.3, 1.0), (10.5, 0.85), (15.3, 0.85), (15.4, 1.0))
 SPECKLE = ((8.3, 0.0), (10.5, 0.35), (12.5, 0.2), (15.3, 0.2), (15.4, 0.0))
-# in spring the crown leafs out after the strands, and its young leaves let some of the light
-# through at first: the share of its leaves out, and how much of the light they stop
-LEAF_OUT = ((17.0, 0.0), (19.5, 0.0), (19.8, 0.1), (20.0, 0.31), (20.2, 0.62), (20.4, 0.86),
-            (20.6, 0.97), (20.9, 1.0))
-YOUNG = ((17.0, 0.6), (20.0, 0.6), (20.4, 0.8), (20.8, 0.92), (21.0, 1.0))
+# in spring the crown leafs out at random dots, and its young leaves let some of the light
+# through at first: the share of its leaves out, and how much of the light they stop. The first
+# leaves are a cold dark grey, and green over CHILL
+LEAF_OUT = ((17.0, 0.0), (19.05, 0.0), (19.2, 0.04), (19.4, 0.15), (19.6, 0.28), (19.8, 0.49),
+            (20.0, 0.73), (20.2, 0.87), (20.4, 0.96), (20.6, 0.99), (20.9, 1.0))
+YOUNG = ((17.0, 0.55), (19.6, 0.6), (20.0, 0.7), (20.2, 0.78), (20.4, 0.86), (20.6, 0.93),
+         (20.9, 1.0), (21.0, 1.0))
+BUD, CHILL = rgb(48, 60, 64), ((17.0, 1.0), (19.4, 1.0), (20.1, 0.0), (21.0, 0.0))
 FLURRY = (12.9, 19.9)  # snow falls between these seconds
 # the rest are joined by straight lines, not eased
 # share of the leaves still on the willow, as measured in the original
@@ -320,6 +323,7 @@ class Lakeside(Scene):
         # the order in which dots lose their leaf, the shaded ones first; ``front`` says which
         # clumps hide the wood behind them
         self.fall = leaves.fall_order(x, y, crown, s + 150, shade=shade)
+        self.sprout = hash2(x, y, s + 170)  # in spring they come back at random dots
         self.front = leaves.fall_order(x, y, np.ones(x.shape, bool), s + 160)
         return crown, shade, opening
 
@@ -586,13 +590,18 @@ class Lakeside(Scene):
     def crown_leaves(self, img: np.ndarray, t: float, foliage: float, turn: float):
         # each dot has its moment to fall, clump by clump; leaves in front of the trunk go
         # first, so it shows early
-        on = self.crown & (self.fall < np.where(self.trunk, foliage**2, foliage))
+        spring = t % LOOP > SPRING_FROM
+        order = self.sprout if spring else self.fall
+        on = self.crown & (order < np.where(self.trunk, foliage**2, foliage))
         speckle = float(curve(t, SPECKLE))
         shade = np.clip(self.crown_shade[on] + speckle * (self.drift[on] - 0.5), 0.0, 1.0)
         aged = min(foliage, float(curve(t, RIPEN)))
         autumn = ramp(leaves.withered(LEAVES["autumn"], aged), shade)
         colour = ramp(LEAVES["summer"], shade) * (1.0 - turn) + autumn * turn
-        young = float(curve(t, YOUNG)) if t % LOOP > SPRING_FROM else 1.0
+        young = 1.0
+        if spring:
+            colour = colour + (BUD - colour) * float(curve(t, CHILL))
+            young = float(curve(t, YOUNG))
         out = img.copy()
         out[on] = img[on] + (colour - img[on]) * young
         return out, on

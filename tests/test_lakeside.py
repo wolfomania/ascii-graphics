@@ -229,15 +229,49 @@ def test_the_crown_neither_ripens_nor_speckles_outside_late_autumn(t):
     assert curve(t, RIPEN) == 1.0
 
 
-def crown_green_share(img):
-    part = img[0:40, 0:112]
-    r, g, b = part[..., 0], part[..., 1], part[..., 2]
-    return ((g > b + 0.1) & (g > r - 0.04)).mean()
+def spring_leaves(lakeside, t):
+    """The open crown, and which of its dots are darker at ``t`` than on the bare crown."""
+    wood = (np.maximum(lakeside.limbs, lakeside.twigs) > 0.3) | lakeside.trunk
+    near = wood.copy()
+    near[1:] |= wood[:-1]
+    near[:-1] |= wood[1:]
+    near[:, 1:] |= wood[:, :-1]
+    near[:, :-1] |= wood[:, 1:]
+    crown = lakeside.crown & ~near
+    crown[40:] = False
+    drop = (lakeside.draw(19.0) - lakeside.draw(t)) @ LUMA
+    return crown, (drop > 30 / 255) & crown, drop
 
 
-def test_the_crown_leafs_out_late_in_spring(lakeside):
-    assert crown_green_share(lakeside.draw(19.6)) < 0.05
-    assert crown_green_share(lakeside.draw(20.6)) > 0.7
+@pytest.mark.parametrize(
+    ("t", "low", "high"), [(19.4, 0.08, 0.25), (20.0, 0.55, 0.85), (20.6, 0.85, 1.0)]
+)
+def test_the_crown_leafs_out_on_the_measured_schedule(lakeside, t, low, high):
+    crown, leafed, _ = spring_leaves(lakeside, t)
+    assert low <= leafed[crown].mean() <= high
+
+
+def test_spring_leaves_come_at_random_dots_not_clump_by_clump(lakeside):
+    # Arrange
+    crown, leafed, _ = spring_leaves(lakeside, 19.6)
+    beside = np.zeros(leafed.shape, np.float32)
+    beside[1:] += leafed[:-1]
+    beside[:-1] += leafed[1:]
+    beside[:, 1:] += leafed[:, :-1]
+    beside[:, :-1] += leafed[:, 1:]
+
+    # Act: how much likelier a leaf is beside another leaf than anywhere in the crown
+    clumping = (beside[leafed] / 4).mean() / leafed[crown].mean()
+
+    # Assert
+    assert clumping < 1.5
+
+
+def test_the_first_spring_leaves_are_dark_and_cold(lakeside):
+    _, leafed, drop = spring_leaves(lakeside, 19.4)
+    r, g, b = np.median(lakeside.draw(19.4)[leafed], axis=0)
+    assert np.median(drop[leafed]) > 70 / 255
+    assert b >= g
 
 
 def snow_share(lakeside, t):
