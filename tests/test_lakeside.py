@@ -294,6 +294,33 @@ def snow_share(lakeside, t):
     return float(white[meadow].mean())
 
 
+def test_the_grass_stays_gold_until_the_snow_covers_it(lakeside):
+    # Arrange: the meadow dots still bare late in the snowfall
+    img = lakeside.draw(14.6)
+    bare = lakeside.land & (lakeside.snow_cover(14.6) < 0.1)
+    bare[:122] = False
+
+    # Act
+    r, g, _ = np.median(img[bare], axis=0)
+
+    # Assert: in the original, red stands 14 grey levels over green
+    assert r - g > 5 / 255
+
+
+def test_the_bank_is_golden_brown_before_the_snow_comes(lakeside):
+    # Arrange: the tufts along the near bank, above the meadow proper
+    img = lakeside.draw(13.8)
+    bank = (lakeside.YY >= 112) & (lakeside.YY < 122) & ~lakeside.water & ~lakeside.trunk
+    bank[:, 110:] = False
+
+    # Act
+    r, _, b = np.median(img[bank], axis=0)
+
+    # Assert: measured (132, 118, 70) in the original
+    assert b < 85 / 255
+    assert r - b > 50 / 255
+
+
 @pytest.mark.parametrize(
     ("t", "low", "high"),
     [

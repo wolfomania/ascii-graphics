@@ -63,10 +63,10 @@ def ramp(stops, v: np.ndarray) -> np.ndarray:
 
 # fmt: off
 # ---- the year, as looping (second, amount) keyframes ----------------------------
-TURN = ((5.4, 0), (6.8, 1), (14.0, 1), (15.0, 0))  # leaves go from green to orange
+TURN = ((5.4, 0), (6.8, 1), (15.1, 1), (15.3, 0))  # green to orange; green again under the snow
 COLD = ((12.6, 0), (13.6, 1), (19.3, 1), (20.4, 0))  # winter light and grey water
 SNOW = ((13.2, 0), (15.0, 1), (19.4, 1), (20.6, 0))  # snow lying on the ground
-FALLEN = ((9.0, 0), (12.6, 1), (14.6, 1), (15.2, 0))  # leaves lying in the grass
+FALLEN = ((9.0, 0), (12.6, 1), (13.0, 1), (14.0, 0.45), (14.6, 0.3), (15.2, 0))  # leaves in grass
 LEAF_LITTER = 0.1  # share of the meadow they cover once all are down
 # before they fall, the crown's leaves take the colours of a tree with only RIPEN's share
 # of its leaves left, and their shades drift apart dot by dot, by up to SPECKLE
@@ -179,7 +179,7 @@ GRAIN = 0.075  # ...by up to this much
 
 # ---- colours, sampled from the original -----------------------------------------
 GLINT = rgb(235, 252, 240)  # a sparkle on the water (the water's own colours: lakeside_light)
-BANK = seasons((182, 216, 88), (226, 205, 88), (205, 190, 110))
+BANK = seasons((182, 216, 88), (226, 205, 88), (135, 114, 69))
 LEAVES = {"summer": ((10, 26, 10), (26, 48, 20), (48, 75, 29), (74, 105, 36), (114, 145, 50),
                      (188, 222, 106)),
           "autumn": ((39, 19, 9), (76, 29, 13), (121, 47, 20), (174, 70, 25), (229, 114, 47),
@@ -201,7 +201,7 @@ PLANK = (rgb(186, 178, 138), rgb(122, 117, 99), rgb(72, 78, 64))  # top, face, u
 SNOWY = rgb(236, 243, 250)
 SNOW_BANK = rgb(150, 165, 182)  # snow on the grass along the shore, in the water's shadow
 SNOW_SHADE = rgb(160, 174, 202)  # snow where the tree's shade comes back to it in spring
-GRASS_COLD = np.array((0.74, 0.73, 1.0), np.float32)  # grass in winter's grey light, per channel
+GRASS_COLD = np.array((0.75, 0.71, 0.92), np.float32)  # grass in winter's grey light, per channel
 FISH = rgb(26, 44, 48)
 SEAT_SHADOW = (126, 128, -10.5, 7.0, 11.0)  # rows it covers; where it starts, fades, ends
 SEAT_DIM = np.array(((0.56, 0.56, 0.62), (0.86, 0.91, 0.95)), np.float32)  # on grass, on snow
@@ -547,8 +547,9 @@ class Lakeside(Scene):
         green = ramp(MEADOW["summer"], light)
         gold = ramp(MEADOW["autumn"], light)
         grass = green + (gold - green) * autumn
-        if fallen > 0:
-            leafy = ramp(MEADOW["fallen"], light)
+        grass = grass * (1.0 + (GRASS_COLD - 1.0) * self.weights[2])  # dimmed as winter comes
+        if fallen > 0:  # the leaves on the ground dim only half as much in winter's light
+            leafy = ramp(MEADOW["fallen"], light) * (1.0 + (GRASS_COLD - 1.0) * self.weights[2] / 2)
             grass = np.where((self.r2 < LEAF_LITTER * fallen)[..., None], leafy, grass)
         # tufts of grass stand up from the near bank, brighter in the sun
         blade = 1.0 + 3.0 * hash2(x[0], x[0] * 0 + 4, self.seed + 20) ** 2
@@ -556,7 +557,6 @@ class Lakeside(Scene):
         bank = self.tone(BANK) * (0.82 + 0.3 * self.grain[..., None])
         bank = bank * (0.25 + 0.75 * sunlit[..., None])  # the bank lies in the shade too
         ground = np.where(tufts[..., None], bank, grass)
-        ground = ground * (1.0 + (GRASS_COLD - 1.0) * self.weights[2])  # dimmed as winter comes
         land = self.land | (tufts & ~self.trunk & (y >= WATER))
         img = np.where(land[..., None], ground, img).astype(F32)
         cover = self.snow_cover(t)
