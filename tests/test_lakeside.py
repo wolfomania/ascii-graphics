@@ -212,6 +212,21 @@ def test_the_bank_by_the_water_lies_in_the_sun_beyond_the_trees_shade(lakeside):
     assert lum[116:119, 102:110].mean() > 2.5 * lum[122:126, 102:110].mean()
 
 
+@pytest.mark.parametrize(("t", "low", "high"), [(20.2, 0.24, 0.4), (20.4, 0.4, 0.52)])
+def test_the_shade_grows_back_under_the_spring_leaves_on_the_measured_schedule(
+    lakeside, t, low, high
+):
+    # Arrange: the meadow, without the caption's corner
+    y, x = np.mgrid[0:162, 0:135]
+    meadow = lakeside.land & (y >= 122) & (x < 112) & ~((y >= 149) & (x <= 94))
+
+    # Act: the share of it in deep shade
+    shaded = (lakeside.draw(t) @ LUMA < 80 / 255)[meadow].mean()
+
+    # Assert: measured 0.32 and 0.46 in the original
+    assert low <= shaded <= high
+
+
 def leaf_roughness(img):
     """Mean brightness step between side-by-side orange leaf dots high in the crown."""
     part = img[2:34, 2:108]

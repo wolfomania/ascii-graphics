@@ -89,8 +89,8 @@ FOLIAGE = ((9.6, 1.0), (10.1, 0.89), (11.0, 0.72), (12.0, 0.5), (12.8, 0.33), (1
 # how far the shade under the tree reaches from its middle (1 = summer's outline)
 SHADE = ((8.0, 1.2), (8.3, 0.84), (8.6, 0.63), (9.0, 0.56), (9.5, 0.5), (10.0, 0.43),
          (10.5, 0.35), (11.0, 0.28), (11.5, 0.21), (12.0, 0.13), (12.5, 0.04), (12.9, 0.02),
-         (13.1, 0.0), (19.7, 0.0), (19.8, 0.25), (20.2, 0.3), (20.4, 0.43), (20.6, 0.54),
-         (20.8, 0.82), (20.95, 1.2))  # how much of the meadow's shade is left (1 = all)
+         (13.1, 0.0), (19.7, 0.0), (19.8, 0.25), (20.0, 0.33), (20.2, 0.42), (20.4, 0.52),
+         (20.6, 0.6), (20.8, 0.85), (20.95, 1.2))  # how much of the meadow's shade is left
 SETTLE = (13.0, 15.0)  # the snow settles on the meadow between these seconds...
 THAW = (19.0, 20.7)  # ...and melts between these, patch by patch as the maps say
 SNOW_EDGE = (0.7, 0.2)  # seconds by which fresh snow comes early or late, by patch and by dot
