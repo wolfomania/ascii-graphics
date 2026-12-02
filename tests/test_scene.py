@@ -7,7 +7,6 @@ from dotscape.render.compositor import Compositor, FrameOptions
 from dotscape.scenes import SCENES, get_scene
 from dotscape.scenes.base import Look, Scene
 from dotscape.scenes.lakeside import Lakeside
-from dotscape.seasons import T_SEASON
 
 
 class Bare(Scene):
@@ -20,7 +19,7 @@ class Bare(Scene):
 
 
 def test_registry_rejects_unknown_scene():
-    with pytest.raises(ValueError, match="meadow"):
+    with pytest.raises(ValueError, match="lakeside"):
         get_scene("nope")
 
 
@@ -35,35 +34,10 @@ def test_registry_builds_lakeside_with_the_given_seed():
     assert isinstance(scene, Lakeside) and scene.seed == 3 and scene.name == "lakeside"
 
 
-def test_draw_returns_canvas_in_range(meadow):
-    img = meadow.draw(3.0)
-    assert img.shape == (meadow.height, meadow.width, 3)
-    assert img.dtype == np.float32
-    assert img.min() >= 0.0 and img.max() <= 1.0
-
-
-def test_draw_is_a_pure_function_of_time(meadow):
-    a = meadow.draw(5.5)
-    meadow.draw(17.0)
-    assert np.array_equal(a, meadow.draw(5.5))
-
-
-def test_seed_changes_the_tree():
-    assert get_scene("meadow", 1).branches != get_scene("meadow", 2).branches
-
-
-@pytest.mark.parametrize(
-    ("k", "stat"), [(0, "petals"), (1, "fireflies"), (2, "falling"), (3, "flakes")]
-)
-def test_each_season_brings_its_particles(meadow, k, stat):
-    meadow.draw(k * T_SEASON + T_SEASON / 2)
-    assert meadow.stats[stat] > 0
-
-
-def test_winter_is_brighter_on_the_ground_than_summer(meadow):
-    summer = meadow.draw(T_SEASON * 1.5)[120:].mean()
-    winter = meadow.draw(T_SEASON * 3.5)[120:].mean()
-    assert winter > summer + 0.2
+def test_draw_is_a_pure_function_of_time(lakeside):
+    a = lakeside.draw(5.5)
+    lakeside.draw(17.0)
+    assert np.array_equal(a, lakeside.draw(5.5))
 
 
 def test_every_scene_has_readable_source():
@@ -72,12 +46,8 @@ def test_every_scene_has_readable_source():
 
 
 @pytest.mark.parametrize("t", [0.0, 3.3, 11.7, 20.05])
-def test_animation_loops_seamlessly(meadow, t):
-    # draw(t) and draw(t + loop) must match; allow a few pixels where a particle
-    # sits exactly on a rounding boundary
-    a, b = meadow.draw(t), meadow.draw(t + meadow.loop)
-    differing = (np.abs(a - b) > 1e-3).any(-1).mean()
-    assert differing < 0.002
+def test_animation_loops_seamlessly(lakeside, t):
+    assert np.array_equal(lakeside.draw(t), lakeside.draw(t + lakeside.loop))
 
 
 def test_look_is_immutable_and_its_defaults_describe_a_valid_dot():
@@ -115,10 +85,10 @@ def test_caption_before_the_first_frame_is_just_the_scene_name():
     assert Bare().caption() == "bare"
 
 
-def test_caption_of_a_drawn_meadow_starts_with_its_season(meadow):
-    meadow.draw(3.0)
-    parts = meadow.caption().split("    ")
-    assert parts[0] == meadow.stats["season"]
+def test_caption_of_a_drawn_lakeside_starts_with_its_season(lakeside):
+    lakeside.draw(3.0)
+    parts = lakeside.caption().split("    ")
+    assert parts[0] == lakeside.stats["season"] == "summer"
     assert 1 < len(parts) <= 6
 
 

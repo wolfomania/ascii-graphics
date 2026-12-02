@@ -1,6 +1,6 @@
 import numpy as np
 
-from dotscape.noise import fbm, hash2, lattice, ridge1, value2
+from dotscape.noise import fbm, hash2, lattice, value2
 
 
 def test_hash_is_deterministic_and_in_unit_range():
@@ -32,9 +32,7 @@ def test_value_noise_is_continuous():
     assert np.abs(np.diff(v)).max() < 0.01
 
 
-def test_fbm_and_ridge_stay_in_unit_range():
+def test_fbm_stays_in_unit_range():
     yy, xx = np.mgrid[0:50, 0:50] * 0.13
     f = fbm(xx, yy, seed=4, octaves=5)
-    r = ridge1(np.linspace(0, 30, 300), seed=4)
-    for arr in (f, r):
-        assert arr.min() >= 0.0 and arr.max() < 1.0
+    assert f.min() >= 0.0 and f.max() < 1.0

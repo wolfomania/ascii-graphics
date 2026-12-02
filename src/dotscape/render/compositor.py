@@ -9,7 +9,6 @@ from dataclasses import dataclass, field
 import numpy as np
 import pygame
 
-from ..palette import quantize
 from ..scenes.base import Scene
 from .codepanel import CodePanel, load_font
 from .dots import DotRenderer
@@ -43,7 +42,6 @@ class FrameOptions:
     cell: float | None = None  # dot pitch in pixels; None = the scene's own
     panel_height: int = 416
     show_code: bool = True
-    dither: float | None = None  # None = the scene's own
     handle: str | None = None  # None = the scene's own credit
     fps: int = 30
     shape: Shape = field(default_factory=Shape)
@@ -67,7 +65,6 @@ class Compositor:
         self.opt = options or FrameOptions()
         look = scene.look
         pitch = self.opt.cell if self.opt.cell is not None else look.pitch
-        self.dither = self.opt.dither if self.opt.dither is not None else look.dither
         self.handle = self.opt.handle if self.opt.handle is not None else look.handle
         self.dots = DotRenderer(
             cell=pitch,
@@ -93,8 +90,6 @@ class Compositor:
     def scene_surface(self, t: float) -> pygame.Surface:
         """The dotted scene alone, already cut to its outline."""
         img = self.tracer.run(self.scene.draw, t) if self.panel else self.scene.draw(t)
-        if self.dither > 0:
-            img = quantize(img, self.dither)
         return self.outline.apply(self.dots.render_surface(img))
 
     def frame(self, t: float, fps: float | None = None) -> pygame.Surface:
@@ -113,9 +108,7 @@ class Compositor:
         return surf
 
     def _eased_scroll(self, tape: list[int], t: float) -> float:
-        # an exponential ease, but computed from recent times rather than carried
-        # over from the previous frame, so the panel at time t never depends on
-        # which frames were drawn before it
+        # an exponential ease over the last SCROLL_HISTORY frame times: a pure function of t
         assert self.panel is not None
         step = 1.0 / self.opt.fps
         weights = [SCROLL_EASE**k for k in range(SCROLL_HISTORY)]
@@ -123,7 +116,7 @@ class Compositor:
         return sum(w * x for w, x in zip(weights, targets, strict=True)) / sum(weights)
 
     def _text(self, surf: pygame.Surface, text: str, pos: tuple[int, int], colour) -> None:
-        # a thin dark outline keeps the caption readable on snow and on shadow alike
+        # a 1-pixel black outline
         shadow = self.font.render(text, True, (0, 0, 0))
         for dx, dy in ((1, 1), (-1, 0), (1, 0), (0, 1), (0, -1)):
             surf.blit(shadow, (pos[0] + dx, pos[1] + dy))
@@ -131,7 +124,7 @@ class Compositor:
 
     def _caption(self, surf: pygame.Surface, t: float) -> None:
         w, h = self.scene_size
-        # a round outline pushes the captions in, clear of the faded corners
+        # a round outline insets the captions past the faded corners
         corner = self.opt.shape.margin(self.scene_size, MARGIN)
         inset = corner - MARGIN
         clock = ("● " if blink(t) else "") + f"t {t:05.2f}s"

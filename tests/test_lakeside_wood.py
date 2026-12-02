@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 
 from dotscape.cells import capsules
-from dotscape.scenes.lakeside import LOWER, ROOTS, UPPER
+from dotscape.scenes.lakeside import LOWER, ROOTS
 from dotscape.scenes.lakeside_wood import (
     FINE_TWIGS,
     FRONT_WOOD,
@@ -221,12 +221,10 @@ def test_scene_wood_stops_at_the_trunk_so_that_the_rim_hides_where_limbs_join_it
     assert not lakeside.twigs[lakeside.trunk].any()
 
 
-@pytest.mark.parametrize("name", ["UPPER", "LOWER"])
-def test_limb_centre_lines_run_through_the_limbs_that_are_drawn(lakeside, name):
-    # Arrange: the strands hang from these lines, so they must lie on the wood
-    line = {"UPPER": UPPER, "LOWER": LOWER}[name]
+def test_the_low_limbs_centre_line_runs_through_the_limb_that_is_drawn(lakeside):
+    # Arrange: the strands hang from this line, so it must lie on the wood
     wood = np.maximum(lakeside.limbs, lakeside.twigs)
-    seen = [(x, y) for x, y, _ in line if 3 <= x <= 112]
+    seen = [(x, y) for x, y, _ in LOWER if 3 <= x <= 112]
 
     # Act
     off = [(x, y) for x, y in seen if wood[round(y) - 1 : round(y) + 2, x].max() <= 0.5]

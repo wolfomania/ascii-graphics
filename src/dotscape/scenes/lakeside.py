@@ -132,13 +132,8 @@ WANDER = 18
 WANDER_REACH = ((0.0, 0.12), (6.0, 0.12), (7.5, 0.06), (8.0, 0.06), (9.0, 0.15), (10.0, 0.17),
                 (10.5, 0.23), (11.5, 0.24), (12.5, 0.3), (15.3, 0.3), (15.4, 0.12))
 CROWN_DETAIL = 0.8  # share of the measured light's finest detail that stays put; the rest wanders
-# the two limbs that arch left from the trunk: (x, y, half thickness); they are drawn from
-# the Bézier curves in lakeside_wood, and these centre lines are where the strands hang from
-UPPER = ((122, 23.1, 4.4), (117, 23.1, 4.1), (114, 20.9, 4.2), (108, 15.2, 3.4), (102, 14.0, 3.6),
-         (96, 11.4, 2.9), (90, 9.2, 3.0), (84, 6.5, 3.8), (78, 5.1, 3.8), (72, 4.7, 3.1),
-         (66, 4.1, 2.7), (60, 3.9, 2.6), (54, 3.0, 1.7), (48, 2.5, 2.0), (42, 3.0, 1.7),
-         (36, 3.0, 1.7), (30, 3.1, 1.6), (24, 3.2, 1.6), (18, 4.1, 1.6), (12, 4.7, 1.3),
-         (6, 5.0, 1.5), (0, 5.5, 1.1))
+# the low limb that arches left from the trunk: (x, y, half thickness); it is drawn from
+# the Bézier curves in lakeside_wood, and this centre line is where the strands hang from
 LOWER = ((122, 56.0, 3.0), (117, 54.0, 2.8), (114, 52.5, 3.0), (111, 49.7, 3.0), (108, 47.1, 2.9),
          (105, 45.0, 3.3), (102, 43.1, 3.3), (99, 41.5, 2.4), (96, 38.9, 2.2), (93, 37.6, 2.3),
          (90, 35.6, 2.3), (86, 34.4, 2.5), (81, 33.5, 2.0), (75, 32.5, 1.7), (69, 32.0, 1.5),
@@ -227,7 +222,6 @@ class Lakeside(Scene):
         gap=0.42,
         haze=0.0,
         bloom=0.3,
-        dither=0.0,
         handle="@dwcminh.ascii",
     )
 

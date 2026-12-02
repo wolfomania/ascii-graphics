@@ -1,7 +1,6 @@
 """Seeded value noise and fractal noise, vectorised with numpy.
 
-No external noise library: every function is a pure function of its inputs,
-so a frame rendered at time ``t`` is always identical for the same seed.
+Every function is a pure function of its inputs.
 """
 
 from __future__ import annotations
@@ -25,7 +24,7 @@ def hash2(ix: np.ndarray, iy: np.ndarray, seed: int) -> np.ndarray:
     return ((h & np.uint64(0xFFFFFF)).astype(F32)) / F32(16777216.0)
 
 
-TABLE = 256  # lattice period of the noise; far larger than any canvas feature
+TABLE = 256  # lattice period of the noise, in cells
 
 
 @lru_cache(maxsize=64)
@@ -72,8 +71,3 @@ def fbm(x: np.ndarray, y: np.ndarray, seed: int = 0, octaves: int = 4) -> np.nda
         amp *= 0.5
         freq *= 2.0
     return total / F32(norm)
-
-
-def ridge1(x: np.ndarray, seed: int = 0, octaves: int = 5) -> np.ndarray:
-    """1D fractal profile in [0, 1), used for mountain silhouettes."""
-    return fbm(x, np.zeros_like(np.asarray(x, F32)), seed, octaves)

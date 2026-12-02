@@ -17,13 +17,12 @@ HELP_KEYS = "space pause · ←/→ seek 1s · c code panel · s screenshot · q
 
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="dotscape", description=__doc__)
-    p.add_argument("--scene", default="meadow", choices=sorted(SCENES))
+    p.add_argument("--scene", default="lakeside", choices=sorted(SCENES))
     p.add_argument("--seed", type=int, default=7)
     p.add_argument(
         "--cell", type=float, default=None, help="dot pitch in screen pixels (default: per scene)"
     )
     p.add_argument("--no-code", action="store_true", help="hide the source panel")
-    p.add_argument("--no-dither", action="store_true", help="skip the palette and dithering")
     p.add_argument("--handle", default=None, help="credit above the stats (default: per scene)")
     p.add_argument(
         "--shape", choices=("square", "round"), default="square", help="outline of the picture"
@@ -70,7 +69,6 @@ def make_compositor(args: argparse.Namespace, fps: int = 30) -> Compositor:
     opts = FrameOptions(
         cell=args.cell,
         show_code=not args.no_code,
-        dither=0.0 if args.no_dither else None,
         handle=args.handle,
         fps=fps,
         shape=make_shape(args),
@@ -116,7 +114,7 @@ def cmd_play(args: argparse.Namespace) -> int:  # pragma: no cover - needs a dis
     screen_h = pygame.display.get_desktop_sizes()[0][1]
 
     def open_window(comp: Compositor) -> tuple[pygame.Surface, tuple[int, int]]:
-        # fit the screen unless a scale was given; redone when the panel toggles
+        # fits the screen unless --scale is given; reopened when the panel toggles
         scale = getattr(args, "scale", 0.0) or min(1.0, 0.9 * screen_h / comp.size[1])
         size = (int(comp.size[0] * scale), int(comp.size[1] * scale))
         return pygame.display.set_mode(size), size

@@ -10,7 +10,7 @@ from dotscape.render.compositor import FrameOptions
 
 def test_parser_defaults_to_play():
     args = build_parser().parse_args([])
-    assert args.command is None and args.scene == "meadow"
+    assert args.command is None and args.scene == "lakeside"
 
 
 def test_parser_leaves_the_look_to_the_scene_by_default():
@@ -38,7 +38,7 @@ def test_still_writes_png(tmp_path):
 def test_still_accepts_a_fractional_cell(tmp_path):
     out = tmp_path / "f.png"
     assert main(["--cell", "2.5", "--no-code", "still", str(out)]) == 0
-    assert pygame.image.load(str(out)).get_size() == (300, 360)  # 120 x 144 dots, 2.5 px apart
+    assert pygame.image.load(str(out)).get_size() == (338, 405)  # 135 x 162 dots, 2.5 px apart
 
 
 def test_still_draws_lakeside_with_round_corners_in_the_background_colour(tmp_path):
@@ -70,7 +70,7 @@ def _probe(path):
 def test_render_writes_playable_mp4(tmp_path):
     out = tmp_path / "clip.mp4"
     assert main(["--cell", "2", "render", str(out), "--seconds", "0.5", "--fps", "10"]) == 0
-    assert _probe(out) == "240,704,5"
+    assert _probe(out) == "270,740,5"  # 270 x 324 picture over the 416 px panel
 
 
 @pytest.mark.skipif(shutil.which("ffprobe") is None, reason="needs ffmpeg")
@@ -113,13 +113,13 @@ def test_unknown_shape_is_rejected_by_the_parser(tmp_path):
 
 
 @pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="needs ffmpeg")
-def test_failed_export_keeps_old_file_and_leaves_no_partial(tmp_path, meadow):
+def test_failed_export_keeps_old_file_and_leaves_no_partial(tmp_path, lakeside):
     from dotscape.export import render_video
     from dotscape.render.compositor import Compositor, FrameOptions
 
     out = tmp_path / "clip.mp4"
     out.write_bytes(b"previous")
-    comp = Compositor(meadow, FrameOptions(cell=2, show_code=False))
+    comp = Compositor(lakeside, FrameOptions(cell=2, show_code=False))
     real = comp.frame
     calls = []
 

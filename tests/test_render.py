@@ -26,7 +26,7 @@ class StubScene(Scene):
 
     name = "stub"
     width, height = 64, 48
-    look = Look(pitch=5.0, dither=0.9, handle="@stub")
+    look = Look(pitch=5.0, handle="@stub")
 
     def __init__(self, line: str = "stub caption", seed: int = 7) -> None:
         super().__init__(seed)
@@ -240,18 +240,18 @@ def test_line_at_has_nothing_to_show_for_an_empty_tape():
     assert line_at([], 3.0) is None
 
 
-def test_compositor_frame_size_and_current_line(meadow):
-    comp = Compositor(meadow, FrameOptions(cell=4, panel_height=200))
+def test_compositor_frame_size_and_current_line(lakeside):
+    comp = Compositor(lakeside, FrameOptions(cell=4, panel_height=200))
     surf = comp.frame(2.0)
-    assert surf.get_size() == (meadow.width * 4, meadow.height * 4 + 200)
+    assert surf.get_size() == (lakeside.width * 4, lakeside.height * 4 + 200)
     assert comp.current_line is not None
     assert comp.panel.lines[comp.current_line - 1].strip()
 
 
-def test_compositor_without_code_is_scene_only(meadow):
-    comp = Compositor(meadow, FrameOptions(cell=3, show_code=False, dither=0.0))
+def test_compositor_without_code_is_scene_only(lakeside):
+    comp = Compositor(lakeside, FrameOptions(cell=3, show_code=False))
     arr = Compositor.to_array(comp.frame(1.0))
-    assert arr.shape == (meadow.height * 3, meadow.width * 3, 3)
+    assert arr.shape == (lakeside.height * 3, lakeside.width * 3, 3)
 
 
 def test_tracer_leaves_settrace_users_working():
@@ -272,12 +272,12 @@ def test_tracer_leaves_settrace_users_working():
     assert "line" in seen
 
 
-def test_panel_scroll_does_not_depend_on_frame_history(meadow):
-    fresh = Compositor(meadow, FrameOptions(cell=2, panel_height=200))
+def test_panel_scroll_does_not_depend_on_frame_history(lakeside):
+    fresh = Compositor(lakeside, FrameOptions(cell=2, panel_height=200))
     fresh.frame(8.0)
-    warmed = Compositor(meadow, FrameOptions(cell=2, panel_height=200))
-    for k in range(30):
-        warmed.frame(7.0 + k / 30)
+    warmed = Compositor(lakeside, FrameOptions(cell=2, panel_height=200))
+    for t in (7.0, 7.5, 7.9):
+        warmed.frame(t)
     warmed.frame(8.0)
     assert fresh.panel.scroll == pytest.approx(warmed.panel.scroll)
     assert fresh.current_line == warmed.current_line
@@ -285,7 +285,7 @@ def test_panel_scroll_does_not_depend_on_frame_history(meadow):
 
 def test_frame_options_default_to_the_scenes_own_look():
     options = FrameOptions()
-    assert (options.cell, options.dither, options.handle) == (None, None, None)
+    assert (options.cell, options.handle) == (None, None)
     assert options.shape == Shape() and options.show_code and options.panel_height == 416
 
 
@@ -309,14 +309,14 @@ def test_unset_frame_options_fall_back_to_the_scenes_look():
     comp = Compositor(StubScene(), FrameOptions(show_code=False))
     look = StubScene.look
     assert comp.dots.pitch == look.pitch == 5.0
-    assert (comp.dither, comp.handle) == (look.dither, look.handle)
+    assert comp.handle == look.handle
     assert (comp.dots.haze, comp.dots.bloom) == (look.haze, look.bloom)
     assert comp.dots.shape == (look.inner, look.outer, look.gap)
 
 
 def test_frame_options_override_the_scenes_look_even_with_falsy_values():
-    comp = Compositor(StubScene(), FrameOptions(cell=3.0, dither=0.0, handle="", show_code=False))
-    assert (comp.dots.pitch, comp.dither, comp.handle) == (3.0, 0.0, "")
+    comp = Compositor(StubScene(), FrameOptions(cell=3.0, handle="", show_code=False))
+    assert (comp.dots.pitch, comp.handle) == (3.0, "")
 
 
 def test_stats_line_is_the_scenes_caption():
@@ -358,9 +358,9 @@ def test_round_shape_leaves_the_middle_of_the_picture_as_it_was():
     assert changed(square, rounded)[:8, :8].any()
 
 
-def test_round_shape_cuts_the_picture_but_not_the_code_panel(meadow):
+def test_round_shape_cuts_the_picture_but_not_the_code_panel(lakeside):
     shape = Shape("round", background=(16, 32, 48))
-    frame = Compositor(meadow, FrameOptions(cell=3, panel_height=200, shape=shape)).frame(1.0)
+    frame = Compositor(lakeside, FrameOptions(cell=3, panel_height=200, shape=shape)).frame(1.0)
     assert tuple(frame.get_at((0, 0)))[:3] == (16, 32, 48)
     assert tuple(frame.get_at((frame.get_width() - 1, frame.get_height() - 1)))[:3] != (16, 32, 48)
 

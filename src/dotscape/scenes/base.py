@@ -20,15 +20,13 @@ class Look:
     gap: float = 0.0  # brightness left between the dots, as a fraction of the dot
     haze: float = 0.16  # blurred colour added between dots
     bloom: float = 0.55  # glow around bright dots
-    dither: float = 0.9  # strength of the palette dither (0 = keep full colour)
     handle: str = "@dotscape"  # credit shown above the stats line
 
 
 class Scene(ABC):
     """A procedural scene drawn on a low-resolution float RGB canvas.
 
-    Subclasses must keep ``draw`` free of hidden state between frames, so that
-    any time ``t`` renders identically whether played live or exported.
+    ``draw`` keeps no state between frames: any time ``t`` renders the same live and exported.
     """
 
     name: str = "scene"
