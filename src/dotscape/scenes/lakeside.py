@@ -66,6 +66,7 @@ def ramp(stops, v: np.ndarray) -> np.ndarray:
 TURN = ((5.4, 0), (6.8, 1), (15.1, 1), (15.3, 0))  # green to orange; green again under the snow
 COLD = ((12.6, 0), (13.6, 1), (19.3, 1), (20.4, 0))  # winter light and grey water
 SNOW = ((13.2, 0), (15.0, 1), (19.4, 1), (20.6, 0))  # snow lying on the ground
+GOLDEN = ((9.0, 0), (12.4, 1), (15.1, 1), (15.3, 0))  # the grass turns deeper gold as leaves fall
 FALLEN = ((9.0, 0), (12.6, 1), (13.0, 1), (14.0, 0.45), (14.6, 0.3), (15.2, 0))  # leaves in grass
 LEAF_LITTER = 0.1  # share of the meadow they cover once all are down
 # before they fall, the crown's leaves take the colours of a tree with only RIPEN's share
@@ -183,8 +184,9 @@ STRANDS = {"summer": ((49, 78, 47), (107, 138, 67), (138, 167, 74), (171, 197, 9
                       (234, 249, 118)),
            "autumn": ((140, 72, 28), (187, 115, 47), (232, 133, 47), (246, 161, 62),
                       (255, 215, 101))}
-MEADOW = {"summer": ((22, 44, 19), (34, 58, 26), (45, 70, 34), (117, 145, 45), (195, 225, 83)),
-          "autumn": ((36, 40, 18), (47, 51, 23), (62, 66, 30), (145, 137, 56), (244, 220, 91)),
+MEADOW = {"summer": ((13, 30, 13), (32, 59, 25), (45, 73, 29), (129, 159, 47), (211, 241, 94)),
+          "autumn": ((28, 29, 14), (43, 50, 20), (71, 71, 34), (172, 158, 53), (255, 235, 97)),
+          "late": ((38, 36, 15), (60, 57, 27), (94, 84, 47), (164, 140, 47), (255, 227, 92)),
           "fallen": ((80, 52, 18), (130, 84, 26), (190, 128, 42), (235, 178, 62),
                      (252, 206, 82))}
 SNOWFIELD = ((175, 189, 221), (204, 218, 241), (224, 239, 252), (244, 250, 253), (249, 253, 254))
@@ -537,6 +539,9 @@ class Lakeside(Scene):
         light = np.clip(light, 0.0, 1.0)
         green = ramp(MEADOW["summer"], light)
         gold = ramp(MEADOW["autumn"], light)
+        deep = keyed(t, GOLDEN)  # and turns a deeper gold as the leaves come down
+        if deep > 0:
+            gold = gold + (ramp(MEADOW["late"], light) - gold) * deep
         grass = green + (gold - green) * autumn
         grass = grass * (1.0 + (GRASS_COLD - 1.0) * self.weights[2])  # dimmed as winter comes
         if fallen > 0:  # the leaves on the ground dim only half as much in winter's light

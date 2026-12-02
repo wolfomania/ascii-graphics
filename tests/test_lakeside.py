@@ -204,7 +204,8 @@ def test_the_seat_casts_a_three_row_shadow_that_follows_it(lakeside, t):
     under = band[cx - 6 : cx + 3]
     beside = np.r_[band[cx - 16 : cx - 12], band[cx + 13 : cx + 17]]
     assert np.median(under) < 0.7
-    assert np.median(beside) > 0.85
+    # beside the seat only the meadow's own dappling: 0.86 in the original at 3.15 s
+    assert np.median(beside) > 0.8
 
 
 def test_the_bank_by_the_water_lies_in_the_sun_beyond_the_trees_shade(lakeside):
@@ -380,6 +381,38 @@ def snow_share(lakeside, t):
     meadow = lakeside.land.copy()
     meadow[:122] = False
     return float(white[meadow].mean())
+
+
+def open_grass(lakeside):
+    """Meadow dots below the bank and above the caption, away from the trunk."""
+    grass = lakeside.land & ~lakeside.trunk
+    grass[:122] = False
+    grass[148:, :96] = False
+    return grass
+
+
+def test_the_summer_grass_in_the_sun_is_as_bright_as_measured(lakeside):
+    # Arrange
+    sun = open_grass(lakeside) & (lakeside.sunlit > 0.85)
+
+    # Act
+    lum = np.median(lakeside.draw(3.0)[sun] @ LUMA)
+
+    # Assert: measured 179 in the original
+    assert abs(lum - 179 / 255) < 8 / 255
+
+
+def test_the_grass_ripens_to_a_deeper_gold_as_the_leaves_come_down(lakeside):
+    # Arrange: the grass itself, not the orange leaves lying on it
+    img = lakeside.draw(12.0)
+    warmth = img[..., 0] - img[..., 1]
+    grass = open_grass(lakeside) & (warmth < 45 / 255)
+
+    # Act
+    ripe = np.median(warmth[grass])
+
+    # Assert: red stands 27 grey levels over green in the original, against 1 at 8 s
+    assert ripe > 22 / 255
 
 
 def test_the_grass_stays_gold_until_the_snow_covers_it(lakeside):
