@@ -69,7 +69,7 @@ MEADOW = {"summer": ((13, 30, 13), (32, 59, 25), (45, 73, 29), (129, 159, 47), (
           "fallen": ((80, 52, 18), (130, 84, 26), (190, 128, 42), (235, 178, 62),
                      (252, 206, 82))}
 SNOWFIELD = ((175, 189, 221), (204, 218, 241), (224, 239, 252), (244, 250, 253), (272, 274, 275))
-SNOW_BANK = rgb(150, 165, 182)  # snow on the grass along the shore, in the water's shadow
+SNOW_BANK = rgb(207, 215, 226)  # snow on the tufts along the shore, as measured
 SNOW_SHADE = rgb(160, 174, 202)  # snow where the tree's shade comes back to it in spring
 GRASS_COLD = np.array((0.75, 0.71, 0.92), np.float32)  # grass in winter's grey light, per channel
 # fmt: on

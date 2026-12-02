@@ -147,3 +147,18 @@ def test_the_snow_lies_as_white_as_measured(grass):
 
 def test_open_snow_is_brighter_than_white_until_the_dots_texture_dims_it():
     assert max(SNOWFIELD[-1]) > 255
+
+
+def test_the_tufts_on_the_bank_stand_white_with_snow_in_deep_winter():
+    # Arrange
+    scene = Lakeside()
+    grass = scene.grass
+    y, x = np.mgrid[0 : grass.land.shape[0], 0 : grass.land.shape[1]]
+    tufts = grass.ground & ~grass.land & (y >= 110) & (x < 112)
+
+    # Act
+    colour = scene.draw(16.0)[tufts].mean(axis=0) * 255
+
+    # Assert: measured about (207, 215, 226) in the original
+    assert colour @ np.array([0.299, 0.587, 0.114]) > 195
+    assert colour[2] > colour[0] + 10  # snow in the water's shadow is a little blue
