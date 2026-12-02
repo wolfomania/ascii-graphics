@@ -66,6 +66,7 @@ TURN = ((5.4, 0), (6.8, 1), (14.0, 1), (15.0, 0))  # leaves go from green to ora
 COLD = ((12.6, 0), (13.6, 1), (19.3, 1), (20.4, 0))  # winter light and grey water
 SNOW = ((13.2, 0), (15.0, 1), (19.4, 1), (20.6, 0))  # snow lying on the ground
 FALLEN = ((9.0, 0), (12.6, 1), (14.6, 1), (15.2, 0))  # leaves lying in the grass
+LEAF_LITTER = 0.1  # share of the meadow they cover once all are down
 # before they fall, the crown's leaves take the colours of a tree with only RIPEN's share
 # of its leaves left, and their shades drift apart dot by dot, by up to SPECKLE
 RIPEN = ((8.3, 1.0), (10.5, 0.85), (15.3, 0.85), (15.4, 1.0))
@@ -192,8 +193,8 @@ STRANDS = {"summer": ((49, 78, 47), (107, 138, 67), (138, 167, 74), (171, 197, 9
                       (255, 215, 101))}
 MEADOW = {"summer": ((22, 44, 19), (34, 58, 26), (45, 70, 34), (117, 145, 45), (195, 225, 83)),
           "autumn": ((36, 40, 18), (47, 51, 23), (62, 66, 30), (145, 137, 56), (244, 220, 91)),
-          "fallen": ((70, 44, 16), (110, 66, 20), (150, 92, 28), (214, 150, 52),
-                     (250, 214, 96))}
+          "fallen": ((80, 52, 18), (130, 84, 26), (190, 128, 42), (235, 178, 62),
+                     (252, 206, 82))}
 SNOWFIELD = ((175, 189, 221), (204, 218, 241), (224, 239, 252), (244, 250, 253), (249, 253, 254))
 BARK = ((0, 0, 0), (37, 27, 20), (66, 54, 43), (95, 83, 69), (125, 113, 96))  # black to lit rim
 WOOD = seasons((34, 31, 21), (50, 37, 22), (46, 42, 38))  # limbs and twigs, in each season's light
@@ -533,7 +534,7 @@ class Lakeside(Scene):
         grass = green + (gold - green) * autumn
         if fallen > 0:
             leafy = ramp(MEADOW["fallen"], light)
-            grass = grass + (leafy - grass) * (fallen * (self.r2 < 0.18 * fallen))[..., None]
+            grass = np.where((self.r2 < LEAF_LITTER * fallen)[..., None], leafy, grass)
         # tufts of grass stand up from the near bank, brighter in the sun
         blade = 1.0 + 3.0 * hash2(x[0], x[0] * 0 + 4, self.seed + 20) ** 2
         tufts = (y >= self.shore[None, :] - blade[None, :]) & (y < self.shore[None, :] + 5)
