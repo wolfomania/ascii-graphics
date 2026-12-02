@@ -16,6 +16,8 @@ from ..noise import hash2, value2
 F32 = np.float32
 SPACING = 0.3  # dots between the samples along a stroke
 SHARP = 3.0  # how steeply a stroke's coverage falls off past its edge, per dot
+# how much of the sky a branch hides, by its half thickness, as measured in the bare winter crown
+OPACITY = ((0.3, 1.0, 1.5, 2.0, 2.6), (0.8, 0.8, 0.83, 0.97, 1.0))
 
 # fmt: off
 # every branch: its four Bézier control points (x, y), then its half thickness at the base
@@ -123,11 +125,21 @@ def bezier(points, u) -> np.ndarray:
     return v**3 * p0 + 3 * v * v * u * p1 + 3 * v * u * u * p2 + u**3 * p3
 
 
-def stroke(x, y, points, base: float, tip: float, out: np.ndarray | None = None) -> np.ndarray:
+def stroke(
+    x,
+    y,
+    points,
+    base: float,
+    tip: float,
+    out: np.ndarray | None = None,
+    width: np.ndarray | None = None,
+) -> np.ndarray:
     """Coverage of a tapered stroke along a Bézier curve, crisp like the dots of the original.
 
     A dot is covered once it lies within the half thickness of the curve; the edge itself fades
-    over a third of a dot. With ``out`` the stroke is merged into that array, by maximum.
+    over a third of a dot. With ``out`` the stroke is merged into that array, by maximum. With
+    ``width`` the stroke's half thickness is written at each dot it covers, unless a thicker
+    stroke got there first.
     """
     length = float(np.hypot(*np.diff(np.asarray(points, F32), axis=0).T).sum())
     u = np.linspace(0.0, 1.0, max(int(length / SPACING) + 2, 8), dtype=F32)
@@ -143,16 +155,19 @@ def stroke(x, y, points, base: float, tip: float, out: np.ndarray | None = None)
         return cover
     window = np.ix_(rows, cols)
     dist = np.hypot(x[window][..., None] - centre[:, 0], y[window][..., None] - centre[:, 1])
-    edge = np.clip((radius - dist) * SHARP + 0.5, 0.0, 1.0).max(-1)
-    cover[window] = np.maximum(cover[window], edge)
+    edge = np.clip((radius - dist) * SHARP + 0.5, 0.0, 1.0)
+    cover[window] = np.maximum(cover[window], edge.max(-1))
+    if width is not None:
+        reached = np.where(dist < radius, radius, 0.0).max(-1)
+        width[window] = np.maximum(width[window], reached)
     return cover
 
 
-def paint(x, y, branches) -> np.ndarray:
-    """Soft coverage of many branches, the strongest at each dot."""
+def paint(x, y, branches, width: np.ndarray | None = None) -> np.ndarray:
+    """Soft coverage of many branches, the strongest at each dot; ``width`` as for ``stroke``."""
     cover = np.zeros(x.shape, F32)
     for points, base, tip in branches:
-        stroke(x, y, points, base, tip, out=cover)
+        stroke(x, y, points, base, tip, out=cover, width=width)
     return cover
 
 
@@ -184,17 +199,18 @@ def bark_light(x: np.ndarray, y: np.ndarray, edge: np.ndarray, seed: int) -> np.
     return np.clip(lit, 0.0, 1.0).astype(F32)
 
 
-def wood_alpha(wood: np.ndarray) -> np.ndarray:
-    """How much of each dot is wood. In the original only the middle of a limb is solid; its
-    rim, a thin line and a lone dot let a little of the sky through, the more so the fewer
-    wooden dots touch them."""
+def wood_alpha(wood: np.ndarray, width: np.ndarray) -> np.ndarray:
+    """How much of each dot is wood, given the half thickness of the branch there. In the
+    original only the thick limbs are solid: thinner ones and twigs let some of the sky
+    through, and a rim or a lone dot a little more, the fewer wooden dots touch it."""
     solid = wood > 0.5
     touching = np.zeros(wood.shape, F32)
     touching[1:] += solid[:-1]
     touching[:-1] += solid[1:]
     touching[:, 1:] += solid[:, :-1]
     touching[:, :-1] += solid[:, 1:]
-    return wood * (0.68 + 0.08 * touching)
+    stops = np.interp(width, *OPACITY).astype(F32)
+    return wood * stops * (0.84 + 0.04 * touching)
 
 
 def wood_light(wood: np.ndarray, grain: np.ndarray) -> np.ndarray:

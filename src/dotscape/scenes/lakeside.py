@@ -197,7 +197,7 @@ MEADOW = {"summer": ((22, 44, 19), (34, 58, 26), (45, 70, 34), (117, 145, 45), (
                      (252, 206, 82))}
 SNOWFIELD = ((175, 189, 221), (204, 218, 241), (224, 239, 252), (244, 250, 253), (249, 253, 254))
 BARK = ((0, 0, 0), (37, 27, 20), (66, 54, 43), (95, 83, 69), (125, 113, 96))  # black to lit rim
-WOOD = seasons((34, 31, 21), (50, 37, 22), (46, 42, 38))  # limbs and twigs, in each season's light
+WOOD = seasons((34, 31, 21), (50, 37, 22), (42, 39, 35))  # limbs and twigs, in each season's light
 FROND = ((54, 59, 64), (90, 90, 83), (134, 122, 96))  # bare strands: shaded, plain, lit
 ROPE = rgb(206, 192, 150)
 PLANK = (rgb(186, 178, 138), rgb(122, 117, 99), rgb(72, 78, 64))  # top, face, underside
@@ -326,10 +326,11 @@ class Lakeside(Scene):
     def grow_wood(self) -> tuple[np.ndarray, np.ndarray]:
         x, y = self.XX, self.YY
         bare = ~self.trunk  # the trunk's rim hides where the limbs join it
-        limbs, twigs = paint(x, y, LIMBS) * bare, paint(x, y, TWIGS) * bare
+        width = np.zeros(x.shape, F32)  # each branch's half thickness, where it lies
+        limbs, twigs = paint(x, y, LIMBS, width) * bare, paint(x, y, TWIGS, width) * bare
         # the light on the wood and the bark never changes, so it is worked out only once
         wood = np.maximum(limbs, twigs)
-        self.wood_mix = wood_alpha(wood)
+        self.wood_mix = wood_alpha(wood, width)
         self.wood_tone = wood_light(wood, self.grain)
         self.snow_cap = np.clip(np.roll(limbs, -1, axis=0) - limbs, 0.0, 1.0)
         self.bark = ramp(BARK, bark_light(x, y, self.trunk_x, self.seed + 21))
@@ -557,8 +558,8 @@ class Lakeside(Scene):
         img = self.fronds(img, t)
         tint = self.tone(WOOD)
         img = img + (tint * self.wood_tone[..., None] - img) * self.wood_mix[..., None]
-        snowy = keyed(t, SNOW) * 0.9
-        if snowy > 0:  # a line of snow along the top of each limb
+        snowy = keyed(t, SNOW) * 0.14
+        if snowy > 0:  # a faint line of snow along the top of each limb
             img = img + (SNOWY - img) * self.snow_cap[..., None] * snowy
         return img
 

@@ -139,6 +139,31 @@ def test_stroke_touching_the_canvas_edge_is_clipped_not_wrapped():
     assert not cover[:, W - 10 :].any()
 
 
+def test_stroke_records_its_half_thickness_at_the_dots_it_covers():
+    # Arrange
+    width = np.zeros(X.shape, np.float32)
+
+    # Act
+    stroke(X, Y, LINE, 2.0, 2.0, width=width)
+
+    # Assert
+    assert width[20, 25] == pytest.approx(2.0)
+    assert width[30, 25] == 0.0
+
+
+def test_paint_keeps_the_thicker_half_thickness_where_strokes_cross():
+    # Arrange: a thick line along row 20 and a thin one down column 25
+    down = ((25, 5), (25, 15), (25, 25), (25, 35))
+    width = np.zeros(X.shape, np.float32)
+
+    # Act
+    paint(X, Y, ((LINE, 2.0, 2.0), (down, 0.5, 0.5)), width=width)
+
+    # Assert
+    assert width[20, 25] == pytest.approx(2.0)
+    assert width[8, 25] == pytest.approx(0.5)
+
+
 def test_paint_is_the_strongest_of_its_strokes_at_every_dot():
     # Arrange
     branches = ((HUMP, 1.0, 1.0), (LINE, 2.0, 2.0))
@@ -205,6 +230,45 @@ def test_limb_centre_lines_run_through_the_limbs_that_are_drawn(lakeside, name):
     assert off == []
 
 
+LUMA = np.array([0.299, 0.587, 0.114], np.float32)
+
+
+def run_middles(mask, shortest, longest):
+    """The middle dot of each vertical run of ``mask`` from ``shortest`` to ``longest`` long."""
+    out = np.zeros(mask.shape, bool)
+    for col in range(mask.shape[1]):
+        steps = np.diff(np.concatenate(([0], mask[:, col].astype(int), [0])))
+        for top, end in zip(np.nonzero(steps == 1)[0], np.nonzero(steps == -1)[0], strict=True):
+            if shortest <= end - top <= longest:
+                out[(top + end) // 2, col] = True
+    return out
+
+
+def test_in_winter_thin_limbs_show_paler_than_thick_ones(lakeside):
+    # Arrange: the middles of limbs three dots thick, and of limbs six or more
+    img = lakeside.draw(16.5) @ LUMA
+    limbs = lakeside.limbs > 0.5
+
+    # Act
+    thin, thick = run_middles(limbs, 3, 3), run_middles(limbs, 6, 99)
+
+    # Assert: in the original they differ by about 30 grey levels
+    assert np.median(img[thin]) > np.median(img[thick]) + 12 / 255
+
+
+def test_in_winter_snow_lies_only_faintly_along_the_limbs(lakeside):
+    # Arrange: the dots above the limbs, and the open sky three dots above them
+    img = lakeside.draw(16.5) @ LUMA
+    cap = lakeside.snow_cap > 0.5
+    cap[:3] = False
+    cap[3:] &= np.maximum(lakeside.limbs, lakeside.twigs)[:-3] == 0
+    cap &= ~lakeside.trunk
+    rows, cols = np.nonzero(cap)
+
+    # Assert
+    assert np.median(img[rows, cols] - img[rows - 3, cols]) < 12 / 255
+
+
 def test_snow_cap_lies_only_along_the_limbs(lakeside):
     # Arrange: a dot may carry snow if it touches a limb dot directly below it
     below = np.zeros_like(lakeside.limbs)
@@ -253,20 +317,20 @@ def test_meadow_shows_through_where_a_tuft_covers_the_trunk(lakeside):
 
 
 # ---- light on the wood -------------------------------------------------------------------
-def test_wood_alpha_leaves_the_middle_of_a_limb_solid_and_lightens_thin_lines_and_lone_dots():
-    # Arrange: a 5-dot-thick bar, a one-dot line and a lone dot
-    wood = np.zeros((20, 20), np.float32)
-    wood[2:7, 2:18] = 1.0
-    wood[10, 2:18] = 1.0
-    wood[15, 10] = 1.0
+def test_wood_alpha_leaves_thick_limbs_solid_and_lets_the_sky_through_thin_twigs():
+    # Arrange: a 5-dot-thick bar, a one-dot twig and a lone dot, with their half thicknesses
+    wood, width = np.zeros((20, 20), np.float32), np.zeros((20, 20), np.float32)
+    wood[2:7, 2:18], width[2:7, 2:18] = 1.0, 2.6
+    wood[10, 2:18], width[10, 2:18] = 1.0, 0.3
+    wood[15, 10], width[15, 10] = 1.0, 0.3
 
     # Act
-    alpha = wood_alpha(wood)
+    alpha = wood_alpha(wood, width)
 
     # Assert
     assert alpha[4, 8] == pytest.approx(1.0)
-    assert 0.8 < alpha[10, 8] < 0.9
-    assert alpha[15, 10] == pytest.approx(0.68)
+    assert 0.7 < alpha[10, 8] < 0.8
+    assert alpha[15, 10] < alpha[10, 8]
     assert alpha[2, 8] < alpha[4, 8]
     assert alpha[0, 0] == 0.0
 
