@@ -1,7 +1,8 @@
-"""Measured maps of the lakeside meadow: rows of digits, one digit for each patch of dots.
+"""Measured maps of the lakeside: rows of digits or letters, one for each patch or each dot.
 
-Each map was read from the original, patch by patch, and is smoothed between patches when
-the scene looks it up.
+Each map was read from the original. The meadow maps hold one digit for each patch of dots
+and are smoothed between patches when the scene looks them up; the crown's light holds one
+letter for each dot.
 """
 
 from __future__ import annotations
@@ -121,6 +122,112 @@ SNOW_MELTS = (
 # fmt: on
 
 
+# fmt: off
+# how much light each dot of the willow's crown catches (rows 0-47, all 135 columns), one
+# base-36 letter a dot: 0 = deepest shade ... z = full sun. Read from the original's
+# leaves in summer and early autumn; where the original shows sky or water there, the
+# scene draws no leaf
+CROWN_LIGHT = (
+    "rlojgigghg88cb9598fd14130413043b7bhlrrttvvwttttrmhlijmkmlklkijjidffh"
+    "ffb98dghhfaadchifmnnssppvvxyyzzzzzzzzzzzzyolnvyvxxyxyxxutuutrptsuvx",
+    "mkikhbihgfga87a4769842523151547798hjonrssuutstsrnlkklliklljkfgfecdgh"
+    "efaa9iijjagab9ejhdlnosrsmtvyvvwzyzyzyzxzxyfssruvvuuututsosssqpnstut",
+    "qpoledcefba979568a85260744054667588chnrsutttttsqnomnmkmkiijikf8c8be9"
+    "7cjijiiiiihdhjljfdbjmknonqsquuwzzyyyyyyxurrnklqotqtstrnnnolmlmoorqs",
+    "omljjb8aefb6797885945a524355656886acjlpqrtstssrsnommmmiigghia88dced7"
+    "aikiiihiggbghghikc9bhlkjkonsrrstxrwqnvnkmiinifgmplpmmzejnh7lkf4vnpm",
+    "ojhhhd8debegcd8dbe5634240425556ba6599lnnpstttsspqonnmllmhigfc83efd7b"
+    "achjhdchhaijheghhd8dcghplopssuunqllkkkeefdjdj99abigeeeckchb7eeaajin",
+    "h9fifdghgcc9b59dabc44353739c956666achinonprtstqqolmmklljhhfdfabd96ec"
+    "eehjeeedejfig8dhgbhieedefjdprmrjhgfjicfmf9797569b9gddcgiihihiehifil",
+    "cfggfgfijid8965977554415567868a66799cflnolnsttrrqnnjlmkjihea577ggc8g"
+    "ebffcfebhihhacgfgfaihhcc6g9hleiddda99988a584361877bb999ghihhffhdijj",
+    "87b99cegehg66644777c9ha79864766478aahdginqmrstppqnnkllhfah93567gffdf"
+    "b9ccbdg7bdcg97d9bbgiehg867678adaflgad766553143557896ce9egddfgehehje",
+    "b7768e99bgf92567287bhkdaa8b95966388bjiikmnqsrssrqmpmllib8c9a277bf9gh"
+    "dbehd9ghahehd8874dc78gd82367287afj97c745243305576788aaaf9fhfdbhgghe",
+    "c7698bfdfcba8489cdhbedgebkfb85c789ebggllmsrtsrsssomljge8778g6697868a"
+    "gijigc8heijidb67cbf9ghaa636593c666754ba72071528375b79cdhf9ggg9ccdbf",
+    "b9a78e988e66488bijglpomhhkica9beabkjfinnsrsttttsrrphgd9c85967939487f"
+    "ef99ih98agefd9ca5fa85f761447895ab66627440325048946abeddgeefcadd78bc",
+    "efed7997877668cfjljnpppnkhhhdffifikkhgflonrqsustssnnlica96648a8778cc"
+    "df8gjgh9cjhggefc899585754257b765a7945141203157886455bacafhdeecaaggj",
+    "3758275667ea7bfkqnpoqpouqmljighmgmopjjpnopoprqttsophdbg835472567776c"
+    "gcbc8bgg9efa9c79483556da16b9e776460a31000106079c37c96c7899be79eb9ch",
+    "6b8765bbb8fbddhmossrsusutrrnmqqrklnjkiilmqnpsvsupspneca9a879549bidci"
+    "iibaddljijegebfb888ba3bb75789aa7875641212367336475668568eebebejfdhh",
+    "79cbcad97babdorstkrustttvvutsponplpkljgjkhsssqslololdc788adhb8a9mlie"
+    "debeophqqlqjhflofdda69474cfee46955034513130444555634349b68a9bdkhg9c",
+    "fjbijccjfccililmmpqrvtzzzxzwvsurqqpomjjfoomlrnopqqonfcdgdgeb98ebhnpi"
+    "jqggmnrtrspoptinogeje995c676775374202220239375869452975399cgkmoni8l",
+    "moimkelnikgkjgkolmqqtvzzzyzzwxusnooldlimnmojlmllqsokol9b6c6758bbckjn"
+    "pllmstrvtuwsttorqilphiba9667224322020202113506560537475338afoprqvfd",
+    "roilnjlpllkkooommmqttwvzyzzzyvwwusljgnlfinghgokmntpnfbgc746475aehmmo"
+    "kmkqqrtvvvsttuoqqmkokjecgec55375655153313279a452556354338ddkouuu88d",
+    "psqruqssrnpmpjmlmmpruwxyzzzzzwvtvsrkghflimghopslspnlgfabf616666dlomp"
+    "lsnqptuxvxvtsuqtwrqrojoihac96525453213023504754323044415blhouuue98c",
+    "rststtuwtrrnkhihnsvtvuvzyzzzzywurvnpnjmnpifnjnmlnjnjhiecb37d4279bflm"
+    "qtprnuqwwytsrssqurstrnolfcbadeica65142328453395456558168dhiososd76d",
+    "wzzuuwwuwvqpmiilnouuuuxxzzzzzxzzvqsnkroheemjinknijlkh87a45a615785ggm"
+    "pnoqlpvwwxtwtspqpssrusmlifffjgkf965743054302152367330469ejmpnswp87a",
+    "zzzzxxvuwtrnlojoppmotvyxzzyzzzzzwtqplpphffhiknqnhmgfa77876a742687cgj"
+    "hpnokpuwvuuwuupprronspnmknjnkkfegd7755554120413265411059enospv9874c",
+    "zzzzzzzzwttpnmlnkmmmspvvyzzzzzzzzvwtvtqlkkhkprrjec87aaf99aca35b8f79a"
+    "gdfimppopsuposprtplmoopnknopnnlgjfb87665010247677954153amqnqoc87569",
+    "zzzzzzzzzyvzqqnkikjjnqtvxzzzzzzzzwwsqroplmpnmookfdd5778eehf753896887"
+    "dafkimmossmmnrnqrqkkosqsqssfxplmihda98a260444751558345cghnmshca664c",
+    "zzzzzzzzzzywwpojllkkmpxwzzzzzzzzzxzvtpopsrqmnmepda6729cd9ad9e6559f78"
+    "4bahnoprrsmlnprsrmqlmputmepytrpkjkka342711000467243758afjmrrreb753a",
+    "zzzzzzzzzzyzwvooohhippqzzzyzzzzzzzutpqsrtqqmnrmpkdaabbcb67778da99gf6"
+    "8adgnrpprnilqsnonmmnnnqmxefyvqrvnkda8363402015422479badekrsvtuca85b",
+    "zzzzzzzzzzzzxtqmmklmrpstzzyzzzzzzzusstsptqpnpqnoni8b7cf987377b566bca"
+    "addgjrmmtljkqpnkppnqhowzqyylznpnohf96423140104242657dfbfoqsuwvsv884",
+    "zzzzzzzzzzzyzzvqqmnoqttwvyxzzzzzwwsrusstmkpppjgmlhebb4546767877abeeg"
+    "nlkjnsrqppkjnqnppspjewuqyvvhvqlqmmik775021203133a7cb68ehmiouuvuva78",
+    "zzzzzzzzzzzyzvusssmutsvxwxyzzzzzusspsrpnhknmocehcc8b7649264agbfeejkk"
+    "qjlnpsrrrrnmnosqssuuwtvwvqqqookrommmfa640202032568662bbfmemssttua86",
+    "zzzzzzzzzzzyzzzzroroqrtsuzxwwvuytutsiimjfbkmibdhjg867678a7aagorrpplq"
+    "myxprsottoooottsprssqtsqmjjjlgjghaea7493425578b752a463agieltuwrfc9b",
+    "zzzzzzzzzzywzztsssunsurqtttzxqrqoknjkjdafb9cbc49ee797gb879cehrutqssk"
+    "kikruqrnurtsxvustttqsrokhefggkjdica88863040313249633473bdjhovstueq9",
+    "zzzzzzzxvvzyzznpossnoqrnrpqomklolkfhjgc77889dc87efdeceeibhjmmrttvnok"
+    "feefgwftttstuwvuuurqrlhgecdefjjccic9c983425355456763479ajmlntwvxvd8",
+    "zzzzzxwuuusonljorsrrmoomrmlmifedckki782516dgaeg96b8ecdfejmilouwtsnsg"
+    "ffhhffnwyvwwruvwttrqonkfbcbemjjiddcbeabb55331a9a252527emkouqovuwpb5",
+    "zzzzxyutrrliiiiormntnklkiifcaa8788ch745444ecacf668aaabfhllrqqwwrlkhj"
+    "ijkkgihgwxwthivnuutspojgfegllhilkgggfeeb877443ae655578knmrupmwrb785",
+    "zzzxzsoplllfdfjhkinqlnpmhgb96944279a7b6568gedgfb897ddegmmpuwwyyzzxzz"
+    "zzzzzzjhjktsvuywvvsqoppkgjilnmrrorsqnmmfae9769bcad99efqsovwwvpd8563",
+    "yxwvusmnkgfdcdjnohjnljieb9fd6557a78fa45497c9gibfcfeabbaelnstvzxzxyzz"
+    "zzzzzzzzzwvwuinwvrponqemlnqttrsttssrnpqrgfddgcfllcdekkqruxvyuqb7563",
+    "xwuuqrrlkmmh9digeihmkee947b869269888a7788de8ceaeffgcebcjnsuwxyzzzxzz"
+    "zzzzzzzzzzvuvuunxqrkkvvgaswstuuwwtvrpptonpfgmkhkljnmrpvvuxzqqa73231",
+    "wutpqlnkjhlh9fbbcbc9bad87375559feaecead88c89dihihhihljmnqstrwxwvuutv"
+    "vxzzzzzwvttusssuvwufrsdh9ecajpnnuvwtrpronnnsspstrtttptsjvyzra862112",
+    "yusoomlprmge9b9a9dieb9786a2668efcbdbfbdgdccdghhihgilkmmottvuyuvuvvvt"
+    "wwzzyyxvvuvstutrvsttuscbeea9rstutuuuuusssrvsutvtutuxxvwwzrc97621120",
+    "zrontljlmlfbcbdbdlheb66a98988afbf9efe9cig9a9hgfbdegmospquvvxvusssttt"
+    "svvywxwussrsrsqtssrqqrprrh89isqdgftuvwvutuwxvtwwxwwzyrrcba645531232",
+    "pokkkhjhphgidecdgcdcb9898g574a9eaa9b68b99a998addejrtvvxuwxsststutrts"
+    "tszwxwywtqtrsqvvqrquprsrytbaiopccbxgtyzuuuwvvwuywutwjfb774321110031",
+    "jhgfigklkjjmjikomiefkbcda9b7a8deeggf8a998bdaaahjmpsvwxwwuutussrsrsss"
+    "stzxwxvwssrsqroqooorqprswsoqlmodanrdguvvuwwywzzzwwiihd8551100010405",
+    "ffdefgghnoqpqrtronpjmogbbd9dhddddeee89b98dd99ihlrtvwywyuvutttstrsssr"
+    "tswuywvwtsrqsqpqpqrtqsrqvssrurba98nleizxzxyyzzzyvqeiee5221000200321",
+    "ecefgffiprtlputrruurprqlhiefedffhbddadbbcehfkpplqwxvvvtuvursrsqsrrqr"
+    "rvwvwxuwurqroqpmnqoqqqprysprssbbcbaidstvrzxyzvutsphee72120100010220",
+    "bbcdcdhkqqnpprutxwystuppomnknmmlkjcdbilhghjkosuuxxyzttuuuutrtqsqqqrq"
+    "quwrvwvwvrrqnpopppmoppoqystrpp8a9aaibdrljyxxxtvspmffc51300000000020",
+    "bbccdmhkmonorsstutttssrrsssrssqnlmhikmoqmorrrtvwxzyywxwutsrsoqpqnqqr"
+    "pussruvutspqonnpnmnpnnqqssqqoim99lkqdfvvuttttqrrnnfcc33420100010100",
+    "9gdadfckqmnpuvtswsuvvwwtuvtutuuutpmnrpssttuuvvyvyzvyyxxutstqsoopoppq"
+    "susqruvuuusqnpnpnpnpnqrqyqrpnonn8nohfvwjrwtqprppnle5ac0302100000020",
+    "ebbbbacgjpnqrtuuyvwvvxvvvututuuursstuutvtuwxyzyzzzzxtstsssrqoqnqoqoq"
+    "rvprruvuvutqnqnmnpnqnqppxrpqnpmmamolqgsjqywwopnpmle5c83422201010522",
+)
+# fmt: on
+
+
 def digits(rows: tuple[str, ...]) -> np.ndarray:
     """A map's rows of digits as a float32 table, one value per patch."""
     if not rows or len({len(row) for row in rows}) != 1:
@@ -128,3 +235,12 @@ def digits(rows: tuple[str, ...]) -> np.ndarray:
     if not all(row.isdigit() and row.isascii() for row in rows):
         raise ValueError("a map holds only the digits 0-9")
     return np.array([[int(c) for c in row] for row in rows], np.float32)
+
+
+def letters(rows: tuple[str, ...]) -> np.ndarray:
+    """A map's rows of base-36 letters (0-9, then a-z) as a float32 table of 0 to 35."""
+    if not rows or len({len(row) for row in rows}) != 1:
+        raise ValueError("a map needs rows of equal length")
+    if not all(row.isascii() and row.isalnum() and row == row.lower() for row in rows):
+        raise ValueError("a map holds only the letters 0-9 and a-z")
+    return np.array([[int(c, 36) for c in row] for row in rows], np.float32)

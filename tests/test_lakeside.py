@@ -26,6 +26,7 @@ from dotscape.scenes.lakeside import (
     season_of,
     swing_angle,
 )
+from dotscape.scenes.lakeside_maps import CROWN_LIGHT, letters
 
 # one moment every three seconds, so each season and the end of the year are drawn
 YEAR = [0.5, 3.5, 6.5, 9.5, 12.5, 14.5, 17.5, 20.5]
@@ -381,6 +382,12 @@ def snow_share(lakeside, t):
     meadow = lakeside.land.copy()
     meadow[:122] = False
     return float(white[meadow].mean())
+
+
+def test_each_leaf_of_the_crown_catches_the_measured_light(lakeside):
+    measured = letters(CROWN_LIGHT) / 35
+    crown = lakeside.crown[: len(CROWN_LIGHT)]
+    assert np.allclose(lakeside.crown_shade[: len(CROWN_LIGHT)][crown], measured[crown])
 
 
 def crown_leaf_share(lakeside, t):

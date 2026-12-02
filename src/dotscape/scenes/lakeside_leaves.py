@@ -1,4 +1,4 @@
-"""The willow's leaf crown: clumps from layered noise, soft sky holes, leaf fall in clumps.
+"""The willow's leaf crown: its ragged edge, soft sky holes, leaf fall, flutter and fading.
 
 Every function here is pure and vectorised. The scene calls the ones that build fixed fields
 once, when it grows the crown; only ``flutter`` and ``withered`` run for every frame.
@@ -14,10 +14,6 @@ from ..noise import hash2, value2
 F32 = np.float32
 
 # fmt: off
-# how the original spreads its leaves along the ramp of leaf colours, from deepest shade (0)
-# to brightest sun (1): the share of leaves (first number) at or below each position (second)
-SHADES = ((0.0, 0.0), (0.05, 0.099), (0.1, 0.153), (0.25, 0.27), (0.5, 0.48), (0.75, 0.698),
-          (0.9, 0.827), (0.95, 0.883), (1.0, 1.0))
 # the autumn leaves fade as the tree empties: their colours, as measured, with a twentieth,
 # three tenths and half of the leaves left (ramps like LEAVES in the scene, deepest shade first),
 # refitted with the limbs and twigs drawn apart from the leaves
@@ -49,26 +45,6 @@ def zscore(field, mask):
     """Shift and scale ``field`` to mean 0 and spread 1 over the dots inside ``mask``."""
     inside = field[mask]
     return ((field - inside.mean()) / inside.std()).astype(F32)
-
-
-def leaf_texture(x, y, mask, seed, lit=0.21, speck=0.85, glint=0.23, squash=1.6):
-    """Clumps of leaves a few dots across: bright on top, dark underneath, speckled with sun.
-
-    The clumps are ``squash`` times wider than tall, as a willow's leaves hang in layers.
-    """
-    clumps = zscore(layered(x, y, seed, 5.6, squash, 0.45, 3), mask)
-    bumps = layered(x, y, seed + 1, 3.0, squash, 0.5, 2)  # the clumps the light falls on
-    sunny = zscore(np.gradient(bumps, axis=0), mask)  # rises going down a bump's sunny flank
-    luck = 2 * hash2(x, y, seed + 2) - 1  # one dot's own luck: mostly small, now and then big
-    specks = zscore(np.sign(luck) * np.abs(luck) ** 5, mask)
-    flash = np.maximum(hash2(x, y, seed + 3) - 0.93, 0.0)  # an odd dot catches the sun
-    return zscore(clumps + lit * sunny + speck * specks + glint * zscore(flash, mask), mask)
-
-
-def shade_of(order):
-    """Turn an even spread of leaves over [0, 1] into the spread of shades the original has."""
-    keys, shades = zip(*SHADES, strict=True)
-    return np.interp(order, keys, shades).astype(F32)
 
 
 def sky_holes(x, y, gaps, seed, ragged=0.9, soft=3.0):

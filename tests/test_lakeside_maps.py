@@ -4,12 +4,14 @@ import numpy as np
 import pytest
 
 from dotscape.scenes.lakeside_maps import (
+    CROWN_LIGHT,
     DRIFT_LEVELS,
     SHADE_ORDER,
     SNOW_ARRIVES,
     SNOW_MELTS,
     SUN_MAP,
     digits,
+    letters,
 )
 
 
@@ -49,3 +51,26 @@ def test_the_sun_lies_on_the_left_of_the_meadow_and_the_shade_under_the_tree():
     table = digits(SUN_MAP)
     assert table[:10, :20].mean() > 7  # open meadow, left of the tree's shadow
     assert table[:10, 28:46].mean() < 3  # under the crown
+
+
+def test_letters_reads_rows_of_base_36_letters_into_a_float32_table():
+    table = letters(("0az", "9b1"))
+    assert table.dtype == np.float32
+    assert table.tolist() == [[0.0, 10.0, 35.0], [9.0, 11.0, 1.0]]
+
+
+@pytest.mark.parametrize("rows", [("0a", "0"), ("0A",), ("0-",), ()])
+def test_letters_refuses_ragged_rows_capitals_signs_and_empty_maps(rows):
+    with pytest.raises(ValueError):
+        letters(rows)
+
+
+def test_the_crown_light_holds_a_letter_for_every_dot_of_the_crown():
+    assert letters(CROWN_LIGHT).shape == (48, 135)
+
+
+def test_the_crown_is_lit_round_its_sky_holes_and_dark_over_the_trunk():
+    table = letters(CROWN_LIGHT) / 35
+    assert table[8:22, 18:36].mean() > 0.6  # round the sky holes, left of centre: 0.71
+    assert table[18:30, 55:75].mean() < 0.5  # the band of shade in the middle: 0.41
+    assert table[5:20, 95:110].mean() < 0.3  # over the trunk: 0.19

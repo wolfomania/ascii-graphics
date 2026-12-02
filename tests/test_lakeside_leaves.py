@@ -3,17 +3,13 @@
 import numpy as np
 import pytest
 
-from dotscape.draw import box_blur
 from dotscape.scenes.lakeside_leaves import (
-    SHADES,
     WITHER,
     crown_mask,
     fall_order,
     flutter,
     flutter_rhythm,
     layered,
-    leaf_texture,
-    shade_of,
     sky_holes,
     withered,
     zscore,
@@ -73,71 +69,7 @@ def test_zscore_centres_and_scales_the_dots_inside_the_mask():
     assert scored[mask].std() == pytest.approx(1.0, abs=1e-4)
 
 
-# ---- the texture of the leaves ----------------------------------------------------
-@pytest.fixture(scope="module")
-def texture():
-    return leaf_texture(X, Y, EVERYWHERE, 5)
-
-
-def test_leaf_texture_has_zero_mean_and_unit_spread_inside_the_mask(texture):
-    mask = (X > 10) & (Y < 30)
-    scored = leaf_texture(X, Y, mask, 5)
-    assert scored[mask].mean() == pytest.approx(0.0, abs=1e-4)
-    assert scored[mask].std() == pytest.approx(1.0, abs=1e-4)
-
-
-def test_leaf_texture_repeats_for_one_seed(texture):
-    assert np.array_equal(texture, leaf_texture(X, Y, EVERYWHERE, 5))
-    assert not np.array_equal(texture, leaf_texture(X, Y, EVERYWHERE, 6))
-
-
-def test_leaf_texture_makes_clumps_a_few_dots_across(texture):
-    near, far = correlation(texture, 1), correlation(texture, 12)
-    assert near > 0.2  # neighbours belong to the same clump
-    assert abs(far) < near / 2  # far dots do not
-
-
-def test_leaf_texture_makes_clumps_wider_than_tall(texture):
-    # Arrange
-    across, down = correlation(texture, 3, axis=1), correlation(texture, 3, axis=0)
-
-    # Assert: willow leaves hang in layers, as in the original
-    assert across > down + 0.05
-
-
-def kurtosis_of_detail(field):
-    """Fourth moment of what is left once each dot's 3x3 surroundings are taken away."""
-    detail = field - box_blur(field, 1)
-    return float(((detail - detail.mean()) ** 4).mean() / detail.var() ** 2)
-
-
-def test_leaf_texture_has_single_dots_that_stand_out(texture):
-    # heavy tails: a few sunlit or shaded dots far from the rest, which plain noise lacks
-    plain = leaf_texture(X, Y, EVERYWHERE, 5, speck=0.0, glint=0.0)
-    assert kurtosis_of_detail(texture) > 4.0
-    assert kurtosis_of_detail(texture) > kurtosis_of_detail(plain) + 1.0
-
-
-def test_leaf_texture_weights_can_remove_the_speckles():
-    smooth = leaf_texture(X, Y, EVERYWHERE, 5, lit=0.0, speck=0.0, glint=0.0)
-    rough = leaf_texture(X, Y, EVERYWHERE, 5, lit=0.0, speck=2.0, glint=0.0)
-    assert neighbour_gap(rough, 1) > neighbour_gap(smooth, 1)
-
-
-# ---- shades and colours -----------------------------------------------------------
-def test_shade_of_keeps_the_ends_and_never_falls():
-    order = np.linspace(0.0, 1.0, 101, dtype=np.float32)
-    shades = shade_of(order)
-    assert shades.dtype == np.float32
-    assert shades[0] == 0.0 and shades[-1] == 1.0
-    assert (np.diff(shades) >= 0.0).all()
-
-
-def test_shade_of_hits_each_knot():
-    for share, shade in SHADES:
-        assert shade_of(np.float32(share)) == pytest.approx(shade, abs=1e-6)
-
-
+# ---- autumn colours ---------------------------------------------------------------
 def test_withered_is_the_fresh_ramp_with_every_leaf_on():
     assert np.allclose(withered(FRESH, 1.0), FRESH)
 

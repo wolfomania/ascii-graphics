@@ -13,13 +13,21 @@ import math
 
 import numpy as np
 
-from ..cells import along, blobs, catmull, line, lookup, polygon, rank, splat
-from ..draw import box_blur
+from ..cells import along, catmull, line, lookup, polygon, rank, splat
 from ..noise import fbm, hash2, value2
 from . import lakeside_leaves as leaves
 from . import lakeside_light as sunlight
 from .base import Look, Scene
-from .lakeside_maps import DRIFT_LEVELS, SHADE_ORDER, SNOW_ARRIVES, SNOW_MELTS, SUN_MAP, digits
+from .lakeside_maps import (
+    CROWN_LIGHT,
+    DRIFT_LEVELS,
+    SHADE_ORDER,
+    SNOW_ARRIVES,
+    SNOW_MELTS,
+    SUN_MAP,
+    digits,
+    letters,
+)
 from .lakeside_sky import FarSide, season_mix
 from .lakeside_strands import (
     SPRING_FROM,
@@ -129,13 +137,7 @@ CROWN = ((0, 44), (12, 40), (26, 37), (40, 40), (47, 45), (56, 45), (60, 37), (6
 # sky holes, as (x, row, half width, half height, share of dots open)
 GAPS = ((-0.8, 26.7, 13, 6.2, 1), (25.2, 17.7, 3, 3.1, 0.9), (28.8, 24.5, 4.2, 4, 1),
         (103.1, -0.4, 6.3, 3, 1), (93.4, 26, 2.8, 1.5, 0.7), (12.4, 28.4, 1.9, 2.7, 1))
-HOLE_GLOW = (0.8, 3)  # leaves round a sky hole catch its light: how much, and how many dots out
 FLUTTER = (0.45, 0.85)  # leaves turning in the wind: how far along the shades at most, how rarely
-LIGHT = ((20, 15, 9, 9, 1.48), (74, 28, 16, 17, 0.46), (43, 14, 12, 18, 1.14),
-         (22, 29, 21, 7, 1.19), (118, 0, 20, 3, 0.36), (70, 18, 18, 5, 0.39), (96, 4, 11, 8, 0.81),
-         (61, 35, 7, 8, 0.67), (6, 20, 9, 5, 0.66), (29, 19, 9, 10, 1.47))  # sunlit leaves
-DARK = ((113, 12, 19, 10, 0.41), (27, 19, 19, 18, 2.01), (112, 27, 9, 9, 0.6),
-        (60, 22, 16, 18, 0.85), (94, 8, 14, 9, 0.83), (39, 32, 11, 4, 0.41))  # deep shade
 # the two limbs that arch left from the trunk: (x, y, half thickness); they are drawn from
 # the Bézier curves in lakeside_wood, and these centre lines are where the strands hang from
 UPPER = ((122, 23.1, 4.4), (117, 23.1, 4.1), (114, 20.9, 4.2), (108, 15.2, 3.4), (102, 14.0, 3.6),
@@ -300,13 +302,8 @@ class Lakeside(Scene):
         x, y, s = self.XX, self.YY, self.seed
         opening = leaves.sky_holes(x, y, GAPS, s + 110)  # the sky shows through soft holes
         crown = leaves.crown_mask(x, y, along(CROWN, x[0])[None, :], opening, s + 120)
-        # broad light and dark zones, bent so that no spot shows as a disc, under leaf clumps
-        bend = 4.0 * (value2(x * 0.08, y * 0.1, s + 130) - 0.5)
-        zones = blobs(x + bend, y + 0.6 * bend, LIGHT) - blobs(x + bend, y + 0.6 * bend, DARK)
-        lit, reach = HOLE_GLOW
-        glow = lit * box_blur(opening, reach)  # the light round the holes
-        shade = zones + 0.16 * leaves.leaf_texture(x, y, crown, s + 140) + glow
-        shade = leaves.shade_of(rank(shade, crown))
+        shade = np.zeros(x.shape, F32)  # the light on each leaf, dot by dot, as measured
+        shade[: len(CROWN_LIGHT)] = letters(CROWN_LIGHT) / 35
         # the order in which dots lose their leaf: one by one all over the crown, the shaded
         # ones a little sooner; ``front`` says which clumps hide the wood behind them
         self.fall = leaves.fall_order(x, y, crown, s + 150, clumpy=0.2, shade=shade, lead=0.45)
