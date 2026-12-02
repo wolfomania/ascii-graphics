@@ -1,5 +1,6 @@
 """What was measured of the willow's strands in the original, dot by dot: the leaves of the
-tails, and when the leaves of the strands fall and grow back.
+tails, when the leaves of the strands fall and grow back, and when the sky shows under the
+crown's edge.
 
 Maps are tuples of equal-length strings, one string to a row of dots.
 """
@@ -274,5 +275,28 @@ STRANDS_RETURN = (
     "...........8..............................................",
     "..........................................................",
     "..........................................................",
+)
+# the second from which a dot under the crown's edge shows the sky for good, in tenths of a
+# second after STRANDS_SKY_FROM, from row STRANDS_SKY_ROW and column 0 down, '.' where it
+# never does: a strand holds no leaf there from then on
+STRANDS_SKY_ROW = 34
+STRANDS_SKY_FROM = 9.0
+STRANDS_SKY = (
+    "00yx08rqz.5fq.4.2vBuupyfk1s10...............e4csx.....yd.h",
+    "00p0h.9ji.IzDxI9r1gqa0rz0a..............4gtk5cl7...9m.oms4",
+    "0EFo.tuj9u.q02h1fktejx...........oxk7..glH.r.dsy...tF.64.1",
+    "z.......ji.5rHqFzbH3........0hfetIfrx..zzBA.yAy..n.yCeIq.q",
+    "z05Bi4.h..a.hxI6b.........w.pEAbDd2B..CHCBCBBB...CGDIIeAF.",
+    "0jvr6c44yE...t...........Hp535qic1FB...CCCABx..BC.FAA.z.CH",
+    "sFu00ca9Gfdp......xtn...cIz54IfegpB..BDBDCCB...FC.FCC.A..F",
+    "C2acajkt..............njGgfq.w.yp.B...DCCE.....E..FCA.C..F",
+    "2tajmHH.......Clqi...wzzzyyyA.BBCB..DCC........DCBF.A.DCCB",
+    "xk1B......m..9lEE...ByGyBzzAAA...w..E..IH......ED.FBE.BBBB",
+    "BBB....Gv5..C.D....DDAzBGzFIDEBDE....EGG..FG....F.GhGCBBDC",
+    "zGH..FEDG..HFF....AAAzDIzzzADEED..DDCCHDDF.F.......BHAABCC",
+    "CBD..GBG..CF....CCAABzDBAzEA.EC...EDDCECFEGF....GDHBIABCCB",
+    "I...G.HH...IF....BBBBBAAyAABGHC..CCDDCDEEH.F.....DHC.wACCD",
+    "....HI.....HC..BB.HBCBBDBABBDF....EEFEEDGFHH....6.IB.DAADD",
+    ".................BBBDB.ADBBB....EEDEEEFEEFEF...F.E.D.BAADI",
 )
 # fmt: on

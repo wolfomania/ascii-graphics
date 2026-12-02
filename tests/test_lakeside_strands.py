@@ -295,6 +295,60 @@ def test_the_leaves_return_from_the_start_of_spring_and_after_the_last_of_them_h
     assert last_fall + ls.TAIL_SHIFT[1] < ls.SPRING_FROM <= first_return
 
 
+def test_the_sky_map_is_rows_of_letters_and_dots_as_wide_as_the_curtain_and_ends_before_spring():
+    table = maps.STRANDS_SKY
+    assert {len(row) for row in table} == {ls.CURTAIN_END}
+    assert all(set(row) <= set(LETTERS + ".") for row in table)
+    assert any("." in row for row in table) and any(set(row) - {"."} for row in table)
+    assert (
+        maps.STRANDS_SKY_FROM < maps.STRANDS_FALL_FROM
+    )  # the first dots to show the sky come early
+    assert maps.STRANDS_SKY_FROM + ls.TICK * ls.decode(table).max() < ls.SPRING_FROM
+    assert maps.STRANDS_SKY_ROW + len(table) <= maps.STRANDS_ROW + len(maps.STRANDS_FALL)
+
+
+def test_sky_from_reads_the_second_a_dot_shows_the_sky_and_gives_infinity_elsewhere(monkeypatch):
+    monkeypatch.setattr(ls, "STRANDS_SKY", ("0a.", "..z"))
+    monkeypatch.setattr(ls, "STRANDS_SKY_ROW", 10)
+    monkeypatch.setattr(ls, "STRANDS_SKY_FROM", 9.0)
+    x = np.array([0.0, 1.0, 2.0, 0.0, 2.0, 0.0, 3.0, -1.0, 1.0])
+    y = np.array([10.0, 10.0, 10.0, 11.0, 11.0, 9.0, 10.0, 10.0, 12.0])
+    seconds = ls.sky_from(x, y)
+    assert seconds.dtype == np.float32
+    assert seconds[[0, 1, 4]].tolist() == pytest.approx([9.0, 10.0, 12.5])  # letters 0, a and z
+    assert np.isinf(seconds[[2, 3, 5, 6, 7, 8]]).all()  # dots with no letter, and dots off the map
+
+
+def test_sky_from_takes_the_nearest_column_of_the_map_as_the_other_maps_do(monkeypatch):
+    monkeypatch.setattr(ls, "STRANDS_SKY", ("05",))
+    monkeypatch.setattr(ls, "STRANDS_SKY_ROW", 20)
+    monkeypatch.setattr(ls, "STRANDS_SKY_FROM", 9.0)
+    seconds = ls.sky_from(np.array([0.4, 0.6]), np.array([20.9, 20.0]))
+    assert seconds.tolist() == pytest.approx([9.0, 9.5])  # the first column, then the second
+
+
+def test_a_leaf_is_gone_by_the_second_the_sky_shows_at_its_dot_and_withers_before_it(grown):
+    dots = grown[0]
+    clear = ls.sky_from(dots["x"], dots["y"])
+    shown = np.isfinite(clear)
+    assert shown.sum() > 100 and not shown.all()  # under the crown's edge, and only there
+    assert (dots["falls"][shown] <= clear[shown] + TOL).all()
+    assert (dots["wilts"][shown] <= clear[shown] - ls.SKY_WILT + TOL).all()
+    assert (dots["falls"][shown] < maps.STRANDS_FALL_FROM - ls.TICK).any()  # some go early
+
+
+def test_leaves_where_the_sky_never_shows_keep_the_moments_of_the_fall_maps(monkeypatch, grown):
+    dots = grown[0]
+    clear = ls.sky_from(dots["x"], dots["y"])
+    monkeypatch.setattr(ls, "STRANDS_SKY", ("." * ls.CURTAIN_END,))
+    plain = grow()[0]  # the same leaves with no sky map: every moment as the fall maps give it
+    free = ~np.isfinite(clear)
+    assert free.any()
+    assert np.array_equal(dots["wilts"][free], plain["wilts"][free])
+    assert np.array_equal(dots["falls"][free], plain["falls"][free])
+    assert (dots["falls"] <= plain["falls"]).all()  # and no leaf falls later for the sky map
+
+
 def test_decode_reads_letters_as_tenths_in_base_62_and_a_dot_as_minus_one():
     tenths = ls.decode(("09az", "AZ.."))
     assert tenths.tolist() == [[0, 9, 10, 35], [36, 61, -1, -1]]
@@ -529,7 +583,7 @@ def test_every_leaf_withers_before_it_falls_and_falls_at_a_second_of_its_own_in_
     wilts, falls = grown[0]["wilts"], grown[0]["falls"]
     assert wilts.dtype == falls.dtype == np.float32
     assert (wilts <= falls).all()  # a leaf turns tan before it falls
-    assert falls.min() > maps.STRANDS_FALL_FROM - ls.TICK - TOL  # none before the maps start
+    assert falls.min() > maps.STRANDS_SKY_FROM - ls.TICK - TOL  # none before the first map starts
     assert falls.max() < ls.SPRING_FROM  # all gone before the spring comes
     assert np.ptp(falls) > 2.0  # over seconds, not all at once
     assert len(np.unique(falls)) > len(falls) // 2  # each at a moment of its own
@@ -555,8 +609,13 @@ def test_each_leaf_of_the_skirt_takes_the_moments_mapped_for_the_dot_it_lies_on(
         "falls": (maps.STRANDS_FALL, maps.STRANDS_FALL_FROM),
         "returns": (maps.STRANDS_RETURN, maps.STRANDS_RETURN_FROM),
     }
+    clear = ls.sky_from(dots["x"][skirt], dots["y"][skirt])  # where the sky shows early, gone early
     for key, (table, start) in mapped.items():
         letter_seconds = start + ls.TICK * ls.filled(ls.decode(table))[row, col]
+        if key != "returns":
+            letter_seconds = np.minimum(
+                letter_seconds, clear - (ls.SKY_WILT if key == "wilts" else 0.0)
+            )
         seconds = dots[key][skirt]
         held = seconds < ls.LEAF_LAST  # the latest returns are held back to LEAF_LAST
         assert within_a_tick_below(seconds[held], letter_seconds[held]).all()

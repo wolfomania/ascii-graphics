@@ -25,6 +25,9 @@ from .lakeside_strand_maps import (
     STRANDS_RETURN,
     STRANDS_RETURN_FROM,
     STRANDS_ROW,
+    STRANDS_SKY,
+    STRANDS_SKY_FROM,
+    STRANDS_SKY_ROW,
     STRANDS_WILT,
     TAIL_COVER,
     TAIL_MAP,
@@ -111,6 +114,7 @@ BARE_SHOWS = (0.1, 0.95)
 # its own lightness it keeps (the tan is as light as the leaf, but for its tint), and how much
 # of the leaf's own stray from the colour ramp it keeps
 WILT = (2.0, 0.85, 0.7, 0.55, 0.7)
+SKY_WILT = 0.7  # seconds before the sky shows at its dot that a leaf turns tan
 
 # ---- as measured in the original ---------------------------------------------------
 # fmt: off
@@ -254,6 +258,18 @@ def moments(
     col = np.where(col >= wide, (wide * hash2(cell, y, seed + 2)).astype(int), col)
     when = tenths[np.clip(row, 0, high - 1), np.clip(col, 0, wide - 1)]
     return (start + (when - hash2(cell, y, seed)) * TICK).astype(F32)
+
+
+def sky_from(x: np.ndarray, y: np.ndarray) -> np.ndarray:
+    """The second from which the original shows the sky at the dot of each leaf, for good: no
+    strand holds a leaf there from then on. Infinite where it never does."""
+    tenths = decode(STRANDS_SKY)
+    high, wide = tenths.shape
+    row = np.floor(y).astype(int) - STRANDS_SKY_ROW
+    col = np.floor(x + 0.5).astype(int)
+    inside = (row >= 0) & (row < high) & (col >= 0) & (col < wide)
+    when = tenths[np.clip(row, 0, high - 1), np.clip(col, 0, wide - 1)]
+    return np.where(inside & (when >= 0), STRANDS_SKY_FROM + when * TICK, np.inf).astype(F32)
 
 
 def withering(dots: dict[str, np.ndarray], on: np.ndarray, second: float) -> np.ndarray:
@@ -665,6 +681,8 @@ def grow_strands(seed: int, crown: np.ndarray, lower: np.ndarray):
     returns = moments(x, y, a["tail"], STRANDS_RETURN, STRANDS_RETURN_FROM, seed + 94)
     wilts = wilts + np.where(a["tail"], TAIL_SHIFT[0], 0.0).astype(F32)
     falls = falls + np.where(a["tail"], TAIL_SHIFT[1], 0.0).astype(F32)
+    clear = sky_from(x, y)  # a leaf is gone by the time the sky shows at its dot
+    wilts, falls = np.minimum(wilts, clear - SKY_WILT), np.minimum(falls, clear)
     dots = {
         "x": x,
         "y": y,
