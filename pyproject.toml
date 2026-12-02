@@ -1,7 +1,7 @@
 [project]
 name = "dotscape"
 version = "0.1.0"
-description = "Procedural dot-matrix scenes drawn entirely by code, with a live source-code panel"
+description = "Chill seasons in ASCII graphics"
 readme = "README.md"
 license = "MIT"
 authors = [

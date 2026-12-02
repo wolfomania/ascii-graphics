@@ -12,7 +12,6 @@ wheels/
 # Local output
 *.mp4
 *.png
-!docs/*.png
 .coverage
 
 # Renders and working data
