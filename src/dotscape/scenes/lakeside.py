@@ -183,7 +183,9 @@ FROND = ((54, 59, 64), (90, 90, 83), (134, 122, 96))  # bare strands: shaded, pl
 ROPE = rgb(200, 190, 150)
 ROPE_HIDES = 0.75  # how much of what lies behind a rope it hides
 ROPE_TWIST = 0.78  # every third row of a rope is a twist in shade, this much as bright
-PLANK = (rgb(186, 178, 138), rgb(122, 117, 99), rgb(72, 78, 64))  # top, face, underside
+PLANK = (rgb(182, 176, 135), rgb(124, 117, 80), rgb(75, 69, 52))  # top, face, underside
+PLANK_FROST = (rgb(195, 196, 204), rgb(137, 128, 117), rgb(87, 81, 77))  # the same in winter
+SEAT_SNOW = rgb(202, 208, 219)  # the snow lying along the seat
 SNOWY = rgb(236, 243, 250)
 FISH = rgb(26, 44, 48)
 SEAT_SHADOW = (126, 128, -10.5, 7.0, 11.0)  # rows it covers; where it starts, fades, ends
@@ -553,8 +555,9 @@ class Lakeside(Scene):
             img[rows, cols] += (ROPE * twist - img[rows, cols]) * ROPE_HIDES
         seat = (np.abs(x - cx) <= half + 0.01) & (y >= cy) & (y < cy + 3)
         face = np.select([y == cy, y == cy + 1], [0, 1], 2)
-        colours = np.stack(PLANK)[face]
-        img = np.where(seat[..., None], colours, img)
+        snow = keyed(t, SNOW)  # in winter the seat is frosted under its snow
+        planks = np.stack(PLANK) + (np.stack(PLANK_FROST) - np.stack(PLANK)) * snow
+        img = np.where(seat[..., None], planks[face], img)
         # the seat's shadow on the meadow: three rows, sharp on the left and fading out on
         # the right, from the seat's middle; it dims the grass by nearly half, the snow less
         top, bottom, start, fade, end = SEAT_SHADOW
@@ -565,10 +568,9 @@ class Lakeside(Scene):
         snowy = 0.0 if cover is None else cover[..., None]
         dim = SEAT_DIM[0] + (SEAT_DIM[1] - SEAT_DIM[0]) * snowy
         img = img * (1.0 - (1.0 - dim) * shadow[..., None])
-        snow = keyed(t, SNOW)
         if snow > 0:
             cap = ((np.abs(x - cx) <= half - 0.5) & (y == cy - 1)).astype(F32)
-            img = img + (SNOWY - img) * (cap * snow)[..., None]
+            img = img + (SEAT_SNOW - img) * (cap * snow)[..., None]
         return img
 
     def fish(self, img: np.ndarray, t: float) -> np.ndarray:

@@ -298,6 +298,36 @@ def test_every_third_row_of_a_rope_is_a_darker_twist(lakeside):
     assert rope[twist].mean() < 0.86 * rope[~twist].mean()
 
 
+def seat_rows(lakeside, t):
+    """The mean colour (0-255) of the middle of the seat's snow cap and three rows at ``t``."""
+    reach = SEAT[1] - (ROPES[0][1] + ROPES[1][1]) / 2
+    angle = math.radians(swing_angle(t))
+    cx = SEAT[0] + reach * math.sin(angle)
+    cy = round(SEAT[1] - reach * (1 - math.cos(angle)))
+    cols = np.arange(round(cx - 7), round(cx + 8))
+    img = lakeside.draw(t) * 255
+    return [img[cy + d, cols].mean(axis=0) for d in (-1, 0, 1, 2)]
+
+
+def test_the_seat_is_frosted_pale_under_its_snow_in_winter(lakeside):
+    # Act
+    cap, top, face, under = seat_rows(lakeside, 17.0)
+
+    # Assert: measured (202, 208, 219), (195, 196, 204), (137, 128, 117) and (87, 81, 77)
+    assert cap @ LUMA < 225
+    assert top @ LUMA > 180 and top[2] > top[0]
+    assert face @ LUMA > 120 and under @ LUMA > 75
+
+
+def test_the_seats_face_and_underside_are_warm_brown_wood_in_summer(lakeside):
+    # Act
+    _, top, face, under = seat_rows(lakeside, 3.0)
+
+    # Assert: measured (182, 176, 135), (124, 117, 80) and (75, 69, 52)
+    assert face[0] - face[2] > 35
+    assert under[0] - under[2] > 15
+
+
 def test_the_bank_by_the_water_lies_in_the_sun_beyond_the_trees_shade(lakeside):
     lum = lakeside.draw(3.3) @ LUMA
     assert lum[116:119, 102:110].mean() > 2.5 * lum[122:126, 102:110].mean()
