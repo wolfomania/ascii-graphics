@@ -88,6 +88,7 @@ SHADE = ((8.0, 1.2), (8.3, 0.84), (8.6, 0.63), (9.0, 0.56), (9.5, 0.5), (10.0, 0
          (20.8, 0.82), (20.95, 1.2))  # how much of the meadow's shade is left (1 = all)
 SETTLE = (13.0, 15.0)  # the snow settles on the meadow between these seconds...
 THAW = (19.0, 20.7)  # ...and melts between these, patch by patch as the maps say
+SNOW_EDGE = (0.7, 0.2)  # seconds by which fresh snow comes early or late, by patch and by dot
 # leaves in the air, second by second, as the original's caption counts them
 ALOFT = ((0.25, 0), (0.75, 2), (1.75, 2), (2.0, 3), (2.25, 3), (2.5, 4), (3.0, 4), (3.25, 5),
          (3.5, 5), (3.75, 6), (6.0, 6), (6.5, 8), (7.0, 15), (7.5, 19), (8.0, 25), (9.0, 37),
@@ -383,8 +384,10 @@ class Lakeside(Scene):
         self.core = 1.0 - rank(order, self.land)
         # when each dot gets its snow and loses it: the measured time of its patch, give or
         # take a fifth of a second, so that the snow comes and goes with ragged edges
-        ragged = fbm(x * 0.5, y * 0.8, s + 42) - 0.5 + 0.5 * (self.r1 - 0.5)
-        self.settles = np.clip(self.patch_time(SNOW_ARRIVES, SETTLE) + ragged, *SETTLE)
+        patches = fbm(x * 0.5, y * 0.8, s + 42) - 0.5
+        ragged = patches + 0.5 * (self.r1 - 0.5)
+        arrives = SNOW_EDGE[0] * patches + SNOW_EDGE[1] * (self.r1 - 0.5)
+        self.settles = np.clip(self.patch_time(SNOW_ARRIVES, SETTLE) + arrives, *SETTLE)
         self.melts = np.clip(self.patch_time(SNOW_MELTS, THAW) + 0.5 * ragged, *THAW)
         offset = 3.0 * hash2(x[0], x[0] * 0 + 5, s + 43)[None, :]
         stroke = hash2(x, np.floor(y / 3.0 + offset), s + 44)
