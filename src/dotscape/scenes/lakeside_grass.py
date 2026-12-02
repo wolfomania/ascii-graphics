@@ -15,7 +15,14 @@ import numpy as np
 from ..cells import lookup, polygon, rank
 from ..noise import fbm, hash2
 from .lakeside_colour import ramp, rgb, seasons
-from .lakeside_grass_maps import GRASS_BARE, GRASS_SUMMER, GRASS_TURNS, GRASS_WINTER
+from .lakeside_grass_maps import (
+    BANK_GRASS,
+    BANK_TOP,
+    GRASS_BARE,
+    GRASS_SUMMER,
+    GRASS_TURNS,
+    GRASS_WINTER,
+)
 from .lakeside_maps import (
     DRIFT_LEVELS,
     SHADE_ORDER,
@@ -79,19 +86,21 @@ GRASS_COLD = np.array((0.75, 0.71, 0.92), np.float32)  # grass in winter's grey 
 class Grass:
     """The meadow's fixed fields, made once, and how it looks at any moment."""
 
-    def __init__(self, x, y, shore, trunk, grain, water: int, seed: int) -> None:
+    def __init__(self, x, y, shore, trunk, grain, seed: int) -> None:
         self.x, self.y, self.shore, self.grain, self.seed = x, y, shore, grain, seed
-        self.land = (y >= shore[None, :]) & ~trunk
+        # the meadow is all grass; of the near bank above it, only the dots measured as grass
+        grassy = y >= TOP
+        grassy[BANK_TOP:TOP] = np.array([[mark == "#" for mark in row] for row in BANK_GRASS])
+        self.land = grassy & (y >= shore[None, :]) & ~trunk
         self.r2 = hash2(x, y, seed + 4)
         # the dots of grass whose light and snow were measured
         top, left = CAPTION
         self.measured = self.land & (y >= TOP) & ~((y >= top) & (x <= left))
         self.sunlit = self.dapple()
         self.ground_fields(hash2(x, y, seed + 3))
-        # tufts of grass stand up from the near bank
-        blade = 1.0 + 3.0 * hash2(x[0], x[0] * 0 + 4, seed + 20) ** 2
-        self.tufts = (y >= shore[None, :] - blade[None, :]) & (y < shore[None, :] + 5)
-        self.ground = self.land | (self.tufts & ~trunk & (y >= water))
+        # tufts of grass stand up from the near bank into the lake, lit as the bank is
+        self.tufts = grassy & (y < shore[None, :] + 5)
+        self.ground = self.land | (self.tufts & ~trunk)
         # the measured light on each dot of grass, and when it turns as the leaves fall
         self.summer, self.bare, self.winter = (
             self.rows(rows) / 35 for rows in (GRASS_SUMMER, GRASS_BARE, GRASS_WINTER)

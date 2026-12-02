@@ -145,7 +145,7 @@ LOWER = ((122, 56.0, 3.0), (117, 54.0, 2.8), (114, 52.5, 3.0), (111, 49.7, 3.0),
          (63, 31.9, 1.5), (57, 31.6, 1.1), (51, 32.5, 1.4), (45, 32.5, 1.1), (39, 34.0, 1.2),
          (33, 34.6, 1.1), (27, 36.5, 1.0), (21, 38.6, 1.2), (15, 40.6, 1.1), (9, 42.9, 0.6),
          (4, 45.4, 0.7), (0, 49.8, 1.0))
-LAKE_END = 120  # first row below the water, which ends at the shore
+LAKE_END = 122  # first row below the water, which reaches down between the bank's tufts
 BEAMS_FROM = 36  # first row that a shaft of sunlight reaches
 ROPES = ((70, 34), (92, 39))  # each rope's knot under the low limb: (column, first row)
 SEAT = (81.5, 112, 13.5)  # seat centre at rest (column, row) and half its length
@@ -241,8 +241,6 @@ class Lakeside(Scene):
         self.trunk = (x >= self.trunk_x[:, None] - 0.5) & (y < ROOTS)
         self.far = FarSide(WATER, W)  # sky, hills and the far shore, in each season
         self.tops = self.far.tops
-        self.water = (y >= WATER) & (y < self.shore[None, :]) & ~self.trunk
-        self.land = (y >= self.shore[None, :]) & ~self.trunk
         # a few tables of fixed random numbers, one value per dot or per particle
         self.rand = hash2(np.arange(256)[None, :], np.arange(16)[:, None], seed + 5)
         self.grain = fbm(x * 0.3, y * 0.6, seed + 6)
@@ -250,7 +248,9 @@ class Lakeside(Scene):
         self.strands, self.strand_shade, self.strand_top = self.hang_strands()
         self.limbs, self.twigs = self.grow_wood()
         self.frond = self.bare_fronds()
-        self.grass = Grass(x, y, self.shore, self.trunk, self.grain, WATER, seed)
+        self.grass = Grass(x, y, self.shore, self.trunk, self.grain, seed)
+        self.land = self.grass.land
+        self.water = (y >= WATER) & (y < LAKE_END) & ~self.grass.ground & ~self.trunk
         # the light on the lake: the sun's glare in each season, the shafts, the water's colours
         box = sunlight.GLARE_BOX
         self.shine = (

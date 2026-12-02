@@ -13,6 +13,8 @@ from dotscape.scenes.lakeside_grass import (
     WINTER_LIGHT,
 )
 from dotscape.scenes.lakeside_grass_maps import (
+    BANK_GRASS,
+    BANK_TOP,
     GRASS_BARE,
     GRASS_SUMMER,
     GRASS_TURNS,
@@ -26,8 +28,17 @@ TIMES = (GRASS_TURNS, SNOW_SETTLES, SNOW_THAWS)
 
 
 @pytest.fixture(scope="module")
-def grass():
-    return Lakeside().grass
+def scene():
+    return Lakeside()
+
+
+@pytest.fixture(scope="module")
+def grass(scene):
+    return scene.grass
+
+
+def bank_marks():
+    return np.array([[mark == "#" for mark in row] for row in BANK_GRASS])
 
 
 def light_at(grass, t, keep):
@@ -51,6 +62,32 @@ def test_the_grass_light_maps_hold_lights_from_0_to_35(rows):
 def test_the_maps_hold_nothing_under_the_caption_or_the_trunk(grass, rows):
     hidden = ~grass.measured[TOP:]
     assert (letters(rows)[hidden] == 0).all()
+
+
+def test_the_bank_map_covers_each_dot_of_the_rows_from_its_top_down_to_the_meadow():
+    assert len(BANK_GRASS) == TOP - BANK_TOP
+    assert {len(row) for row in BANK_GRASS} == {135}
+    assert set("".join(BANK_GRASS)) == {"#", "."}
+
+
+def test_the_near_bank_is_grass_on_the_measured_dots_and_lake_on_the_others(scene):
+    rows = slice(BANK_TOP, TOP)
+    open_ = ~scene.trunk[rows]
+    assert np.array_equal(scene.grass.ground[rows], bank_marks() & open_)
+    assert np.array_equal(scene.water[rows], ~bank_marks() & open_)
+    assert not scene.grass.ground[:BANK_TOP].any()  # no blade of grass stands higher
+
+
+def test_in_summer_the_bank_shows_grass_on_its_dots_and_the_lake_between_them(scene):
+    img = scene.draw(2.0) * 255
+    rows = slice(BANK_TOP + 1, TOP)  # the swing's seat passes over the top row
+    marks, shown = bank_marks()[1:], img[rows]
+    inside = (np.arange(135) < 112)[None, :]
+    grass_dots, lake_dots = marks & inside, ~marks & inside
+    warm = shown[..., 0] > shown[..., 2] + 15
+    teal = shown[..., 2] > shown[..., 0] + 10
+    assert warm[grass_dots].mean() > 0.9
+    assert teal[lake_dots].mean() > 0.9
 
 
 def test_the_measured_grass_stops_at_the_caption(grass):
