@@ -1,4 +1,4 @@
-"""The willow's leaf crown: clumps from layered noise, ragged sky holes, leaf fall in clumps.
+"""The willow's leaf crown: clumps from layered noise, soft sky holes, leaf fall in clumps.
 
 Every function here is pure and vectorised. The scene calls the ones that build fixed fields
 once, when it grows the crown; only ``withered`` runs for every frame.
@@ -84,13 +84,14 @@ def sky_holes(x, y, gaps, seed, ragged=0.9, soft=3.0):
     return opening
 
 
-def crown_mask(x, y, edge, opening, seed, reach=7.0):
+def crown_mask(x, y, edge, opening, seed, reach=7.0, solid=0.97):
     """Dots that hold leaves: above a lower edge that breaks into hanging strands, and not open sky.
 
-    A dot with ``opening`` of 0.3 is sky three times in ten; the luck is one per dot.
+    A dot whose ``opening`` is under ``solid`` keeps its leaf, which the scene draws that much
+    see-through, so that a hole's rim fades into the leaves round it.
     """
     hang = layered(x, y, seed, 2.5, 0.3, 0.7, 3)  # tall, narrow streaks
-    return (y < edge + reach * (hang - 0.5) * 2) & (hash2(x, y, seed + 1) >= opening)
+    return (y < edge + reach * (hang - 0.5) * 2) & (opening < solid)
 
 
 def fall_order(x, y, mask, seed, clumpy=0.7, shade=None, lead=1.0):

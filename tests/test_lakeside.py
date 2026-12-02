@@ -13,6 +13,7 @@ from dotscape.scenes import SCENES
 from dotscape.scenes.lakeside import (
     ALOFT,
     FOLIAGE,
+    GAPS,
     GLINTS,
     LOOP,
     RIPEN,
@@ -283,6 +284,41 @@ def test_the_first_spring_leaves_are_dark_and_cold(lakeside):
     r, g, b = np.median(lakeside.draw(19.4)[leafed], axis=0)
     assert np.median(drop[leafed]) > 70 / 255
     assert b >= g
+
+
+def rim_bands(lakeside, t):
+    """Brightness of the crown at ``t`` by dots from the nearest sky hole's rim (inside > 0)."""
+    y, x = np.mgrid[0:162, 0:135]
+    reach = np.full(x.shape, -99.0)
+    for cx, cy, rx, ry, _ in GAPS:
+        reach = np.maximum(reach, (1.0 - np.hypot((x - cx) / rx, (y - cy) / ry)) * np.sqrt(rx * ry))
+    lum = lakeside.draw(t) @ np.array([0.299, 0.587, 0.114], np.float32) * 255
+    crown = (lakeside.crown | (reach > 0)) & ~lakeside.trunk & (y < 45)
+    return lambda lo, hi: lum[crown & (reach >= lo) & (reach < hi)]
+
+
+@pytest.mark.parametrize("t", [3.3, 8.0])
+def test_leaves_round_a_sky_hole_glow_with_its_light(lakeside, t):
+    # Arrange
+    band = rim_bands(lakeside, t)
+
+    # Act
+    rim, deep = band(-1, 0).mean(), band(-6, -4).mean()
+
+    # Assert: in the original, the leaves just outside a hole are 70-80 levels brighter
+    assert rim - deep > 55
+
+
+@pytest.mark.parametrize("t", [3.3, 8.0])
+def test_sky_holes_fade_into_the_leaves_instead_of_breaking_into_specks(lakeside, t):
+    # Arrange
+    band = rim_bands(lakeside, t)
+
+    # Act
+    spread = band(1, 2).std()
+
+    # Assert: measured 26-28 in the original; sky and dark leaf side by side give 40
+    assert spread < 32
 
 
 def snow_share(lakeside, t):

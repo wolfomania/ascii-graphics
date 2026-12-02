@@ -213,11 +213,16 @@ def test_crown_mask_edge_breaks_into_strands_of_different_lengths():
     assert per_column.max() - per_column.min() >= 3
 
 
-def test_crown_mask_takes_the_sky_out_of_the_crown_dot_by_dot():
+def test_crown_mask_keeps_leaves_wherever_the_sky_is_only_partly_open():
+    # Arrange: open sky on the left, half open on the right
     open_sky = np.where(X < 36, 1.0, 0.5).astype(np.float32)
+
+    # Act
     leafy = crown_mask(X, Y, EDGE, open_sky, 4)
-    assert not leafy[:20, :36].any()  # fully open: no leaf at all
-    assert leafy[:20, 36:].mean() == pytest.approx(0.5, abs=0.08)  # half open: dot by dot
+
+    # Assert: the half-open leaves stay, to be drawn half see-through
+    assert not leafy[:20, :36].any()
+    assert leafy[:20, 36:].all()
 
 
 def test_crown_mask_repeats_for_one_seed_and_changes_with_another():
