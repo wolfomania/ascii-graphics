@@ -82,7 +82,11 @@ YOUNG = ((17.0, 0.55), (19.6, 0.6), (20.0, 0.7), (20.2, 0.78), (20.4, 0.86), (20
 BUD, CHILL = rgb(48, 60, 64), ((17.0, 1.0), (19.4, 1.0), (20.1, 0.0), (21.0, 0.0))
 FLURRY = (12.9, 19.9)  # snow falls between these seconds
 # the rest are joined by straight lines, not eased
-# share of the leaves still on the willow, as measured in the original
+# share of the crown's leaves still on, as measured in the original (in spring they come back
+# along LEAF_OUT)...
+CROWN_FALL = ((0.0, 1.0), (9.6, 1.0), (10.1, 0.89), (11.0, 0.72), (11.5, 0.59), (12.0, 0.45),
+              (12.5, 0.3), (13.0, 0.19), (13.5, 0.1), (14.0, 0.05), (14.8, 0.0), (20.9, 0.0))
+# ...and of the strands' leaves, which they lose and grow back in step with the bare strands
 FOLIAGE = ((9.6, 1.0), (10.1, 0.89), (11.0, 0.72), (12.0, 0.5), (12.8, 0.33), (13.7, 0.21),
            (14.3, 0.1), (15.3, 0.0), (19.0, 0.0), (19.4, 0.13), (19.8, 0.46), (20.2, 0.78),
            (20.6, 0.96), (20.9, 1.0))
@@ -571,7 +575,7 @@ class Lakeside(Scene):
         if foliage <= 0:
             return img
         turn = keyed(t, TURN)
-        crowned = float(curve(t, LEAF_OUT)) if t % LOOP > SPRING_FROM else foliage
+        crowned = float(curve(t, LEAF_OUT if t % LOOP > SPRING_FROM else CROWN_FALL))
         img, crown = self.crown_leaves(img, t, crowned, leaf_turn(t, crowned))
         img, on = self.strand_leaves(img, t, foliage, turn)
         img = self.limbs_through_leaves(img, t, crowned, crown | on)

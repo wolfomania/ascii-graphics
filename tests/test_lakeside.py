@@ -383,6 +383,20 @@ def snow_share(lakeside, t):
     return float(white[meadow].mean())
 
 
+def crown_leaf_share(lakeside, t):
+    """Share of the crown above the strands still in leaf at ``t``: warm-coloured dots."""
+    y, x = np.mgrid[0:162, 0:135]
+    crown = (y < 36) & (x < 112) & ~((lakeside.wood_mix > 0.3) | lakeside.trunk)
+    img = lakeside.draw(t)
+    return ((img[..., 0] - img[..., 2] > 40 / 255) & crown).sum() / crown.sum()
+
+
+@pytest.mark.parametrize(("t", "low", "high"), [(12.0, 0.3, 0.46), (13.0, 0.05, 0.15)])
+def test_the_crown_thins_on_the_measured_schedule(lakeside, t, low, high):
+    # measured 0.39 at 12 s in the original, and 0.10 at 13 s
+    assert low < crown_leaf_share(lakeside, t) < high
+
+
 def twig_share(lakeside, t):
     """Share of the crown, off its limbs, that a bare twig darkens at ``t``."""
     y, x = np.mgrid[0:162, 0:135]
