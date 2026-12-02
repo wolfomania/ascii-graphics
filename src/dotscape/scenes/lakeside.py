@@ -325,9 +325,9 @@ class Lakeside(Scene):
         zones = blobs(x + bend, y + 0.6 * bend, LIGHT) - blobs(x + bend, y + 0.6 * bend, DARK)
         shade = zones + 0.16 * leaves.leaf_texture(x, y, crown, s + 140)
         shade = leaves.shade_of(rank(shade, crown))
-        # the order in which dots lose their leaf, the shaded ones first; ``front`` says which
-        # clumps hide the wood behind them
-        self.fall = leaves.fall_order(x, y, crown, s + 150, shade=shade)
+        # the order in which dots lose their leaf: one by one all over the crown, the shaded
+        # ones a little sooner; ``front`` says which clumps hide the wood behind them
+        self.fall = leaves.fall_order(x, y, crown, s + 150, clumpy=0.2, shade=shade, lead=0.45)
         self.sprout = hash2(x, y, s + 170)  # in spring they come back at random dots
         self.front = leaves.fall_order(x, y, np.ones(x.shape, bool), s + 160)
         return crown, shade, opening
@@ -598,8 +598,8 @@ class Lakeside(Scene):
         return img.astype(F32)
 
     def crown_leaves(self, img: np.ndarray, t: float, foliage: float, turn: float):
-        # each dot has its moment to fall, clump by clump; leaves in front of the trunk go
-        # first, so it shows early
+        # each dot has its moment to fall; leaves in front of the trunk go first, so it shows
+        # early
         spring = t % LOOP > SPRING_FROM
         order = self.sprout if spring else self.fall
         on = self.crown & (order < np.where(self.trunk, foliage**2, foliage))

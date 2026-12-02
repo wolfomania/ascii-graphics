@@ -251,20 +251,31 @@ def test_the_crown_leafs_out_on_the_measured_schedule(lakeside, t, low, high):
     assert low <= leafed[crown].mean() <= high
 
 
+def clumping(dots, area):
+    """How much likelier one of ``dots`` is beside another than anywhere in ``area``."""
+    beside = np.zeros(dots.shape, np.float32)
+    beside[1:] += dots[:-1]
+    beside[:-1] += dots[1:]
+    beside[:, 1:] += dots[:, :-1]
+    beside[:, :-1] += dots[:, 1:]
+    return (beside[dots & area] / 4).mean() / dots[area].mean()
+
+
 def test_spring_leaves_come_at_random_dots_not_clump_by_clump(lakeside):
-    # Arrange
     crown, leafed, _ = spring_leaves(lakeside, 19.6)
-    beside = np.zeros(leafed.shape, np.float32)
-    beside[1:] += leafed[:-1]
-    beside[:-1] += leafed[1:]
-    beside[:, 1:] += leafed[:, :-1]
-    beside[:, :-1] += leafed[:, 1:]
+    assert clumping(leafed, crown) < 1.5
 
-    # Act: how much likelier a leaf is beside another leaf than anywhere in the crown
-    clumping = (beside[leafed] / 4).mean() / leafed[crown].mean()
 
-    # Assert
-    assert clumping < 1.5
+def test_autumn_leaves_fall_one_by_one_all_over_the_crown(lakeside):
+    # Arrange: a fifth of the way through the fall
+    foliage = float(curve(10.5, FOLIAGE))
+    blank = np.zeros((162, 135, 3), np.float32)
+
+    # Act
+    _, on = lakeside.crown_leaves(blank, 10.5, foliage, 1.0)
+
+    # Assert: in the original a bare dot is hardly likelier beside another than anywhere
+    assert clumping(lakeside.crown & ~on, lakeside.crown) < 1.5
 
 
 def test_the_first_spring_leaves_are_dark_and_cold(lakeside):
