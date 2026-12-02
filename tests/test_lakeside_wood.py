@@ -9,11 +9,13 @@ from dotscape.cells import capsules
 from dotscape.scenes.lakeside import LOWER, ROOTS, UPPER
 from dotscape.scenes.lakeside_wood import (
     FINE_TWIGS,
+    FRONT_WOOD,
     LIMBS,
     TWIGS,
     bark_light,
     bezier,
     fine_twigs,
+    front_wood,
     paint,
     stroke,
     wood_alpha,
@@ -232,6 +234,46 @@ def test_limb_centre_lines_run_through_the_limbs_that_are_drawn(lakeside, name):
     # Assert
     assert len(seen) > 15
     assert off == []
+
+
+# ---- branches in front of the leaves ------------------------------------------------------
+def test_front_wood_marks_exactly_the_dots_of_its_runs():
+    mask = front_wood(H, W, ((3, 4, 6), (10, 0, 0)))
+    assert mask.dtype == bool and mask.shape == (H, W)
+    assert mask.sum() == 4
+    assert mask[3, 4:7].all() and mask[10, 0]
+
+
+def test_front_wood_runs_lie_on_the_branches_and_off_the_trunk(lakeside):
+    mask = front_wood(H, W)
+    assert all(first <= last for _, first, last in FRONT_WOOD)
+    assert mask.sum() > 150
+    assert (lakeside.wood_mix[mask] > 0.2).all()
+    assert not (mask & lakeside.trunk).any()
+
+
+def woody(colour):
+    """Dark and no greener than dark olive, as wood is and no leaf of the crown."""
+    r, g, b = colour * 255
+    return (colour @ LUMA) * 255 < 90 and g - r < 14
+
+
+@pytest.mark.parametrize("t", [2.0, 8.0])
+def test_the_low_limb_shows_in_front_of_the_leaves_as_in_the_original(lakeside, t):
+    # Arrange: dots on the low limb by the right rope and where it meets the trunk
+    img = lakeside.draw(t)
+
+    # Act
+    seen = [woody(img[y, x]) for y, x in ((38, 93), (43, 100), (51, 113))]
+
+    # Assert: the original shows wood there in nearly every summer and autumn frame
+    assert all(seen)
+
+
+def test_branches_show_in_front_only_where_they_were_measured(lakeside):
+    # the leaves still hide the low limb further left, as in the original
+    img = lakeside.draw(2.0)
+    assert not woody(img[34, 30]) and not woody(img[32, 50])
 
 
 LUMA = np.array([0.299, 0.587, 0.114], np.float32)

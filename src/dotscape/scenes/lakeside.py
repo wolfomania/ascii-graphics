@@ -43,7 +43,17 @@ from .lakeside_strands import (
     veil_colour,
 )
 from .lakeside_time import LOOP, TAU, TICK, curve, keyed, turns
-from .lakeside_wood import LIMBS, TWIGS, bark_light, fine_twigs, paint, wood_alpha, wood_light
+from .lakeside_wood import (
+    FRONT_COVER,
+    LIMBS,
+    TWIGS,
+    bark_light,
+    fine_twigs,
+    front_wood,
+    paint,
+    wood_alpha,
+    wood_light,
+)
 
 F32 = np.float32
 
@@ -107,7 +117,7 @@ TRUNK = ((0, 119), (22, 119), (23, 118), (42, 118), (43, 117), (52, 117), (53, 1
          (122, 110), (124, 110), (125, 109), (126, 109), (127, 110))  # (row, first column)
 ROOTS = 128  # first row below the trunk
 CROWN = ((0, 44), (12, 40), (26, 37), (40, 40), (47, 45), (56, 45), (60, 37), (66, 34),
-         (76, 34), (82, 37), (92, 40), (100, 44), (106, 42), (114, 38), (122, 37),
+         (76, 34), (82, 37), (92, 40), (100, 44), (106, 44), (112, 46), (117, 45), (122, 37),
          (135, 37))  # lower edge of the crown of leaves: (x, row)
 # sky holes, as (x, row, half width, half height, share of dots open)
 GAPS = ((-0.8, 26.7, 13, 6.2, 1), (25.2, 17.7, 3, 3.1, 0.9), (28.8, 24.5, 4.2, 4, 1),
@@ -288,6 +298,8 @@ class Lakeside(Scene):
         # the light on the wood and the bark never changes, so it is worked out only once
         wood = np.maximum(limbs, twigs)
         self.wood_mix = wood_alpha(wood, width)
+        # here and there a branch passes in front of the leaves, as measured
+        self.wood_front = (FRONT_COVER * self.wood_mix * front_wood(H, W)).astype(F32)
         self.fine = (fine_twigs(H, W) & bare).astype(F32)
         self.wood_tone = wood_light(wood, self.grain)
         self.snow_cap = np.clip(np.roll(limbs, -1, axis=0) - limbs, 0.0, 1.0)
@@ -460,6 +472,7 @@ class Lakeside(Scene):
         crowned = float(curve(t, LEAF_OUT if t % LOOP > SPRING_FROM else CROWN_FALL))
         img, crown = self.crown_leaves(img, t, crowned, leaf_turn(t, crowned))
         img, on = self.strand_leaves(img, t, foliage, turn)
+        img = self.wood_over_leaves(img)
         img = self.limbs_through_leaves(img, t, crowned, crown | on)
         return img.astype(F32)
 
@@ -499,6 +512,11 @@ class Lakeside(Scene):
         on = np.zeros((H, W), bool)
         on[row, col] = True
         return img, on
+
+    def wood_over_leaves(self, img: np.ndarray) -> np.ndarray:
+        # where the original's branches pass in front of the leaves, they hide them
+        tint = self.tone(WOOD) * self.wood_tone[..., None]
+        return img + (tint - img) * self.wood_front[..., None]
 
     def limbs_through_leaves(self, img: np.ndarray, t: float, foliage: float, leafy: np.ndarray):
         # as the leaves thin, limbs and twigs show through wherever no clump hangs in front,

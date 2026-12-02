@@ -227,6 +227,37 @@ def paint(x, y, branches, width: np.ndarray | None = None) -> np.ndarray:
     return cover
 
 
+# ---- branches in front of the leaves ---------------------------------------------------
+# fmt: off
+# where a limb or twig passes in front of the leaves, as measured: the dots on a branch that
+# show wood in over half of the original's summer frames, as (row, first column, last column)
+FRONT_WOOD = (
+    (2, 24, 26), (4, 22, 22), (9, 109, 109), (10, 108, 108), (11, 108, 108), (12, 105, 106),
+    (12, 108, 109), (13, 105, 107), (13, 109, 109), (14, 105, 109), (15, 103, 105),
+    (15, 107, 108), (16, 103, 108), (17, 102, 102), (17, 104, 104), (17, 106, 108),
+    (18, 105, 106), (18, 110, 110), (21, 109, 110), (24, 111, 112), (25, 94, 94), (25, 111, 111),
+    (25, 116, 116), (26, 110, 111), (27, 110, 110), (28, 110, 110), (31, 68, 72), (31, 74, 74),
+    (32, 68, 73), (33, 67, 69), (33, 71, 75), (33, 81, 81), (34, 74, 74), (35, 81, 82),
+    (36, 91, 92), (37, 90, 95), (38, 91, 95), (39, 93, 96), (39, 100, 101), (40, 99, 101),
+    (40, 103, 103), (41, 99, 100), (41, 103, 104), (42, 98, 101), (42, 105, 105), (43, 98, 104),
+    (44, 98, 105), (44, 108, 108), (45, 99, 100), (45, 104, 105), (46, 103, 104), (47, 100, 100),
+    (47, 103, 103), (47, 105, 105), (48, 112, 113), (49, 110, 114), (50, 111, 115),
+    (51, 110, 115), (52, 110, 116), (53, 111, 115), (54, 0, 0), (54, 112, 115), (55, 0, 0),
+    (55, 113, 115), (56, 113, 115), (57, 114, 115), (58, 115, 115), (59, 115, 115),
+    (65, 115, 115),
+)
+# fmt: on
+FRONT_COVER = 0.9  # how much of a leafy dot a branch in front of the leaves hides
+
+
+def front_wood(rows: int, width: int, runs=FRONT_WOOD) -> np.ndarray:
+    """The dots where a branch passes in front of the leaves, as a boolean table."""
+    out = np.zeros((rows, width), bool)
+    for row, first, last in runs:
+        out[row, first : last + 1] = True
+    return out
+
+
 # ---- light on the wood ---------------------------------------------------------------
 # grey level (0-255) of the trunk's bark every 8 rows, just inside its left edge and in its middle
 SIDE = (57, 44, 30, 38, 52, 52, 47, 47, 36, 24, 24, 22, 22, 19, 39, 56)
