@@ -290,6 +290,20 @@ def test_the_ropes_swing_about_their_knots_as_in_the_original(lakeside):
     assert rope_columns(img, 61, 84, 100) == [93]
 
 
+@pytest.mark.parametrize("knot", [0, 1])
+def test_each_rope_forks_into_two_legs_just_above_the_seat(lakeside, knot):
+    # Arrange: at rest the seat's top row is 112 and each rope hangs straight down its column;
+    # the rope is warm, the water and its glints cool
+    img = lakeside.draw(0.0)
+    warm = img[..., 0] - img[..., 2]
+    rope = int(ROPES[knot][0])
+
+    # Assert: a single strand down to row 107, then two legs either side of it for three rows
+    assert warm[105, rope] > max(warm[105, rope - 1], warm[105, rope + 1])
+    for row in (109, 110, 111):
+        assert min(warm[row, rope - 1], warm[row, rope + 1]) > warm[row, rope] + 0.04
+
+
 def test_every_third_row_of_a_rope_is_a_darker_twist(lakeside):
     lum = lakeside.draw(0.0) @ LUMA
     rows = np.arange(45, 100)

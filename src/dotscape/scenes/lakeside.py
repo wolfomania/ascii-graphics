@@ -183,6 +183,9 @@ FROND = ((54, 59, 64), (90, 90, 83), (134, 122, 96))  # bare strands: shaded, pl
 ROPE = rgb(200, 190, 150)
 ROPE_HIDES = 0.75  # how much of what lies behind a rope it hides
 ROPE_TWIST = 0.78  # every third row of a rope is a twist in shade, this much as bright
+# just above the seat each rope forks into two legs, one dot either side of its line: the rows
+# above the seat where the fork begins, and how bright the right leg is, in the rope's shade
+FORK = (4, 0.8)
 PLANK = (rgb(182, 176, 135), rgb(124, 117, 80), rgb(75, 69, 52))  # top, face, underside
 PLANK_FROST = (rgb(195, 196, 204), rgb(137, 128, 117), rgb(87, 81, 77))  # the same in winter
 SEAT_SNOW = rgb(202, 208, 219)  # the snow lying along the seat
@@ -548,11 +551,19 @@ class Lakeside(Scene):
         cx = sx + reach * math.sin(angle)
         cy = round(sy - reach * (1 - math.cos(angle)))
         img = img.copy()
+        start, far_leg = FORK
         for kx, ky in ROPES:  # each rope one dot wide, swinging about its knot
             rows = np.arange(ky, cy)
             cols = np.floor(kx + (rows - ky) * math.sin(angle) + 0.5).astype(int)
-            twist = np.where(rows % 3 == 0, ROPE_TWIST, 1.0).astype(F32)[:, None]
-            img[rows, cols] += (ROPE * twist - img[rows, cols]) * ROPE_HIDES
+            shade = np.where(rows % 3 == 0, ROPE_TWIST, 1.0).astype(F32)
+            left = rows >= cy - start  # the fork: a leg left of the line from its first row,
+            strand = rows <= cy - start  # the strand itself down to that row,
+            right = rows > cy - start  # and a leg right of the line below it
+            rows = np.concatenate([rows[strand], rows[left], rows[right]])
+            cols = np.concatenate([cols[strand], cols[left] - 1, cols[right] + 1])
+            legs = np.ones(int(left.sum()), F32), np.full(int(right.sum()), far_leg, F32)
+            shade = np.concatenate([shade[strand], *legs])[:, None]
+            img[rows, cols] += (ROPE * shade - img[rows, cols]) * ROPE_HIDES
         seat = (np.abs(x - cx) <= half + 0.01) & (y >= cy) & (y < cy + 3)
         face = np.select([y == cy, y == cy + 1], [0, 1], 2)
         snow = keyed(t, SNOW)  # in winter the seat is frosted under its snow
