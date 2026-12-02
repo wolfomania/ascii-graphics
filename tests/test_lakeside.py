@@ -227,6 +227,17 @@ def test_the_shade_grows_back_under_the_spring_leaves_on_the_measured_schedule(
     assert low <= shaded <= high
 
 
+def test_the_sunny_patch_by_the_trunk_is_crossed_by_branch_shadows(lakeside):
+    # Arrange
+    lum = lakeside.draw(3.3) @ LUMA
+
+    # Act: its bright upper lobe, and the striped stretch below it
+    lobe, striped = lum[136:144, 112:128].mean(), lum[147:157, 100:118].mean()
+
+    # Assert: measured 0.70 in the original; a plain patch of sun gives 1.15
+    assert striped / lobe < 0.85
+
+
 def leaf_roughness(img):
     """Mean brightness step between side-by-side orange leaf dots high in the crown."""
     part = img[2:34, 2:108]

@@ -19,7 +19,7 @@ from ..noise import fbm, hash2, value2
 from . import lakeside_leaves as leaves
 from . import lakeside_light as sunlight
 from .base import Look, Scene
-from .lakeside_maps import DRIFT_LEVELS, SHADE_ORDER, SNOW_ARRIVES, SNOW_MELTS, digits
+from .lakeside_maps import DRIFT_LEVELS, SHADE_ORDER, SNOW_ARRIVES, SNOW_MELTS, SUN_MAP, digits
 from .lakeside_sky import FarSide, season_mix
 from .lakeside_strands import (
     SPRING_FROM,
@@ -87,8 +87,8 @@ FOLIAGE = ((9.6, 1.0), (10.1, 0.89), (11.0, 0.72), (12.0, 0.5), (12.8, 0.33), (1
            (14.3, 0.1), (15.3, 0.0), (19.0, 0.0), (19.4, 0.13), (19.8, 0.46), (20.2, 0.78),
            (20.6, 0.96), (20.9, 1.0))
 # how far the shade under the tree reaches from its middle (1 = summer's outline)
-SHADE = ((8.0, 1.2), (8.3, 0.84), (8.6, 0.63), (9.0, 0.56), (9.5, 0.5), (10.0, 0.43),
-         (10.5, 0.35), (11.0, 0.28), (11.5, 0.21), (12.0, 0.13), (12.5, 0.04), (12.9, 0.02),
+SHADE = ((8.0, 1.2), (8.3, 0.84), (8.6, 0.63), (9.0, 0.56), (9.5, 0.5), (10.0, 0.42),
+         (10.5, 0.34), (11.0, 0.27), (11.5, 0.2), (12.0, 0.12), (12.5, 0.03), (12.9, 0.02),
          (13.1, 0.0), (19.7, 0.0), (19.8, 0.25), (20.0, 0.33), (20.2, 0.42), (20.4, 0.52),
          (20.6, 0.6), (20.8, 0.85), (20.95, 1.2))  # how much of the meadow's shade is left
 SETTLE = (13.0, 15.0)  # the snow settles on the meadow between these seconds...
@@ -145,13 +145,6 @@ LOWER = ((122, 56.0, 3.0), (117, 54.0, 2.8), (114, 52.5, 3.0), (111, 49.7, 3.0),
          (63, 31.9, 1.5), (57, 31.6, 1.1), (51, 32.5, 1.4), (45, 32.5, 1.1), (39, 34.0, 1.2),
          (33, 34.6, 1.1), (27, 36.5, 1.0), (21, 38.6, 1.2), (15, 40.6, 1.1), (9, 42.9, 0.6),
          (4, 45.4, 0.7), (0, 49.8, 1.0))
-SUNLIT = (  # patches of sun on the meadow
-    ((0, 120), (74, 120), (49, 125), (43, 130), (31, 135), (29, 146), (24, 149), (16, 148),
-     (8, 146), (0, 146)),
-    ((12, 157), (22, 155), (45, 156), (62, 158), (64, 162), (10, 162)),
-    ((110, 134), (123, 134), (127, 140), (124, 146), (119, 148), (124, 152), (121, 162),
-     (102, 162), (99, 153), (93, 149), (103, 145), (107, 139)),
-)
 # the strip of bank by the water beyond the tree's shadow, sharp edged: how much sun each
 # part of it gets, and its outline
 BANK_SUN = (
@@ -364,20 +357,16 @@ class Lakeside(Scene):
         return bare_strands(self.seed, along(CROWN, col), along([p[:2] for p in LOWER], col))
 
     def dapple(self) -> np.ndarray:
-        x, y, s = self.XX, self.YY, self.seed
-        lit = np.zeros(x.shape, bool)
-        for pts in SUNLIT:
-            lit |= polygon(x, y, pts)
-        # ragged, soft edges, and flecks of light that reach the shade through the leaves
-        soft = box_blur(lit.astype(F32), 2) + 0.45 * (fbm(x * 0.35, y * 0.6, s + 16) - 0.5)
-        flecks = np.clip((fbm(x * 0.3, y * 0.6, s + 17) - 0.6) * 3.0, 0.0, 0.5)
+        x, y = self.XX, self.YY
+        # the sun and the shade on the meadow, two dots to a digit, as measured
+        meadow = lookup(digits(SUN_MAP) / 9, (x - 0.5) / 2, (y - 122.5) / 2)
         bank = np.zeros(x.shape, F32)
         for share, pts in BANK_SUN:
             bank = np.maximum(bank, share * polygon(x, y, pts).astype(F32))
         # its light changes over a few columns, not from one to the next
         wide = np.pad(bank, ((0, 0), (3, 3)), mode="edge")
         bank = sum(wide[:, i : i + W] for i in range(7)) / 7.0
-        return np.clip(np.maximum(np.maximum(soft, flecks), bank), 0.0, 1.0)
+        return np.clip(np.maximum(meadow, bank), 0.0, 1.0)
 
     def glint_cells(self) -> dict[str, np.ndarray]:
         # the dots of water a sparkle can light up, and for each season the odds of each dot
@@ -545,7 +534,7 @@ class Lakeside(Scene):
         fallen = keyed(t, FALLEN)
         # the shade shrinks to its middle as the leaves fall, and grows back in spring
         reach = float(curve(t, SHADE))
-        keep = np.clip((reach - self.core) / 0.04 + 0.5, 0.0, 1.0) * (0.55 + 0.45 * min(reach, 1.0))
+        keep = np.clip((reach - self.core) / 0.04 + 0.5, 0.0, 1.0)
         sunlit = 1.0 - (1.0 - self.sunlit) * keep
         light = sunlit * 0.8 + 0.35 * (self.grain - 0.5) + 0.12 + self.blades
         light = np.clip(light, 0.0, 1.0)
