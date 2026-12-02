@@ -36,11 +36,11 @@ from .lakeside_strands import (
     bare_shown,
     grow_strands,
     gust,
-    leaves_kept,
+    leaf_colour,
+    leaves_on,
     opacity,
     sway,
     tint_scale,
-    veil_colour,
 )
 from .lakeside_time import LOOP, TAU, TICK, curve, keyed, turns
 from .lakeside_wood import (
@@ -481,7 +481,7 @@ class Lakeside(Scene):
     def fronds(self, img: np.ndarray, t: float) -> np.ndarray:
         # bare strands sway with the wind, the lower ends furthest; they show as the leaves go
         f = self.frond
-        shown = bare_shown(float(curve(t, FOLIAGE)), t % LOOP > SPRING_FROM)
+        shown = bare_shown(self.strands, t % LOOP)
         if shown > 0:
             col = sway(f, f["top"], self.wind(t - SWAY_LAG), SWAY_BARE)
             splat(img, col, f["y"], ramp(FROND, f["tone"]), 0.92 * shown)
@@ -493,8 +493,8 @@ class Lakeside(Scene):
             return img
         turn = keyed(t, TURN)
         crowned = float(curve(t, LEAF_OUT if t % LOOP > SPRING_FROM else CROWN_FALL))
+        img, on = self.strand_leaves(img, t, turn)  # the crown hangs over the strands
         img, crown = self.crown_leaves(img, t, crowned, leaf_turn(t, crowned))
-        img, on = self.strand_leaves(img, t, foliage, turn)
         img = self.wood_over_leaves(img)
         img = self.limbs_through_leaves(img, t, crowned, crown | on)
         return img.astype(F32)
@@ -523,16 +523,16 @@ class Lakeside(Scene):
         out[on] = img[on] + (colour - img[on]) * cover[:, None]
         return out, on
 
-    def strand_leaves(self, img: np.ndarray, t: float, foliage: float, turn: float):
-        # the strands empty from their tips up, a run of leaves at a time, before the crown does
+    def strand_leaves(self, img: np.ndarray, t: float, turn: float):
+        # each leaf falls, and grows back in spring, at its own moment, as measured
         d = self.strands
         col = sway(d, self.strand_top, gust(t), d["gain"], SWAY_SPAN, 1.0)
-        left = (d["fall"] < leaves_kept(foliage, t % LOOP > SPRING_FROM)) & (col >= 0) & (col < W)
+        left = leaves_on(d, t % LOOP) & (col >= 0) & (col < W)
         row, col, shade = d["y"][left], col[left], self.strand_shade[left]
         summer, autumn = ramp(STRANDS["summer"], shade), ramp(STRANDS["autumn"], shade)
         leaf = summer + (autumn - summer) * turn + d["tint"][left] * tint_scale(turn)
-        leaf = veil_colour(leaf, d["veil"][left], turn)  # in summer haze shows through some
-        img[row, col] += (leaf - img[row, col]) * opacity(d["alpha"][left], turn)[:, None]
+        leaf = leaf_colour(leaf, d, left, t % LOOP, turn)  # haze shows through, new ones are olive
+        img[row, col] += (leaf - img[row, col]) * opacity(d, left, t % LOOP, turn)[:, None]
         on = np.zeros((H, W), bool)
         on[row, col] = True
         return img, on
