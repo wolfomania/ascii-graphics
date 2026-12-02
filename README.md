@@ -124,6 +124,11 @@ window (pygame)  |  MP4 (raw RGB piped into ffmpeg)  |  PNG
 | `palette.py` | Palette ramps, nearest-colour lookup table, ordered dithering. |
 | `scenes/base.py` | The `Scene` contract and `Look`: a scene's dot pitch, dot shape, glow, dither strength and credit handle. |
 | `scenes/meadow.py`, `scenes/lakeside.py` | The scenes. The selected scene's file is the one shown in the code panel. |
+| `scenes/lakeside_wood.py` | The willow's trunk, limbs and twigs as Bézier curves, with bark light and shade. |
+| `scenes/lakeside_leaves.py` | Crown leaves: clumps, ragged sky holes, shade spread, autumn withering and fall order. |
+| `scenes/lakeside_strands.py` | The hanging strands: each strand's curve, its band of leaves, sway, and the bare winter strands. |
+| `scenes/lakeside_sky.py` | Sky, hills and the far shore's tree line in each season, mixed on their own timeline. |
+| `scenes/lakeside_maps.py` | Measured meadow maps, one digit per patch: shade order, snow drifts, and when snow settles and melts. |
 | `render/dots.py` | Low-res image → dot grid using pygame blits (C-speed at full resolution). |
 | `render/shape.py` | Square or round outline; fades the corners of a round picture into the background colour. |
 | `render/tracer.py` | Records executed lines of the scene file, capping loop repeats. |
