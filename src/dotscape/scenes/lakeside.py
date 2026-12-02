@@ -634,11 +634,13 @@ class Lakeside(Scene):
         return img, on
 
     def limbs_through_leaves(self, img: np.ndarray, foliage: float, leafy: np.ndarray):
-        # as the leaves thin, limbs and twigs show through wherever no clump hangs in front
+        # as the leaves thin, limbs and twigs show through wherever no clump hangs in front,
+        # shaded and see-through just as where they are bare
         bare = np.clip((0.97 - foliage) / 0.45, 0.0, 1.0)
         if bare > 0:
-            wood = np.maximum(self.limbs, self.twigs) * (leafy & (self.front < bare))
-            img = img + (self.tone(WOOD) - img) * wood[..., None]
+            wood = self.wood_mix * (leafy & (self.front < bare))
+            tint = self.tone(WOOD) * self.wood_tone[..., None]
+            img = img + (tint - img) * wood[..., None]
         return img
 
     def swing(self, img: np.ndarray, t: float) -> np.ndarray:

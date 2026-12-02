@@ -286,6 +286,19 @@ def test_the_first_spring_leaves_are_dark_and_cold(lakeside):
     assert b >= g
 
 
+def test_limbs_seen_through_the_thinning_leaves_keep_their_bark_shading(lakeside):
+    # Arrange: the thick limbs high in the crown, half of its leaves gone
+    y = np.mgrid[0:162, 0:135][0]
+    limbs = (lakeside.limbs > 0.5) & (y < 45)
+    lum = lakeside.draw(12.0) @ np.array([0.299, 0.587, 0.114], np.float32) * 255
+
+    # Act
+    low, middle = np.percentile(lum[limbs], (10, 50))
+
+    # Assert: measured 36 and 55 in the original; one flat brown gives 36 and 40
+    assert middle - low > 8
+
+
 def rim_bands(lakeside, t):
     """Brightness of the crown at ``t`` by dots from the nearest sky hole's rim (inside > 0)."""
     y, x = np.mgrid[0:162, 0:135]
