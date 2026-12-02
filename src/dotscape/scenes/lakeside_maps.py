@@ -7,6 +7,8 @@ letter for each dot.
 
 from __future__ import annotations
 
+import string
+
 import numpy as np
 
 # fmt: off
@@ -229,106 +231,213 @@ CROWN_LIGHT = (
 
 
 # fmt: off
-# when each dot of the crown loses its leaf (rows 0-47, all 135 columns), one base-36
-# letter a dot: letter k falls in the k-th of 35 even steps across the scene's LEAF_DROP.
-# Read from the original as the time each dot stops looking like a leaf
+# when each dot of the crown loses its leaf (rows 0-47, all 135 columns): letter k, read
+# in base 62, says the leaf falls in the tenth of a second before LEAF_DROP + k / 10. Read
+# from the original's frames, a tenth of a second apart, as the first in which each dot
+# looks more like the bare tree than like a leaf
 LEAVES_FALL = (
-    "0wv84rsmmdh9d18hidesenmvwe80unnjsaq59q4xfqgalgh4xwqk6jjf8lxvf6durlma"
-    "7k4qhuuwtglcd88fvoniid8g9oqhldgi0000000000xwcgggolekash3qaf5ag6mb67",
-    "hlfuac88kh8dsdmteia73squvixwotulvsuulwt9qgltwwxjbi6fuvxwwubmusuuwwxv"
-    "v8q7sdgfbwdkmmckfc88hpek8fmhqpki000000000093glqjdclm6dmglmafj3kr6kr",
-    "m2tm1cm58muf6mamkwxmxvvmouvlrmjprmoof9etdkg4famehbb6mdmlqd9s9mjfjcdg"
-    "il88ootgg878fiu5hhil2jkdg3cmkkm00000n000342i9agjqrc9hi9gm8bcfkmbpbf",
-    "0nmsl5msmpuswxqpsqorrkpqpoppcplikihbfelns64aah0imedabrfkfa67cccjdg8c"
-    "acoi5108gani6f08lvdhn83sm9khtcp30g0ji0jljx91l3c56mp8g08m0dhj9d00k7l",
-    "ruv4npoccgjlvxecghlnrqrpuouogpmggipoodeg964edefh268fsbfia9cfccq8j6c9"
-    "c879g7ced98aid0ij8jvii6bojk8miika3k62kqwqgap4ejm0ghuheca99fee5c4esp",
-    "fjemfbqdi9sjpwacxokjlrqpckfmefnpom7oqiur6ado9ialjisrmjbfk3cckgkknef8"
-    "llherq81ici3deabc915xxpfipec8l2p3c6i994gcmid9gncq4lleeeli8fdch85omc",
-    "eeijbh6869mliafkeg3dac81qlxmkes406jv4eu3lmsemi28mideprosfiopmtmi8kk1"
-    "sge8mckcjdpg6ej8mcakgipwvveai18ggg6ddej3hkld74c6ai89jk89dt0adifgfs0",
-    "8ipe1lasrksq3frluwibqmmduwob79m9erldcroa98f8m3jiili8d6dminww9a47qg4h"
-    "kgboadofdf7ljc8a993cgdc8blwwu9n7p4qsnperelm9jagrloc3hec97g8aabica9g",
-    "go6qped2crslrwmaasqlwvwwumqaj4g67vcogid8s82eipuij79wi77mkmfq0l4djjen"
-    "q9permr8e0ao8bcbe9bcemgdfjgkquxva4qstip8spdo809m2ujdfdaa92lhfijf1kj",
-    "4ak53wvlomrpklaf61lpgvdll8fmaf6almpj5ds0fs99khfcnheepvki9m098ljo8gu9"
-    "7ewp9opej8k2c93caaecage88dbd7ldlrscmm6cmns8ds80ammdhgdeh0adgedaef98",
-    "svxsl3poqcksk90jmhhbxsqkid6ge0m5m6lq8msaktsh9icdar6j3od2w4oet371jkwv"
-    "uvakjckq1mpf8ksgg48ae88acdd8h3fi8doofs1lqqiclm06aidk74c8ffffdcdde4i",
-    "l59cglmuqfa942p1al55a4efjgca8stpjgsk27849enmn2gifjkoiitdkqkjmna7pgli"
-    "d348mhfk7seaiugeeffgebbgdde9bcbffa98ddv0muuj7keclepuea7ab28cfadfin7",
-    "efgntlilpus2idjl8bdjn5fgehv4maoss3p7jrq0gqnrjm7cgjj8dkmqiluuknwq0gmq"
-    "4qjrvoolpfrm3k9j8ln4oabgjbdcgebdf9caddjsjp8bd87ae3lgide82c48fcaifd7",
-    "ws4umn8q3gel688ie7o88vkcs08gt89ggwjg8bl8d7r6jrnec8gcgqia7ggkatgbdk8l"
-    "9gpmeejfba4cp9iqlabwxfe9q7tef3dgc5e5ca2cbceqgob3ii89igc3ckb2h8hfd0i",
-    "mtwukahkilfimp8bslclxpkmbijfarkmlndkdk9d73eja4ac7ap67eiemq8q69c6gadl"
-    "j34i9a0u66dwejaiep6c3immk06fqqmg8if87878acxxsdnonofksba8j6dhcc8acab",
-    "junei63987k1isfofxuiob892fh49ldssj6qnf5mlg2dfgco5e6klo79rav6sdmpcoja"
-    "4bf6v3d8klg89qk891cqejlc6nitvwfrelc9da07670f9lte9gsfa84dc6eanjjo1d2",
-    "sgue7kkkojj7hn7jo782v80f0f082lihkg53bjpjg632kcf6cglc3pra7ohcgc7qkkgf"
-    "8l6kft9u8ds8oeeolmmidfekoowju02pvuppeba989448br6akar9489c7gccm8l8lf",
-    "cscoc687enac7771jd29a8o9ik40o0kacbbpqfeftefpuqkkgsqgfkc3lughmglcfrbm"
-    "pur8s8m9lnddxooe7ux6c4cqveusjnfvxxopefba70adce9ep9wdb8913jcfoaf3cd5",
-    "wv7klegcwullcgg7ej1knwo90700ljoopmjhfa987qban38gm8dowc7g8kgl0vklsi8m"
-    "jgmr79uimfhu68n9lnotojqicu0letvsj4dp3lhea69a9ab9wuogc64ac6valrrdca9",
-    "4kwqw78h8dg7jcd417k8bov40001kp14lbpdc8j1kcpglg9kvw72g6lltkd58hgqbusa"
-    "abigbdmiomciea9me8moxpa1tfenvuqaejado6lqcc608659aa9k08197kmilf6a9a0",
-    "v703gqr88dftnlc1lkqrfmq5e80dog0k0afo6fem1c7km8kc98ij7tdck0khmacifabi"
-    "ltrakq8imu7mo7sqecincoccrqeujtcjfpe9aejsjcg970d76ego80a3hibo8053992",
-    "g8408ckbe7jfcgrm7f6lj9jw6dei0909ikd3kd26pg0mpdfgpc0gukwhmo8cglr1kh9e"
-    "s3c67ksuniibelg69vww6vxgjcf7aqwua4pj80pfafde7826933r64c7ieghca99980",
-    "000073006co4ecedcb678h8enl9a00036cn8p8l0fkw8wktqki7gnq3vljljkqio6qls"
-    "7ip5somihgxa2cvioiikiho98efgbedeeaq7c8dafsfg9a21c41x61aa684acaa9910",
-    "000000005l4f9h7885kdn0k84kq0000007kbe7p926ggwohcfnc9c3xgrx7ea277jp9g"
-    "bo4k8ekogh9mc76eil0bhcfac9fg0eqfo8slls86j6afd3fad90w2d2csi828aa9980",
-    "0000000000ppdakcgkkgulfs222c600008imjd76xemdci8dh80mvcdmjpkqmopie991"
-    "oai81kkeg9fi4h6cfag5xck28av0dkoegpxh7cjecvcmka8ac8aicc89tmjohca988x",
-    "0000000000030099c4ormq7b24l0300008nd376re8t6vcd6lk88pewpfs92aad29k1f"
-    "dfdtosuvpxi8a6b5kogk37rd0j434nn4q5ihv8evnixllajdca8n8i5gn9h3dedaa90",
-    "000000000000f413ucc7bq6f5070002004m5tglgee1idoxxfjpea2rmudx8la8fdqka"
-    "823epbe5ahaaebblp6avg494w00v05eecjubgxnkiekpuo9fe9dk82p99ek38d6eba7",
-    "00000000060a080nggqqgcjcb9d00080c97rorubujhv4kmduweipp7tmlpjr13diioo"
-    "joqw0dcqdlkbolmfwm4afaii80ilcdgp6dwrcp79chnmiekdfli8b8a6jadij9jlba4",
-    "0000000000s205jgee7gm8jfkkc77020l04dektnbop6pk53mssnvrvjomjuvl35mmfo"
-    "bjkv9ihlxapoaffeuqm1lkjj787swmfr9hwqf7s9ellijvd3fg8aeahc04l6hgbjcb9",
-    "000000000f10003ekqi9unr8ghg2l44ja8qmu4ge7vlcikvqvqadf6p2daejlkiddhsn"
-    "781he8btderreehjmggilke8tdlsulkgko97qlcmwrjtfih6jpejd8cn8k9lldlfdb7",
-    "00000000108o1060ooekg5ifb9ike6e0f2cjfl1i9a9g87fedwtxuuvwwwwww8utvtwu"
-    "uvu30tvcrrlimojkg5dhuaagms8osng267qp2rwmqrjeq6lih2ermafbmefj5iuee37",
-    "0000082gsd20249qdjo4i9emnockfscp1htnqg7wnetdwvxwvllrqq46pdk8pchi4404"
-    "3l000074icecaqppcuao8w4d8lc0wtdhcitd97fttkvkdc780fqjxb6ce3kghpe3e94",
-    "00040nlrixmnh83ddd9da98noj9mejjnfe3g4gvseetjnuuwtmg8cfcfmfflcaflc100"
-    "1000017mccgdgfd9dr2qgppd8djiippe9jv34rrstfqnnkrr4kqlddeifirs9mis298",
-    "00pkmisc8lds4ijna75jp53si3oaa3e91ehwtlunomgjloolqmlgjgf6inrtpmonhd10"
-    "000000077496di4idgvhmkuimmlpvlr9ekupqewsgeupjqldqqeocdcea7ed8q6aa98",
-    "lqmqd8iimi6cgs6s3komjimce4j43sv4wlkojeuqophpb6ajlmotssmdrnpuukvv9700"
-    "000000029a13am6ddiih8dfgppmstpsloqvpopfrovlkeedejlqmdebllcdqe2a9977",
-    "ajj6js8e9krmplr8i4ci92im39ehtikiiln9flmp4cje4af3tum7fmgfopvvwqooq800"
-    "00000000qecfkda4aqcd9iqm8v9qxsqvppvroufpouoqqgajegdeab7arr7l8698422",
-    "9pqisjje8kii35d4cejbeluvwvvnincjkgle7mocfrsisajmsjllqo76upovqsli1100"
-    "00c00031vdrlorp45e4gsdt9cdg8ilrwqpvxqafvvwutpr8c8dm6fidehgl31a88400",
-    "rsgloewiedl6iriqm9r5wlqmwpoi3dcbjrcilqjm9fmwkllwjhlmoqrivpnkqoloopel"
-    "0000000ocpgoooqseeae48c8a7deeaulrqvtgcrqquqqqoqomvhpml0cmcr29938000",
-    "mc6od5sctj9udlr79kqvlproqtlxhpn9oa4oqmbrojmknmxisqkprp9puoppjppoprqm"
-    "7030g5odpkqoqppohek9r4dc73fmfjh3xovvxtwqqwrqqqqtqrpilcc580c9c971000",
-    "eeki9a65mpmqwjmunaesnsssqrh656ida4qmiquommmclwsllimlnwruwpiojoopopfp"
-    "9b00jnno9pappoopjpkqssqp01dll90fiovakpjrrwmsrqrqlq784d0a99999300000",
-    "jqk31a98qcahrvsa8kljgtpoarl66rcb9aovqikm2joiqusnnojoqwwvxjgppopppoqp"
-    "pfbmnnplpopppprdjlpespqj7p4lkd0ejm6doj7nrwnrqpqisnbea99998910000000",
-    "n49a9eejvqoujp6aupuovsgeqcciuetmhsmmnvlkhkskg7mnwsppqvsvxrppopppap8p"
-    "oe0g6pqnmpppipfqpqprpqkn0pqu6a3gi69cxueqpvhqrntrk9ga089733000000000",
-    "4j9efrrougmjoenfid4jimmmllcljuhhcivflgbuoptr6pwoptrtpviopopopgpopbpp"
-    "pl0piiohnjqppppmpplprppoagpqt4ejkm29jlaopmprrjorq6a0008200000000000",
-    "ie3orqunmskfb8mprxsaopqnommlmmtovknvpxprhqf8poinputpquvploopfpepmp9p"
-    "egdl0koooopqippqpppqpppp4opos3282fc8mdhhomgfdqrrp004003100000000000",
-    "mjkxqlnpk6oloqpj56spqqopqnqrooninrqqpnmprgnollcppvrpqtrmpoppppppapqp"
-    "piajqloloopppppqrpporpqpqppppoc4k6d8rn3dgoc9jqrpq000008000000000000",
-    "mqrrjoppqxioqqo5aspqqpprpppqqpqpweoooorpoppqrnpvnmnjrvqxopoopp7ppp9o"
-    "ol0p6o1olfoqppppppoqppop0pppq7plos09jka83mjrrqqqo000000000000000000",
-    "onogiqmpvqoqrv88qqpqqqqqprpquqpsgvoppoppqqqprrlonomirtroqorpppppppqp"
-    "qdbipopomoopopppppqpppppaopopoqooms9a07i892oxrqpq007002000000000000",
-    "nsxdnunogceprcjuurprrqqqqqqprrr7nooppqrqqrqrjjfogogmsrqroppqjpopgpom"
-    "agahcc0o3ikopppppppppppomoopoponorq60m9jbb774xqqq007000000000000000",
+    "0XWf9OQFGpwio3gwxpqRrHFWYrf0UHHzQjNaiN9ZsNvjEvw8ZXNBbAAtgEZWtboTPEFj"
+    "eC8NwUTXSuDnofgtWIHyxoguhJMwDpvy0000000000ZXnvvuIEqCkRw7MjsakubGlcd",
+    "wEtTkngfBwgpQpGSqyjd6QNTWyZYISUDVRUUEXSiNuESXYZzlxcsTVZXXUlGURUUXXZW"
+    "WfMdQpvslYoCGFmBsnggwLqCgsGwMLCy0000000000i7vEMzonEGboFuDFjsz7CObCO",
+    "F5SG2nGagFUtcGkFCXZGZVWFJUWDPFALOGJJshrSoCv8skGrwllbGpGENohRhFzsznpu"
+    "xDgfJJSuvfefsxTawwxE5ABpv6nGBCG00000H000685yikvzMOnhwxivGflntBFlLlt",
+    "1HFRDaGRGLTRYZNLRNJPOBKNLIKKnLEyCywlsrEHQc9jjw1yFqojlOsBskcemmmAovfm"
+    "kmIya30fukHxct0fEWowHf6RFhBwSnL60u0zx0ADzZi3D7macFKgv0gG0pwAio00BdD",
+    "PUV9HKImnuzEWZqnuwEHONOKTIUIuLFvuxLJIpqvic9qprsw4bgtQlsxjhntmmNfzbmh"
+    "mgdiudnqoigjxo0xAfAWxxblIzCgGyxCk7Bc5CMYNvkK9rAF1vwUwqmjhhsrqam8qQK",
+    "szrFslMpxiQzKYknZJBADPMLmCsFqtHLIFeJNyUPbkoJiyjEzxQOGAltB6mmBuBBHqsg"
+    "DDwqPNg3ynx6oqjlmi2aZZLtxLqmgE5L6mbxih9vmGypiuHnM9DErrrDxfspmwfaIGm",
+    "qqxzlwbgciGDyjtCqv6pjmf3NDZFCrQ80bAV9rT7DFQqFy4gFxprKOJRsxIKFSGxgCB3"
+    "QvqgGnCnzpKucqzfFnkCuyLXWWrjx3gvuvcppqz7wBEoe8mbjxfiACgioS1joxtutR0",
+    "gxKr2DkQPCRM7tPEUXylNGFpUYIleiFhrPDonOIkigsgG7zxyEyfpboFyHYYhj9dMv9w"
+    "CulJjoItoseDzngkii7nvpnglEXXThHdK8MRHLqOqEFhzjvODIm6wrnhevfkklxnkhu",
+    "vIcNLrp5nPRDOXFjkQNDXVXYUGNkz8ucdVnIvypgQg4qyKTyzdhXyedFCFsM1D8ozzrH"
+    "MhKqPFPgr0jJglnlqilnrGuotAuBNUZVj9NQSxKfRKpJf0iG4UApspjjh4EwtyAs3Bz",
+    "8jCa6XVEJFPLBDktc3ELuWpEEftFjsbkDGKzapR0sRiiBwsnHwqqLWCxhG1igEzIfvTh"
+    "dqXKhIKqzfC4ni7njjqmkvqgfplpeEoEOQmGFcnFHQgoQg0jGGowvorw1kpuqojqshf",
+    "RVZRE7LINmBRBi0AFwwlZRMCxocvq0FaFcEMfFQjCSQwhxnpkOcA7Ip4Y8JqS6d3zBXV"
+    "UVkBznBM2FKtgCRvu9gjqgfknppgw7tyfoJItQ2EMMxnEF1ckypCe9ngstttomppq8x",
+    "DahmuEGUNtkh95K3kEaaj9rtAvmkgQSKAvQC4df8iqHFH4vxsACIyySoCMBzFHkeKuDy"
+    "p69gGwsBeQrjyUvqqttvrlluooqilmlstkigpoW0GTTzeBrmErKTrkdjl5fnskpsyHe",
+    "rtuHSEyDLUQ4xpAEflpzHasvrwV9FkJRQ7LeAPM0vNHOzFenuzzfpBGMyDTUCHYM0uGN"
+    "9MAPWIJDLtPF6ChzfEH8IjlvAlpmuqlosinkpozRzKglpgejq7Euyprg5n9ftnkxsod",
+    "YR8TGHgM6vqEcggxreJfgWCnQ0gvSgiuuXAvflEgpePczOHrmgunvNyjduuCkSvlpBgE"
+    "iuKGrqztlk8nLiyNDjlYZsqiNdSrt7oumaranj4nlmqMvJl7xyfhyvm6nBl5wfwsp1x",
+    "GSXTCjwByDsxFLglQEnDZLCFlxzsjPBGDHpCpBioe6rzj9knekLcdqyqGMgNcinbvjpE"
+    "z79xij0TcboYqAkyrLcm6xGGC0ctNMGugxtfdfdgjnZZQoHJHItBQljgzbowmnfknkl",
+    "zUHqyc6igeB3yRsJtZTxIlgi5tw9iDoQRzbNHsaFEu5osvmIarcBDIdhOjWbQpFLnJzj"
+    "8ltbV6ofBEvghMCfi3nNrzDmcHxSVXtOrEniok0dce0shDSqhvQsjg9ombqkHzzJ2o4",
+    "RvTqdBBCIzzewHdzIef4Wg1s0s0f5DxwCua6lAKzuc75BmtcmuDn7KOjdIwnvndNCBut"
+    "gEcBtShTfoRfJqrIEFGxpsqBJIYAT04KVULKqljhfh89glPckBkPi8findumnFfDgEs",
+    "mRmInbferHjmdee2zo5hjgJhyB80I0CjnllKMsqsSqtKTMCCvRMutCm7DTvwFuDmtPlF"
+    "LTPgRgGhEHppZIJqdTZcn9nMVqTRAHtVZZILrtljd1komrhqKhYolfh36zmsIks6noa",
+    "XVdBDqumYUEDnvuerz3BHXIh0e00DAJILGAwtkhgdMlkH7guFfoJYmdufBvD0WCEQxgF"
+    "zuGOdiUyGswTcgHhDHISIANxnU0DrSVRA9pK7DwrjcikijlhYUJvmb9knbWjEPPomjh",
+    "8CXMXefwgovezno92eBglIW91002BL38DlLpmgz2BnLuDuhBWYd5vcDESCoagwvNlUQk"
+    "klxuloGyJGmxqjhGrgFJZLk3SsrHVTMkrAjpJcDNnnb1fbaijjhB0g3idCGxDsbjij0",
+    "Vd07vMOffpsSHDn2EBMPsGNarf0oIv0B1jtIbsqF2ndBGgCnhfxzdSpnC1BwFjnxsjlx"
+    "DSOjCMgyGUdGIeRMrmyHnInmONrUzSnAtKrhjrAQznvie0oecrvJf0k6wxlIf1a6hi5",
+    "vf90fmClqezsnuOGdsbDzhAYborx0i0hxCp6Bo4cLu0FLotuKm0uTCYwFIgnvDO2Cwhq"
+    "R6mbdBQTHyylrDuciWYXcWZvAmtdjNYUk9LAf0Lsktpreg5ch76Pb9mexqvwmjhhhg0",
+    "0001e600bmI8rmronlbegwgqHDik0007cnHgLgE1sCYgYBSNCyeuHM7WEAEzBNyJcNER"
+    "dyLaQIGywuZk4mWxIxyBywIigrtulrpqrkMdmgpktQtvik52m82Zb3jjcg8jmkjhh30",
+    "00000000aD9siwdffaBoH0Cg8BN010000eBlqdLh4cvvYJwntHnim6ZuOZeqk5deAKhu"
+    "lI8BgqCIuwhFnecryE0lwmtkmitu0rNtJgRDEQfcAcktp6tkpi0X5o5mRxf5fkjhhf0",
+    "0000000000LLpjCmuCBvTDsQ454nb0000gxFzodcZrGpnyfowg0FWnoFzLCNGJKyrih3"
+    "Ikyf2BCruisy9wcmskvaZmC4gjW0oCJquLZwenzqmVmGBjfkngkxnnfiSFzIwmjiggZ",
+    "00000000000600hin9IPFMel59D070000fHo7ecPrfScWnpbEBggKqYKsQi4jjp5iC3s"
+    "ospSJRTVKZygkclaCJuB6dPo0A879HH9MaywWgqWHyZEDjzonkgHgyauHhw7prokkh0",
+    "000000000000t827UmmelMcsa0d0005009GaSvDurr2ypIZZtzKqk5PFUpZfDjgtpNCj"
+    "f57rLlrajwkjrllEKckVu8i8Y00V0aqrmzTlvZHBxrBKTJhsqipBg4KihqC6fobqlje",
+    "000000000c0j0g0HvvMMumzmlio000f0midPIPTlTAwW9BGoUYrxKKeSGDKAO37pyxJJ"
+    "zIMY1pnNpDBlJEFtYG8ktkyxf1xDnouKcpXPnKehmwHFxqCpsDxflfjczjoyAhzElk8",
+    "0000000000Q40aAuqqevFgAtBBndd050D09oqCSHlILcLCa6GQRHVOWAJGzTVE6aGFtJ"
+    "lzBVhywDZjLIkssqTNF3DBAzefdQXFsPiwXMtdRhqDEyzVp6tvgkqkwm19EbwvlAmlh",
+    "000000000s20007qCMyiTHOguwv5E89AjgMFU8urdWDnyBVMWMkpsbK4okrAECypowQH"
+    "eg2wqflSorOOrqwzGuvxECrfSoEQTECuCIheNDmGYOAStxwbAKrAofmHfBhDDoDsole",
+    "0000000020fI21c1JJqCuaytlixBqcr0s5mzsE3yikhufdsqpXSZUTWXYXYYXfUSVSXU"
+    "TVT70SVmOOExFIABuaowUjjvFRfIRHu4ceNL5OYGNOzrMcEyw5qOGjtlFrtzaxUrq7e",
+    "00000g4vRp4048iMpzI9xhrGHInBsRmL3wSHNveXHrSpYWZYWDEONN9cKoCgLnwx9808"
+    "6E0000e8xmrmjNKLmTkJgY8pfEn1XSpwnySpidtSSBVComeg1sMzZlbmq7CuwKq7rh9",
+    "00080HEOyZGHwf6popipjigHIziFqzAHsr6v9vWRrrSzHUUYSFvgntmtFttEnktEm300"
+    "200002dGmmuovtohoO4MvKKpgpAxyLKrizV69OPQSsMHHCPO9CNEooqysxPRiGxQ5hg",
+    "00KCFyRngEoR9xzHjdazLa6Rx7Ikj7qh3rwYSDUHJGvzDJJDMGEvAusbyHOSLGJHwp30"
+    "0000000dd9hbox9xovWwFCTxFFDKWDPiqCUKNrXRurULzNDpNNrInpnrjdqogMbkjhg",
+    "ENFNogyxGxcmvRbR6CIGzxFmr8z86RV8XDBIArTMILwLlbjzEGISQRFoPHLTTBVWhd00"
+    "00000004ik36kFcooyxwgptuKLGRSLQEIMVKJLtPJWECqrorzEMFpqlDDnoNq5jiidd",
+    "jzzczRgqiCPGKEPgy8nxh4yG6hrwSyBxxDHhsEFK9nAr9js7STFdtFvtIKVVYNIJMg00"
+    "00000000MrnsCpj8kNmpiyNGgVhNZRNVLLVOIUsLITINMvjAquprkldkPOeEgbig855",
+    "iLMyQAzqgBxx6ao8mrAlqEUVXWWHxHmABvEreGJnsOQyRkzFQzEEMIebTLIWNREx3300"
+    "00m00063WoOEIPK9aq9uQpSimpufyEPXNLVZMjsWWXTSKOgmfoFcsyprwuD63jgg800",
+    "PRuDIqXxqpEcyOxMGiOaYDNGXKIx7omlAPmyEMzFisGXCEEXzwDGIMOxVKHCMIEJJLqE"
+    "0000000JmKuIIIMQqrkq8gmfjeprrjTDONVSvmONNTMMNJMJFWwKGE0nGnP4hh6g100",
+    "GncIpaQmSAhUoEPdiBNWDLOJNSDZwLHiIk9INGlOIAFCHGZxQNBKPKiLTJLLzKLJKPMG"
+    "e070vaJpKBMIMLLJwrCiP9pmd7tGtzw7ZIVWZSXNNXPNNNMSNOLyDnnag0ninhe2000",
+    "qqCyhjbaFLGMYAFTHkrQHRQQNOwcacxpj8MGyMUJFFFmEXREDyFDHYPTYKyJAJILJKtK"
+    "hl00zHHJiKjKKIIKzLCNQQNL03oEDh0tyJVkCKzPPYFQOMONDNeg9p0jhhhhh600000",
+    "zMB63jhgNmkwPVRkgCEAuSKIjPDcbPmlikIWNyCF4zJyNUQHHIzJMXXVZzvLLJLKKJMK"
+    "KtlGHHLDKJLKLKOpAEKqRLMzeK8DBo0rzFbpIzeHOYHPMLNyQHlrkiihigh20000000",
+    "H9hjhqrAVMIUzKbkULTIWRuqNnmxUqSFwRGGHVECwCRCueFHYRKKMWQWZPLLILLKjLgK"
+    "Jq1vbKMHGKKLyLtNKMLOLMBH0KMUbj7uxcimZTrMKWwNPHSPBiuk0gid66000000000",
+    "9AhqtOOJUuFzJqHsxp9zxGFFEEmDzUwwmyVtEulUJKSOcLYIKSOSLWyJLJLIKuLJLlLK"
+    "KE0KxyIwHAMKLKLGKKDLOLLJjvKNS8rACG5hzDjIKGKOPAIONck000g400000000000",
+    "xr7IOMUHFRCtlgFLOZRkILNHIGFDFGSIVCHVLZKPwMsgLJyHKUSKMUWKDJJLtKrKFKiK"
+    "rvoE0BJJIIKMxLKMKLKMKKLL8JKJQ64g5snfGpwwIFvspNOOL009006300000000000",
+    "FABZMEHLCcIDJNLzacRLNNJLNHMPJIHyHONMKHGKOvHJDEmLLVPLNSOFLJLKLLLKkLNK"
+    "LxkzNDJDJILLKLLMOLKJOKMKMKLKLIn9CbpgPH7ovImizMOKN00000f000000000000",
+    "FNOOzIKLNZxJMNJakRLMMKLPLLLMNLMKXrIJJJOKJKKMPHKVHGHAOVNZJLJJKKeLKKiJ"
+    "JD0LcJ3JEtIMKLKKKLIMKLIK0LKKMeKEJR0hABjg6GzOOMMMJ000000000000000000",
+    "IHIuyMGKVMIMPVfgMMLMMMNMLOLNUNLRvWIKKJLKMMNLPODJHJFxPSOJMJPLKKKLKKMK"
+    "NplyKJKIGIILJKKLLLMKKKLLkJLJLIMJIGRhj0eygi5JZOMKM00e005000000000000",
+    "HRZpHTHIvmrLOmATTOLOONNNMNMLOPPeHJJLLMOMNOMOzztJvIvGQOMOJKKMzLJKvLIG"
+    "kvjwmm0J7xCIKLLLKLKLKKKJFIJLJLIHIOMb0Fhzlldd8ZMNM00d000000000000000",
+)
+# fmt: on
+
+
+# fmt: off
+# when each dot of the crown grows its leaf back in spring (rows 0-47, all 135 columns):
+# letter k says the leaf comes in the tenth of a second before LEAF_RETURN + k / 10. Read
+# from the original as the first frame from which each dot looks more like a leaf than
+# like the bare tree to the end of the year
+LEAVES_RETURN = (
+    "jc9eg4376b9dbie99bb3b6798aej26683d4gd4g963de8a9g9736f88ae769afc2476d"
+    "d8g894e74c7ccge8c659ede9f65ebhdahjjjjjjjj89ba9fca712685c7d9g4ed7cff",
+    "97d9dcfe89eb3b63b8dfh341188a6fa7afe47881164a36883a519a9c62b5793d7195"
+    "3e6g6b11977767c77eeea5a9dc7j5d4a7jajjjjj1begb759ec78gc3a213a1g72f72",
+    "6hbgic6he72af6d885889b913ea4631567fbada5a78c696a34697a89c753815a7b87"
+    "a48931113991349dd997h88baie6877ajjjjjjjjgfh8dd9844eda9gc8e2c747c5da",
+    "i76a8j5d7963a9889999a72131a9dba7bbac7a7539gcb18111b841449af9373213c3"
+    "2f77a8de631efaj615b95eh37e894c4hj6e87b6777bi8gcgh75ec1fagjb95e918f7",
+    "46c5551919acga5ceai98ab142a77gahd8ed8gc7eec77b41b9951ca6fa7813b31894"
+    "cd81a59bbccd9cj1198999hd688h6997di8gh74141h8gb86i9911d2ea1c52fb6b52",
+    "232dj195b1gacd5afdhgab55c7a3fa6566e54824gdd7i5d7893368cabhb513111111"
+    "511141diad8gbdec11f2873a95bgd6h4hcf9deg9cbcbda6c4g7926e7de8g1bd16bc",
+    "2cd8f5193d611da4b9hadcei479b7b2gjf82gb2h763b93if6abb5453a955a1712116"
+    "614234648859f99f77a1368abbbdbie9aafbbb8h9ccbfgcfd9ef4351caie14aa94j",
+    "e95bi7d337daga442b8c466bda7ced6eb37cc36ddeag7i8d979ebgb696a8e7gf4ag1"
+    "2461171111e97debaigc12367b4a7e6f4g4365b4bg1ebd9475ch1daafebg1cac7da",
+    "a7f45bbhc4774a7dd3467aa5bd4d8gaff2c599be3ejbb5788fe19ef67594i9g88cb6"
+    "5e5cf4143j65gccbcca9a682a9aa598bdf43395eg9b7ejd6h28b837jaid94aaai88",
+    "gd7gh4a6834597dafi75a1477ea7dafd7658gb3ja2de87ad58bb5179d8hde885ba2e"
+    "dbb5d67b8e7c8dgb5f1bca4fad2fc92793c66fc615ec3ejd65b99cbcidc58cg48ab",
+    "d8ad6h11ac8f8dj7799c88a79bf9bj6g6f74e63d723ce9afd4g8h5bhag5b8hfi884c"
+    "32d88c94i74ae1f375d773c67afc7i779d5443i7b59c76igd9b66gceaaa1ccb1dg9",
+    "7ieca8514addgh5hd6gg2g1a89cde3358937ifegeb667g99a976883b748866dc5d79"
+    "bgge69b8f3bd92bb9117aca6776f9e44169118cj5128e8ac7b53cgbaahbe3d5145f",
+    "baa6f287523h9b87gdb85gc9b92g6d533h5f834j946482cdb88eb764972d7615ia64"
+    "g48416575a37h7d7e75g6d49848aa6ba9d45575d21ecbefdbh8a86bdi9gf6b971a8",
+    "13g966e4h9b6fee9ag5ee69c3ij92giba18cfc7ebh3fb67bcgac948dfaa6d39c89f7"
+    "da56bb8addgc5d247dc89a3d4f341e16bbecfcjag1b585ch98ee8jfagaah3g861i1",
+    "63443d9897a965ec47c8h786ce9ae48675b7b8dcehb9d7ccfd5ffb9b64e1fdcfadb7"
+    "8hg9fdj2gfb1b8d9b4fch9767jf64b32a7fgchjgdd873c6565a877gafac7ccfe2e1",
+    "8d2d9fhdef8i92a5c948hcaf9jbj87d328g45ag67ajca9c6ebh775fe4d6f4b65c58d"
+    "gdaf1hdf879fe176dic4b87cf691d1aa26gdbjjciffa773bd93abebccf8c6785cf2",
+    "8ahbf777589e86f85feiehjejbj9f9997aghc858afhh8d1fca7ch44df6cc9cf478aa"
+    "g6f8a2e2gd5h8dd96769bab856884jh5bc8c4jejchag512fd8d35daa7cace2eaf91",
+    "a2c6cfcfb6dcfeji8bhe1f5d182i5g8iccc54aba3aa5eb76a34aa7ch7e997a7ca3c6"
+    "523e3f8f99bc16abfa9fcgc12b8d86a8ce66b87bjada7j245e5e8d9abed66baecd1",
+    "a2f86b9c1277c9aeb8ia9c6aj9jb8a565789adeef4cdbhh16fc42cfaeba7j1773df6"
+    "8a64fg2a9eb4fj9f9365684bc2j7b38196f5i89bjd8cchj58d11ccaacf1e843ada1",
+    "17141ffaebaf8ccgii8ehgbf1j1a38ji7g5bce8i7c5a8ad817fh9f7787cge994c23c"
+    "gf9acj6c3bf9cda41h86b5d86ab6cc1db1eb5f765ag9ffcgic31ddbaf765b6hbdd1",
+    "3ahc944fcaa257ci7853bg7fc6jj5cfgida7gaa6icf88e7cde58febc8i896dc9adc9"
+    "825d74hc96fc6fab1gb8a6cb64a2cec891cedb838cabafdeaig59adac9c8dggifd1",
+    "111b6c78af89ca45eafb8gc87ijj9ijj97bh8dhf5aj6dcaa5cj1e1a9a6ec974e7feb"
+    "3hcff83368bfc53156abad932797996dd448ej5ad97ejbjefei4a89a7b98cgcbac1",
+    "jjjjjjjh5a5dbcbbccffehfgb9jjjjjjgc6d5d7ia71e383478fa71hcd8788495d462"
+    "f95g36799b9ch58763b9377c15551dcab14fcebda3a8bgceda837dgafegfg8aef81",
+    "jjjjjjjj785aa9efeg8b5j7jia5jjjgi8f8dbi5eif98159ca6cdch8ajbebdf778afa"
+    "c6g8eb76cae659f615j58c477431879c538773ef8fd19gjeeb16dfg536fhcb8bbj1",
+    "jjjjjjjjj343577ca78928b3jjjcjjjjje968cfe1b73c8eb9ej6a5c886736559bdei"
+    "5d8ei87d7ga559e94396aadhg1ba659aa137ec8bc1c35ahch6518beb526cbabdjj1",
+    "jjjjjjjjjjj6171dcg6364ijjj9jjjjjjj89ffg3degf5bbd68ee2181a1dhddadd7ia"
+    "bab865481989cg7g7a8ccfa7f11d19ci47b92eb2699acdb7c575e5b66e9hb98a9j1",
+    "jjjjjjjjjjja5jab2ccgd4gcjjjjjjjjjj4g297ab5j9b993a85bdhbbd46e7cabb47d"
+    "ehgb5fbgd79754155i2dheiga8fd5dgac19c91689b2c25e19257ci5ddb7hebihd7a",
+    "jjjjjjjjjjja1jj6a944acahjjjjfjjgejf4632ce892e66c7aa955e887174i8baba5"
+    "8641ice4b4545253a6531g97jib43ac1c494c5eec886bb7bbgc85baf8da96e8d9g1",
+    "jjjjjjjjjj1djj49bcfa6h8ebafdj7fi8jgcb738c55f58gh61728478569aa7ed6696"
+    "c872e98886188aa7582d6f99je5d23fc7865af3eb5b982bhaadfeb8cgg5f98eecgd",
+    "jjjjjjjjjj9ajj1b749d264gjjchfjg8de463gabf17c88c994dbaf5gbdb81c9ddb66"
+    "adbfceb7a91bb9a81753a8bi3a7348a935ef47c69984a99f85b9dae6a4d27b8c9c1",
+    "jjjjjajjc9a6j1fh45b7af99de9adfbjbhc8a7i9ddeaefabbb3ad7aa14bad5de9eed"
+    "fdg66fcb152af6d8a7845ddc63e639aj4585g4162fg54f799hb665ea4aa2g93caja",
+    "jjjjjc5adb9a1ab4b84g9db666c8a3c5i93549f16bf6ab85deebee15c1851817agd5"
+    "2326jc6712584375817365gbe7cj12d6193bdfa8b129ccedia484dd91f7a95bhda8",
+    "jji7f76499669chbbddbdde668d5b886abh9g88d6726f9egaf69657669251616aigj"
+    "jjjjjj4389a49379g2jf668be8b926cb396hg43312576745g74985e1a933f6hajcf",
+    "jjd76b2cdcc3g986dfg85gh39g6ddhbei576811111abfdig1hbcgaaj7773a4179cjj"
+    "jjjjjj2276f7a1d8bab562acci9a2cce17254b8e844c847a44a6b8g8bfbccdfaa5d",
+    "9674hd9969fc93f3h86ddhjcgjgjghbaa76866c365a1cfd97d749ach9354c7dgghjj"
+    "jjjjjj6327b691e5a229b3a8456322b71cae8dd9d5e7bbcb87hd3ff17cc4bjacd6j",
+    "679gb4ebd836574jfjghgfjejjcce8jjje352h99hc8bgd9he9ic8fhh95859d57jjjj"
+    "jjjjjjbjafd4c66a51959c427c8456f42e4da4b7a3c44ae8dad7cdfd34e7fh9ab5j",
+    "5559388be85biigjiicfg8jjeigdfjjj8g9ef8bih539bjed9jgj9gjj8974adefjjjj"
+    "jjjjjjjjifhjjjj745913d3gfda3626914c44db14423b4jcecchajbbba7ijchfh6j",
+    "488777a7bbdfdcgcejbj96gi8hj7fjjjfadccd6ce9e8egjdcbfe2eji978hddjjjjjj"
+    "jjjjjjjjjjjjjjj98886da26ji778cj63996fe75441777jbj185jjjcjcbibb8jgji",
+    "7hf6bg8icajaid7igddh98jjfajjjjjjijjc8cf7j7dfeejhb8cjafjiac6dgjjjjjjj"
+    "jjjjjjjjjjjjjjjjjjccf41e783512ba674e66a795389bjjjj69jjjjjjiij6jjjjj",
+    "ic79gdifdjcegfbj99gbjjjjjjjjjjjjjjjjagjbjeb9gb9gca6j9aji9d9ijjjjjjjj"
+    "jjjjjjjjjjjjjjjjjj549jfj1ia7b1g5672a511746246jjjjjjjjjjjjjjjjj9jjjj",
+    "cadghfjhbjhgaf7ijbjjjjijjjjjjjjjjjjjjjjjjjjja69eb7fi89dc9fjjjjjjjjjj"
+    "jjjjjjjjjjjjjjjjjjjijjejaja411i87hf2611796138jjjjjjjjjjjjjjjjjjjjjj",
+    "5jjffhbe3ejjifgccijjdjijjjjjjjjjjjjejjjjjjjj8h9e92fdjjfcbfjjjjjjjjjj"
+    "jjjjjjjjjjjjjjjjjjjjjjjjjj5g71286igd8517j61jjjjjjjjjjjjjjjjjjjjjjjj",
+    "i8jji9jfh1cccadjjjgdjjjjjjjjjjjjjjjfjjjjjjjjjhjheaecjjejjjjjjjjjjjjj"
+    "jjjjjjjjjjjjjjjjjjjjjjjjjjjjjc674geij15jj6jjjjjjjjjjjjjjjjjjjjjjjjj",
+    "fjjjejje9cjgdjjjjjcdjjjjjjjjjjjjjjggjjjjjjjjjjjjf9jfjjfjcjjjjjjjjjjj"
+    "jjjjjjjjjjjjjjjjjjjjjjjjjjjjj9183bggj15djjjjjjjjjjjjjjjjjjjjjjjjjjj",
+    "jjjjjjjjjjccjjjjjfjjjjjjjjjjjjjjjhijjjjjjjjjjjjjj9jbjjjjijjjjjjjjjjj"
+    "jjjjjjjjjjjjjjjjjjjjjjjjjjjjjjb75ijjjj8edjjjjjjjjjjjjjjjjjjjjjjjjjj",
+    "jjjjjjjjjjdcjjjhdgjjjjjjjjjjjjjjjjijjjjjjjjjjjjjjjjbjjjjjjjjjjjjjjjj"
+    "jjjjjjjjjjjjjjjjjjjjjjjjjjjjjjj68ijjjjeegjjjjjjjjjjjjjjjjjjjjjjjjjj",
+    "jjjijjjjjfdjjjfdjjjjjjjjjjjjjjjjcejjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjj"
+    "jjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjbjjjjidejjgejjjjjjjjjjjjjjjjjjjjjjj",
+    "jjjjjjjjigjjjjjjjjjjjjjjjjjjjjjjcjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjj"
+    "jjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjigjjjejgeejfcgjjjjjjjjjjjjjjjjjjjjjj",
 )
 # fmt: on
 
@@ -342,10 +451,13 @@ def digits(rows: tuple[str, ...]) -> np.ndarray:
     return np.array([[int(c) for c in row] for row in rows], np.float32)
 
 
+LETTERS = string.digits + string.ascii_lowercase + string.ascii_uppercase  # 0 to 61
+
+
 def letters(rows: tuple[str, ...]) -> np.ndarray:
-    """A map's rows of base-36 letters (0-9, then a-z) as a float32 table of 0 to 35."""
+    """A map's rows of base-62 letters (0-9, then a-z, then A-Z) as a float32 table."""
     if not rows or len({len(row) for row in rows}) != 1:
         raise ValueError("a map needs rows of equal length")
-    if not all(row.isascii() and row.isalnum() and row == row.lower() for row in rows):
-        raise ValueError("a map holds only the letters 0-9 and a-z")
-    return np.array([[int(c, 36) for c in row] for row in rows], np.float32)
+    if not all(row.isascii() and row.isalnum() for row in rows):
+        raise ValueError("a map holds only the letters 0-9, a-z and A-Z")
+    return np.array([[LETTERS.index(c) for c in row] for row in rows], np.float32)

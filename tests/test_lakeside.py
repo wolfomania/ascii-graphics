@@ -12,22 +12,26 @@ import pytest
 from dotscape.scenes import SCENES
 from dotscape.scenes.lakeside import (
     ALOFT,
+    CHILL,
     CROWN_FALL,
     FOLIAGE,
     GAPS,
     GLINTS,
     LEAF_DROP,
+    LEAF_RETURN,
     LOOP,
     RIPEN,
     ROPES,
     SEAT,
+    TICK,
+    YOUNG,
     Lakeside,
     curve,
     leaf_turn,
     season_of,
     swing_angle,
 )
-from dotscape.scenes.lakeside_maps import CROWN_LIGHT, LEAVES_FALL, letters
+from dotscape.scenes.lakeside_maps import CROWN_LIGHT, LEAVES_FALL, LEAVES_RETURN, letters
 
 # one moment every three seconds, so each season and the end of the year are drawn
 YEAR = [0.5, 3.5, 6.5, 9.5, 12.5, 14.5, 17.5, 20.5]
@@ -289,11 +293,13 @@ def spring_leaves(lakeside, t):
 
 
 @pytest.mark.parametrize(
-    ("t", "low", "high"), [(19.4, 0.08, 0.25), (20.0, 0.55, 0.85), (20.6, 0.85, 1.0)]
+    ("t", "cover", "tint"), [(19.6, 0.69, 0.53), (20.0, 0.79, 0.27), (20.4, 0.89, 0.07)]
 )
-def test_the_crown_leafs_out_on_the_measured_schedule(lakeside, t, low, high):
-    crown, leafed, _ = spring_leaves(lakeside, t)
-    assert low <= leafed[crown].mean() <= high
+def test_young_leaves_thicken_and_lose_their_bud_tint_as_measured(t, cover, tint):
+    # fitted dot by dot to the original's young leaves: how much of what lies behind them
+    # they hide, and how far their colour leans to the bud's
+    assert curve(t, YOUNG) == pytest.approx(cover, abs=0.01)
+    assert curve(t, CHILL) == pytest.approx(tint, abs=0.01)
 
 
 def clumping(dots, area):
@@ -406,15 +412,13 @@ def test_each_leaf_of_the_crown_catches_the_measured_light(lakeside):
     assert np.allclose(lakeside.crown_shade[: len(CROWN_LIGHT)][crown], measured[crown])
 
 
-def test_each_leaf_of_the_crown_falls_within_its_measured_step(lakeside):
-    # Arrange
-    first, last = LEAF_DROP
-    step = (last - first) / 35
-    times = first + letters(LEAVES_FALL) * step
-    falls = lakeside.falls[: len(LEAVES_FALL)]
+def test_each_leaf_of_the_crown_falls_within_its_measured_tenth(lakeside):
+    # Arrange: each letter counts tenths of a second, the frames the map was read from
+    times = LEAF_DROP + letters(LEAVES_FALL) * TICK
+    moments = lakeside.falls[: len(LEAVES_FALL)]
 
     # Assert
-    assert ((falls >= times) & (falls < times + step)).all()
+    assert ((moments > times - TICK) & (moments <= times)).all()
 
 
 @pytest.mark.parametrize("t", [9.0, 11.0, 13.0])
@@ -453,6 +457,42 @@ def crown_leaf_share(lakeside, t):
 def test_the_crown_thins_on_the_measured_schedule(lakeside, t, measured):
     # measured in the original as the share of the crown's dots that look more like a leaf
     # than like the bare tree
+    assert crown_leaf_share(lakeside, t) == pytest.approx(measured, abs=0.04)
+
+
+def test_each_leaf_of_the_crown_returns_within_its_measured_tenth(lakeside):
+    # Arrange: each letter counts tenths of a second, the frames the map was read from
+    times = LEAF_RETURN + letters(LEAVES_RETURN) * TICK
+    moments = lakeside.returns[: len(LEAVES_RETURN)]
+
+    # Assert
+    assert ((moments > times - TICK) & (moments <= times)).all()
+
+
+def test_every_leaf_of_the_crown_is_back_before_the_year_turns(lakeside):
+    assert lakeside.returns[lakeside.crown].max() < LOOP
+
+
+@pytest.mark.parametrize("t", [19.5, 20.0, 20.5])
+def test_a_leaf_of_the_crown_is_back_from_its_moment_to_return(lakeside, t):
+    # Arrange
+    rows = len(LEAVES_RETURN)
+    crown = lakeside.crown[:rows]
+    before = crown & (lakeside.returns[:rows] > t + 0.03)
+    after = crown & (lakeside.returns[:rows] < t - 0.03)
+
+    # Act
+    _, on = lakeside.crown_leaves(np.zeros((162, 135, 3), np.float32), t, 0.5, 0.0)
+
+    # Assert
+    assert not on[:rows][before].any()
+    assert on[:rows][after].all()
+
+
+@pytest.mark.parametrize(("t", "measured"), [(19.5, 0.21), (20.0, 0.565), (20.5, 0.87)])
+def test_the_crown_leafs_out_dot_by_dot_as_measured(lakeside, t, measured):
+    # measured in the original as the share of the crown's dots that look more like a leaf
+    # than like the bare tree, counting back from the end of the year
     assert crown_leaf_share(lakeside, t) == pytest.approx(measured, abs=0.04)
 
 

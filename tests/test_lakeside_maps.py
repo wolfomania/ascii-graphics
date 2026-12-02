@@ -7,6 +7,7 @@ from dotscape.scenes.lakeside_maps import (
     CROWN_LIGHT,
     DRIFT_LEVELS,
     LEAVES_FALL,
+    LEAVES_RETURN,
     SHADE_ORDER,
     SNOW_ARRIVES,
     SNOW_MELTS,
@@ -54,14 +55,14 @@ def test_the_sun_lies_on_the_left_of_the_meadow_and_the_shade_under_the_tree():
     assert table[:10, 28:46].mean() < 3  # under the crown
 
 
-def test_letters_reads_rows_of_base_36_letters_into_a_float32_table():
-    table = letters(("0az", "9b1"))
+def test_letters_reads_rows_of_base_62_letters_into_a_float32_table():
+    table = letters(("0aZ", "9zA"))
     assert table.dtype == np.float32
-    assert table.tolist() == [[0.0, 10.0, 35.0], [9.0, 11.0, 1.0]]
+    assert table.tolist() == [[0.0, 10.0, 61.0], [9.0, 35.0, 36.0]]
 
 
-@pytest.mark.parametrize("rows", [("0a", "0"), ("0A",), ("0-",), ()])
-def test_letters_refuses_ragged_rows_capitals_signs_and_empty_maps(rows):
+@pytest.mark.parametrize("rows", [("0a", "0"), ("0-",), ("0 ",), ("0é",), ()])
+def test_letters_refuses_ragged_rows_signs_spaces_accents_and_empty_maps(rows):
     with pytest.raises(ValueError):
         letters(rows)
 
@@ -82,6 +83,10 @@ def test_the_leaf_fall_holds_a_letter_for_every_dot_of_the_crown():
 
 
 def test_the_crown_drops_its_leaves_all_over_at_once_not_side_by_side():
-    table = letters(LEAVES_FALL)
-    thirds = [table[:30, a:b].mean() for a, b in ((0, 40), (40, 80), (80, 112))]
-    assert max(thirds) - min(thirds) < 3  # measured 14.9, 16.8 and 15.6
+    tenths = letters(LEAVES_FALL)
+    thirds = [tenths[:30, a:b].mean() for a, b in ((0, 40), (40, 80), (80, 112))]
+    assert max(thirds) - min(thirds) < 5  # 28.1, 31.7 and 29.5 tenths after the first leaf
+
+
+def test_the_leaf_return_holds_a_letter_for_every_dot_of_the_crown():
+    assert letters(LEAVES_RETURN).shape == (48, 135)

@@ -22,6 +22,7 @@ from .lakeside_maps import (
     CROWN_LIGHT,
     DRIFT_LEVELS,
     LEAVES_FALL,
+    LEAVES_RETURN,
     SHADE_ORDER,
     SNOW_ARRIVES,
     SNOW_MELTS,
@@ -80,17 +81,21 @@ LEAF_LITTER = 0.1  # share of the meadow they cover once all are down
 # before they fall, the crown's leaves take the colours of a tree with only RIPEN's share
 # of its leaves left
 RIPEN = ((8.3, 1.0), (10.5, 0.85), (15.3, 0.85), (15.4, 1.0))
-# in spring the crown leafs out at random dots, and its young leaves let some of the light
-# through at first: the share of its leaves out, and how much of the light they stop. The first
-# leaves are a cold dark grey, and green over CHILL
+# in spring the crown's leaves come back dot by dot, as LEAVES_RETURN says; LEAF_OUT is the
+# share of them out, which sets how much wood shows through. Young leaves let some light
+# through (YOUNG says how much they stop), and the first are a cold dark grey, turning green
+# over CHILL
 LEAF_OUT = ((17.0, 0.0), (19.05, 0.0), (19.2, 0.04), (19.4, 0.15), (19.6, 0.28), (19.8, 0.49),
             (20.0, 0.73), (20.2, 0.87), (20.4, 0.96), (20.6, 0.99), (20.9, 1.0))
-YOUNG = ((17.0, 0.55), (19.6, 0.6), (20.0, 0.7), (20.2, 0.78), (20.4, 0.86), (20.6, 0.93),
-         (20.9, 1.0), (21.0, 1.0))
-BUD, CHILL = rgb(48, 60, 64), ((17.0, 1.0), (19.4, 1.0), (20.1, 0.0), (21.0, 0.0))
+YOUNG = ((17.0, 0.6), (19.4, 0.66), (19.6, 0.69), (19.8, 0.75), (20.0, 0.79), (20.2, 0.84),
+         (20.4, 0.89), (20.6, 0.93), (20.8, 0.97), (20.9, 1.0), (21.0, 1.0))
+BUD = rgb(48, 60, 64)
+CHILL = ((17.0, 1.0), (19.4, 1.0), (19.6, 0.53), (19.8, 0.42), (20.0, 0.27), (20.2, 0.15),
+         (20.4, 0.07), (20.6, 0.03), (20.8, 0.0), (21.0, 0.0))
 FLURRY = (12.9, 19.9)  # snow falls between these seconds
 # the rest are joined by straight lines, not eased
-LEAF_DROP = (8.4, 14.8)  # the crown's first and last leaves fall at these seconds
+# the crown's leaves fall, and grow back, the given tenths of a second after these
+LEAF_DROP, LEAF_RETURN, TICK = 8.4, 19.0, 0.1
 # share of the crown's leaves still on, as measured in the original (in spring they come back
 # along LEAF_OUT)...
 CROWN_FALL = ((0.0, 1.0), (9.6, 1.0), (10.1, 0.89), (11.0, 0.72), (11.5, 0.59), (12.0, 0.45),
@@ -307,18 +312,25 @@ class Lakeside(Scene):
         crown = leaves.crown_mask(x, y, along(CROWN, x[0])[None, :], opening, s + 120)
         shade = np.zeros(x.shape, F32)  # the light on each leaf, dot by dot, as measured
         shade[: len(CROWN_LIGHT)] = letters(CROWN_LIGHT) / 35
-        # when each dot loses its leaf, as measured; a hash spreads the dots that share a
-        # letter over its step
-        first, last = LEAF_DROP
-        self.falls = np.full(x.shape, np.inf, F32)
-        rows = len(LEAVES_FALL)
-        luck = hash2(x[:rows], y[:rows], s + 150)
-        self.falls[:rows] = first + (letters(LEAVES_FALL) + luck) * (last - first) / 35
-        self.sprout = hash2(x, y, s + 170)  # in spring they come back at random dots
+        # when each dot loses its leaf, and when it grows it back, as measured
+        self.falls = self.leaf_times(LEAVES_FALL, LEAF_DROP, s + 150)
+        self.returns = self.leaf_times(LEAVES_RETURN, LEAF_RETURN, s + 170)
         self.rhythm = leaves.flutter_rhythm(x, y, s + 180)  # how each leaf turns in the wind
         # ``front`` says which clumps hide the wood behind them
         self.front = leaves.fall_order(x, y, np.ones(x.shape, bool), s + 160)
         return crown, shade, opening
+
+    def leaf_times(self, rows: tuple[str, ...], start: float, seed: int) -> np.ndarray:
+        """Each crown dot's moment, from a map of tenths of a second after ``start``.
+
+        A hash spreads the moments over the tenth of a second before them, the gap between
+        the frames they were read from. Below the map no leaf grows, so its moments never
+        come.
+        """
+        out = np.full(self.XX.shape, np.inf, F32)
+        luck = hash2(self.XX[: len(rows)], self.YY[: len(rows)], seed)
+        out[: len(rows)] = start + (letters(rows) - luck) * TICK
+        return out
 
     def grow_wood(self) -> tuple[np.ndarray, np.ndarray]:
         x, y = self.XX, self.YY
@@ -587,10 +599,9 @@ class Lakeside(Scene):
         return img.astype(F32)
 
     def crown_leaves(self, img: np.ndarray, t: float, foliage: float, turn: float):
-        # each dot drops its leaf at its own measured moment; in spring the leaves come back
-        # at random dots
+        # each dot drops its leaf, and grows it back in spring, at its own measured moment
         spring = t % LOOP > SPRING_FROM
-        on = self.crown & ((self.sprout < foliage) if spring else (t % LOOP < self.falls))
+        on = self.crown & ((t % LOOP >= self.returns) if spring else (t % LOOP < self.falls))
         # now and then a leaf turns, into the light or into shade
         wilt = float(curve(t, WILT))
         (reach, rare), (far, often) = FLUTTER["fresh"], FLUTTER["wilted"]
