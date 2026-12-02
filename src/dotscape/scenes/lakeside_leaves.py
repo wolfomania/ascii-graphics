@@ -1,7 +1,8 @@
 """The willow's leaf crown: its ragged edge, soft sky holes, leaf fall, flutter and fading.
 
 Every function here is pure and vectorised. The scene calls the ones that build fixed fields
-once, when it grows the crown; only ``flutter`` and ``withered`` run for every frame.
+once, when it grows the crown; only ``flutter``, ``wander`` and ``withered`` run for every
+frame.
 """
 
 from __future__ import annotations
@@ -9,6 +10,7 @@ from __future__ import annotations
 import numpy as np
 
 from ..cells import rank
+from ..draw import box_blur
 from ..noise import hash2, value2
 
 F32 = np.float32
@@ -113,6 +115,41 @@ def flutter(rhythm, year, rare=0.85):
     turns, phase, size = rhythm
     rise = np.sin(2 * np.pi * turns * year + phase)
     return size * np.clip((rise - rare) / (1.0 - rare), 0.0, 1.0)
+
+
+def wander_levels(x, y, seed, steps):
+    """Each leaf's slow wandering in the light: its level, from -1 to 1, at each of ``steps``
+    moments a year, and how far, as a share of a step, its moments lag the year's.
+
+    Returned as float32 (steps, *shape) levels and float32 lags in [0, 1).
+    """
+    levels = np.stack([2.0 * hash2(x, y, seed + k) - 1.0 for k in range(steps)])
+    return levels.astype(F32), hash2(x, y, seed + steps).astype(F32)
+
+
+def wander(levels, lag, year):
+    """How far each leaf has wandered in the light, ``year`` of the way through the loop.
+
+    At each of its moments a leaf eases from one level to the next, so that it holds its light
+    a while and then shifts. Each leaf keeps its own moments, so they never all shift at once,
+    and the levels go round once a year, so the loop joins up.
+    """
+    steps = levels.shape[0]
+    where = year * steps + lag
+    step = np.floor(where)
+    ease = where - step
+    ease = ease * ease * (3.0 - 2.0 * ease)
+    k = step.astype(np.int64) % steps
+    here = np.take_along_axis(levels, k[None], 0)[0]
+    there = np.take_along_axis(levels, ((k + 1) % steps)[None], 0)[0]
+    return (here + (there - here) * ease).astype(F32)
+
+
+def soften(field, keep, radius=3):
+    """``field`` with its fine detail, what a box blur ``radius`` dots wide takes away, cut to
+    ``keep`` of it, as float32."""
+    smooth = box_blur(field, radius)
+    return (smooth + keep * (field - smooth)).astype(F32)
 
 
 def withered(fresh, foliage):

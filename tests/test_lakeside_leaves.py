@@ -3,6 +3,7 @@
 import numpy as np
 import pytest
 
+from dotscape.draw import box_blur
 from dotscape.scenes.lakeside_leaves import (
     WITHER,
     crown_mask,
@@ -11,6 +12,9 @@ from dotscape.scenes.lakeside_leaves import (
     flutter_rhythm,
     layered,
     sky_holes,
+    soften,
+    wander,
+    wander_levels,
     withered,
     zscore,
 )
@@ -255,3 +259,60 @@ def test_a_rarer_flutter_moves_fewer_leaves(rhythm):
     common = np.mean([(flutter(rhythm, year, rare=0.5) != 0).mean() for year in YEAR])
     rare = np.mean([(flutter(rhythm, year, rare=0.95) != 0).mean() for year in YEAR])
     assert rare < common / 2
+
+
+# ---- leaves wandering slowly in the light --------------------------------------------
+@pytest.fixture(scope="module")
+def levels():
+    return wander_levels(X, Y, 9, 21)
+
+
+def test_wander_levels_give_each_leaf_a_level_at_each_moment_and_its_own_lag(levels):
+    steps, lag = levels
+    assert steps.dtype == np.float32 and lag.dtype == np.float32
+    assert steps.shape == (21, *X.shape) and lag.shape == X.shape
+    assert steps.min() >= -1.0 and steps.max() <= 1.0
+    assert lag.min() >= 0.0 and lag.max() < 1.0
+
+
+def test_wander_comes_round_to_the_same_place_each_year(levels):
+    assert np.allclose(wander(*levels, 0.0), wander(*levels, 1.0), atol=1e-4)
+
+
+def test_wander_stays_between_the_levels_it_eases_through(levels):
+    moved = np.stack([wander(*levels, year) for year in YEAR])
+    assert moved.dtype == np.float32
+    assert np.abs(moved).max() <= 1.0
+
+
+def test_a_leaf_holds_its_light_a_while_and_then_shifts(levels):
+    # Arrange: a frame, the next one and one three seconds later (a step is a second)
+    now = wander(*levels, 0.3)
+    soon = wander(*levels, 0.3 + 0.1 / 21)
+    later = wander(*levels, 0.3 + 3.0 / 21)
+
+    # Assert
+    assert np.corrcoef(now.ravel(), soon.ravel())[0, 1] > 0.9
+    assert abs(np.corrcoef(now.ravel(), later.ravel())[0, 1]) < 0.1
+
+
+def test_the_leaves_shift_at_their_own_moments_never_all_at_once(levels):
+    # Act: how far the leaves move, on average, from each frame to the next
+    moved = np.stack([wander(*levels, year) for year in YEAR])
+    pace = np.abs(np.diff(moved, axis=0)).mean(axis=(1, 2))
+
+    # Assert: in step, they would all rest together at each of their moments
+    assert pace.min() > 0.8 * pace.max()
+
+
+def test_soften_keeps_the_light_of_each_patch_and_cuts_its_detail():
+    # Arrange
+    field = layered(X, Y, 4, 3.0, gain=0.9)
+    smooth = box_blur(field, 3)
+
+    # Act
+    softer = soften(field, 0.8)
+
+    # Assert: what the blur takes away is cut to 0.8 of it, and the rest stays
+    assert softer.dtype == np.float32
+    assert np.allclose(softer - smooth, 0.8 * (field - smooth), atol=1e-5)

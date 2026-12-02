@@ -126,6 +126,10 @@ GAPS = ((-0.8, 26.7, 13, 6.2, 1), (25.2, 17.7, 3, 3.1, 0.9), (28.8, 24.5, 4.2, 4
 # through autumn they turn twice as far and more often
 FLUTTER = {"fresh": (0.45, 0.85), "wilted": (0.9, 0.5)}
 WILT = ((8.3, 0.0), (10.5, 1.0), (15.3, 1.0), (15.4, 0.0))
+# and they shift in the light as the breeze moves them: each eases to a new level this many
+# times a year, at its own moments, and at most this far along the shades either way
+WANDER = (18, 0.12)
+CROWN_DETAIL = 0.8  # share of the measured light's finest detail that stays put; the rest wanders
 # the two limbs that arch left from the trunk: (x, y, half thickness); they are drawn from
 # the Bézier curves in lakeside_wood, and these centre lines are where the strands hang from
 UPPER = ((122, 23.1, 4.4), (117, 23.1, 4.1), (114, 20.9, 4.2), (108, 15.2, 3.4), (102, 14.0, 3.6),
@@ -271,11 +275,12 @@ class Lakeside(Scene):
         opening = leaves.sky_holes(x, y, GAPS, s + 110)  # the sky shows through soft holes
         crown = leaves.crown_mask(x, y, along(CROWN, x[0])[None, :], opening, s + 120)
         shade = np.zeros(x.shape, F32)  # the light on each leaf, dot by dot, as measured
-        shade[: len(CROWN_LIGHT)] = letters(CROWN_LIGHT) / 35
+        shade[: len(CROWN_LIGHT)] = leaves.soften(letters(CROWN_LIGHT) / 35, CROWN_DETAIL)
         # when each dot loses its leaf, and when it grows it back, as measured
         self.falls = self.leaf_times(LEAVES_FALL, LEAF_DROP, s + 150)
         self.returns = self.leaf_times(LEAVES_RETURN, LEAF_RETURN, s + 170)
         self.rhythm = leaves.flutter_rhythm(x, y, s + 180)  # how each leaf turns in the wind
+        self.levels, self.lag = leaves.wander_levels(x, y, s + 190, WANDER[0])  # and wanders
         # ``front`` says which clumps hide the wood behind them
         self.front = leaves.fall_order(x, y, np.ones(x.shape, bool), s + 160)
         return crown, shade, opening
@@ -487,7 +492,8 @@ class Lakeside(Scene):
         (reach, rare), (far, often) = FLUTTER["fresh"], FLUTTER["wilted"]
         reach, rare = reach + (far - reach) * wilt, rare + (often - rare) * wilt
         turned = reach * leaves.flutter(self.rhythm[:, on], t % LOOP / LOOP, rare)
-        shade = self.crown_shade[on] + turned
+        wandered = WANDER[1] * leaves.wander(self.levels[:, on], self.lag[on], t % LOOP / LOOP)
+        shade = self.crown_shade[on] + turned + wandered
         shade = np.clip(shade, 0.0, 1.0)
         aged = min(foliage, float(curve(t, RIPEN)))
         autumn = ramp(leaves.withered(LEAVES["autumn"], aged), shade)

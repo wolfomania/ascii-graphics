@@ -9,10 +9,12 @@ import re
 import numpy as np
 import pytest
 
+from dotscape.draw import box_blur
 from dotscape.scenes import SCENES
 from dotscape.scenes.lakeside import (
     ALOFT,
     CHILL,
+    CROWN_DETAIL,
     CROWN_FALL,
     FOLIAGE,
     GAPS,
@@ -223,6 +225,33 @@ def test_the_seat_casts_a_three_row_shadow_that_follows_it(lakeside, t):
     assert np.median(under) < 0.7
     # beside the seat only the meadow's own dappling: 0.86 in the original at 3.15 s
     assert np.median(beside) > 0.8
+
+
+def crown_detail(lakeside, t):
+    """The light on the crown's plain leaves, away from the sky holes, less a 7-dot blur."""
+    area = np.zeros(lakeside.crown.shape, bool)
+    area[5:37, 6:105] = True
+    leafy = area & lakeside.crown & (box_blur(lakeside.opening, 2) < 0.02)
+    lum = lakeside.draw(t) @ LUMA
+    return (lum - box_blur(lum, 3))[leafy]
+
+
+def test_the_crowns_leaves_shift_in_the_light_over_seconds_as_in_the_original(lakeside):
+    # Act: how alike the crown's detail stays after a tenth of a second and after two seconds
+    starts = (0.5, 2.0, 3.5)
+    soon = [
+        np.corrcoef(crown_detail(lakeside, t), crown_detail(lakeside, t + 0.1))[0, 1]
+        for t in starts
+    ]
+    later = [
+        np.corrcoef(crown_detail(lakeside, t), crown_detail(lakeside, t + 2.0))[0, 1]
+        for t in starts
+    ]
+
+    # Assert: in the original 0.89 and 0.53; a crown that only flickers about one fixed light
+    # stays at 0.79 after two seconds
+    assert np.mean(soon) > 0.84
+    assert np.mean(later) < 0.65
 
 
 def rope_columns(img, row, lo, hi):
@@ -450,9 +479,15 @@ def snow_share(lakeside, t):
 
 
 def test_each_leaf_of_the_crown_catches_the_measured_light(lakeside):
+    # Arrange: the measured light, and its broad light without the finest detail
     measured = letters(CROWN_LIGHT) / 35
+    broad = box_blur(measured.astype(np.float32), 3)
     crown = lakeside.crown[: len(CROWN_LIGHT)]
-    assert np.allclose(lakeside.crown_shade[: len(CROWN_LIGHT)][crown], measured[crown])
+    shade = lakeside.crown_shade[: len(CROWN_LIGHT)]
+
+    # Assert: the broad light stays as measured and the finest detail keeps its share
+    expected = broad + CROWN_DETAIL * (measured - broad)
+    assert np.allclose(shade[crown], expected[crown], atol=1e-5)
 
 
 def test_each_leaf_of_the_crown_falls_within_its_measured_tenth(lakeside):
