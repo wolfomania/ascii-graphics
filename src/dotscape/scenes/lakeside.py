@@ -461,7 +461,7 @@ class Lakeside(Scene):
         return img
 
     def meadow(self, img: np.ndarray, t: float) -> np.ndarray:
-        return self.grass.draw(img, t, keyed(t, TURN), self.weights)
+        return self.grass.draw(img, t, keyed(t, TURN))
 
     def tree(self, img: np.ndarray, t: float) -> np.ndarray:
         img = np.where(self.trunk[..., None], self.bark, img)

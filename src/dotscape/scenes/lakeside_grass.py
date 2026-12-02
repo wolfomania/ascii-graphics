@@ -14,7 +14,7 @@ import numpy as np
 
 from ..cells import lookup, polygon, rank
 from ..noise import fbm, hash2
-from .lakeside_colour import ramp, rgb, seasons
+from .lakeside_colour import ramp, rgb
 from .lakeside_grass_maps import (
     BANK_GRASS,
     BANK_TOP,
@@ -36,7 +36,7 @@ from .lakeside_snow_maps import SNOW_LIGHT, SNOW_SETTLES, SNOW_THAWS
 from .lakeside_time import LOOP, TICK, curve, keyed
 
 F32 = np.float32
-TOP = 122  # first row of the measured grass
+TOP = 122  # first row of the meadow below the near bank, and of the measured snow
 CAPTION = (148, 95)  # the original's caption hides the rows from this one, to this column
 
 # fmt: off
@@ -70,7 +70,6 @@ BANK_SUN = (
     (0.6, ((101, 100), (112, 100), (112, 120), (101, 120))),
     (1.0, ((101, 100), (112, 100), (112, 119), (101, 119))),
 )
-BANK = seasons((182, 216, 88), (226, 205, 88), (135, 114, 69))
 MEADOW = {"summer": ((13, 30, 13), (32, 59, 25), (45, 73, 29), (129, 159, 47), (211, 241, 94)),
           "autumn": ((28, 29, 14), (43, 50, 20), (71, 71, 34), (172, 158, 53), (255, 235, 97)),
           "late": ((38, 36, 15), (60, 57, 27), (94, 84, 47), (164, 140, 47), (255, 227, 92)),
@@ -91,26 +90,25 @@ class Grass:
         # the meadow is all grass; of the near bank above it, only the dots measured as grass
         grassy = y >= TOP
         grassy[BANK_TOP:TOP] = np.array([[mark == "#" for mark in row] for row in BANK_GRASS])
-        self.land = grassy & (y >= shore[None, :]) & ~trunk
+        self.land = grassy & (y >= shore[None, :]) & ~trunk  # the bank's tufts stand above it
+        self.ground = grassy & ~trunk
         self.r2 = hash2(x, y, seed + 4)
-        # the dots of grass whose light and snow were measured
+        # the dots of grass whose light was measured, bank and meadow, and those whose snow was
         top, left = CAPTION
-        self.measured = self.land & (y >= TOP) & ~((y >= top) & (x <= left))
+        self.lit = self.ground & ~((y >= top) & (x <= left))
+        self.measured = self.lit & (y >= TOP)
         self.sunlit = self.dapple()
         self.ground_fields(hash2(x, y, seed + 3))
-        # tufts of grass stand up from the near bank into the lake, lit as the bank is
-        self.tufts = grassy & (y < shore[None, :] + 5)
-        self.ground = self.land | (self.tufts & ~trunk)
         # the measured light on each dot of grass, and when it turns as the leaves fall
         self.summer, self.bare, self.winter = (
-            self.rows(rows) / 35 for rows in (GRASS_SUMMER, GRASS_BARE, GRASS_WINTER)
+            self.rows(rows, BANK_TOP) / 35 for rows in (GRASS_SUMMER, GRASS_BARE, GRASS_WINTER)
         )
-        self.turns = TURNS_FROM + self.rows(GRASS_TURNS) * TICK
+        self.turns = TURNS_FROM + self.rows(GRASS_TURNS, BANK_TOP) * TICK
 
-    def rows(self, rows: tuple[str, ...]) -> np.ndarray:
-        """A map of letters for the rows from TOP down, laid on the whole frame."""
+    def rows(self, rows: tuple[str, ...], top: int = TOP) -> np.ndarray:
+        """A map of letters for the rows from ``top`` down, laid on the whole frame."""
         out = np.zeros(self.x.shape, F32)
-        out[TOP : TOP + len(rows)] = letters(rows)
+        out[top : top + len(rows)] = letters(rows)
         return out
 
     def dapple(self) -> np.ndarray:
@@ -188,7 +186,7 @@ class Grass:
         else:
             # the shade comes back where it was in summer, in the order it left
             seen = self.summer + (self.winter - self.summer) * ((1.0 - self.sunlit) * (1.0 - keep))
-        return np.where(self.measured, seen, own).astype(F32)
+        return np.where(self.lit, seen, own).astype(F32)
 
     @staticmethod
     def colour(light: np.ndarray, t: float, turned: float) -> np.ndarray:
@@ -201,11 +199,10 @@ class Grass:
         grass = green + (gold - green) * turned
         return grass * (1.0 + (GRASS_COLD - 1.0) * keyed(t, GRASS_DIM))  # dimmed as winter comes
 
-    def draw(self, img: np.ndarray, t: float, turned: float, weights: np.ndarray) -> np.ndarray:
-        """The meadow over ``img`` at ``t``.
+    def draw(self, img: np.ndarray, t: float, turned: float) -> np.ndarray:
+        """The meadow and the near bank over ``img`` at ``t``.
 
-        ``turned`` is how far the grass has turned from green to gold, and ``weights`` the
-        share of each season in the light, which colours the bank.
+        ``turned`` is how far the grass has turned from green to gold.
         """
         # the shade shrinks to its middle as the leaves fall, and grows back in spring
         reach = float(curve(t, SHADE))
@@ -218,11 +215,7 @@ class Grass:
             dim = keyed(t, GRASS_DIM)
             leafy = ramp(MEADOW["fallen"], light) * (1.0 + (GRASS_COLD - 1.0) * dim / 2)
             grass = np.where((self.r2 < LEAF_LITTER * fallen)[..., None], leafy, grass)
-        # the tufts on the near bank are brighter in the sun, and lie in the shade too
-        bank = (weights @ BANK).astype(F32) * (0.82 + 0.3 * self.grain[..., None])
-        bank = bank * (0.25 + 0.75 * sunlit[..., None])
-        ground = np.where(self.tufts[..., None], bank, grass)
-        img = np.where(self.ground[..., None], ground, img).astype(F32)
+        img = np.where(self.ground[..., None], grass, img).astype(F32)
         cover = self.snow_cover(t)
         if cover is not None:
             snow = self.snowfield + (SNOW_SHADE - self.snowfield) * (1.0 - sunlit)[..., None]

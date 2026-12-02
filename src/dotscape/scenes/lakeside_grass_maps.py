@@ -1,17 +1,34 @@
-"""Measured light on the lakeside's meadow: one letter for each dot, rows 122-161; and which
-dots of the near bank above it are grass.
+"""Measured light on the lakeside's meadow and its near bank: one letter for each dot, rows
+114-161; and which dots of the near bank are grass.
 
 Each map was read from the original's frames, a tenth of a second apart, by finding the
 light whose grass colour comes nearest to each dot's. A letter 0-9, a-z is a light from
 0 (deep shade) to 35 (full sun), divided by 35. Where the original's caption hides the
-meadow (rows 148 and below, columns 0-95) and where the trunk stands, the letters are 0
-and the scene draws its own grass.
+meadow (rows 148 and below, columns 0-95), the letters are 0 and the scene draws its own
+grass; where the trunk stands, and where the lake shows between the bank's tufts, they are
+0 too.
 """
 
 # fmt: off
 # the grass in summer and early autumn, before any leaf falls: a median of the frames
 # from 0.0 to 5.0 s
 GRASS_SUMMER = (
+    "00000000000000000000000000000000000000000000000000000000000000000000"
+    "000000000000000000000000000000000t00t0000000r0000000000000000000000",
+    "00000000000000000000000000000000000000000000000000000000000000000000"
+    "00000000000000000r0000000o00t0000qrsu000xxwut0000000000000000000000",
+    "00000000000000000000000000000000000000000000000000000000000000000000"
+    "0wx0u00000q0q0000no0o0000nnqq000nosrtuuwzywxw0000000000000000000000",
+    "0000000000000000000000000000000000000000000000000000000w00w00xxx0x00"
+    "0xx0v0s000r0o00mmnnnmnnnnnopopqnnoqopwvxzywx00000000000000000000000",
+    "00000000000000000000000000000000000000t0000s000u0000000w00w00yzz0y0y"
+    "xywxvvststponmnmnmnmnnnononqrqpononopstuxwxw00000000000000000000000",
+    "000qt000000tv0s0000y00000000v0000000v0tu00ts000u00u0uxuxwtvyxzyzzzyz"
+    "xzzwxwssrpnnnnnmnnmnnmnmnnpprqpoijkkjkrstvx000000000000000000000000",
+    "000ru0t00t0ts0tu0vww00y000x0w0x0000uvsvstuxuvutwuuuxwvwvwtuvxzzzzzzz"
+    "zwwuvupnoononnmd7b7bacijgeiijiii9bikoljjklk000000000000000000000000",
+    "ssssvuvtwvyvwvwuuwxzyzxyxwvwxwzxsvwvwtutttwvsvuxuvuxxwwwwtuxxzyzzzzz"
+    "wtsrvpjdehaba97d667776877cicd7fb85beeejgjjj000000000000000000000000",
     "srusvutuwxwwwuttvwxyyyyxyxyvxxxxvvvtvtsttutvtutywuvwuuwuprquruwxxwyx"
     "vurqojhb9g958847484748746c7def786b7dhdfgij0000000000000000000000000",
     "ttuvuvuuxzyxxwwwxxyzzzzzyxxxxxzzwvvrssqrurvvqtqwwsstuvquoqpqppsuttts"
@@ -95,6 +112,22 @@ GRASS_SUMMER = (
 )
 # the grass once the tree is bare, its last leaves' shade still on it: 12.2-12.8 s
 GRASS_BARE = (
+    "00000000000000000000000000000000000000000000000000000000000000000000"
+    "000000000000000000000000000000000t00s0000000w0000000000000000000000",
+    "00000000000000000000000000000000000000000000000000000000000000000000"
+    "00000000000000000r0000000r00v0000twuw000xyxxw0000000000000000000000",
+    "00000000000000000000000000000000000000000000000000000000000000000000"
+    "0vy0u00000q0r0000pr0r0000stus000stvuvvwyzzxyy0000000000000000000000",
+    "0000000000000000000000000000000000000000000000000000000x00w00wxw0y00"
+    "0xx0w0t000s0s00trrssrutrsttvuututuxvxyyzzzyy00000000000000000000000",
+    "00000000000000000000000000000000000000s0000p000u0000000u00w00yzx0z0z"
+    "xzxxxwuuuvssutsrssustwutsuvvvuvuvuwyzzxyzzzy00000000000000000000000",
+    "000rt000000tv0s0000x00000000w0000000u0rs00tt000u00s0vwuwwtvyxyyzzzyz"
+    "yzzwxxutwvsutuvtsusttuuttuxvywwvqrwxyyxyyzy000000000000000000000000",
+    "000rt0t00t0uu0su0wyx00x000v0v0y0000tvtutstvututxtutxvvwvwtuvyzzzzzzz"
+    "yxxwyyvuvuststsvsooorrqpruzwurvvsqwwzyzxzyu000000000000000000000000",
+    "srsswutswvwvxxuuuxyzyzyzyvuvxwyyuvwuxtututwvtvuwuvuxxwywvuvxyzzzzzzz"
+    "xvyuxwtqstppnrpunprqrsrqpyzxysvwqrwwzyzxywu000000000000000000000000",
     "ssttuuuuwxwxyvuuwxyyyyyyyxyvwxyywvvvvusutututvtxwvwwvwwxrrsyxyyzyzyz"
     "ywvwwvrqttrooossoooqypqpruyxxvwvsuwxyxxvyw0000000000000000000000000",
     "tttuvwvvyzyzywwwxxyzzzyzyxyxyyzzywvyttpsutttqtqwxsuzxyvztwvxxzzzzzzz"
@@ -178,6 +211,22 @@ GRASS_BARE = (
 )
 # the grass in winter's first grey light, just before the snow: 12.8-13.3 s
 GRASS_WINTER = (
+    "00000000000000000000000000000000000000000000000000000000000000000000"
+    "000000000000000000000000000000000t00s0000000w0000000000000000000000",
+    "00000000000000000000000000000000000000000000000000000000000000000000"
+    "00000000000000000r0000000s00v0000tvtu000xywxw0000000000000000000000",
+    "00000000000000000000000000000000000000000000000000000000000000000000"
+    "0ux0u00000p0r0000rr0p0000stus000ssvtuvvxzzuwy0000000000000000000000",
+    "0000000000000000000000000000000000000000000000000000000x00u00uxv0y00"
+    "0wx0u0t000t0s00trqrssstrsttvuutusuwtuxvxzzuw00000000000000000000000",
+    "00000000000000000000000000000000000000o0000p000u0000000u00v00yxv0z0z"
+    "wzxwwvutsutsttsssstssuutrtvuvvuuuuuxwxxxzxxw00000000000000000000000",
+    "000rs000000sv0r0000y00000000t0000000t0st00ts000v00t0vwuvvstwxwyxzxzz"
+    "xzzvvwutvutusuuusuststuttuwvxvvupqvvxxxxyxv000000000000000000000000",
+    "000rt0s00u0ut0qt0uwx00w000u0u0w0000tustsssutttsvtttwwuwuvttvxxzzzzzz"
+    "zxwwxvutvvttstsxspmprqrqpuyuurvvspvvzxzwyxw000000000000000000000000",
+    "srssvutsuuvvwvtttwyyywyyvvuvwvxxsuvtusutttutsutwtvtwwvxvvtuwwyzzzzzz"
+    "ytzsxurosuptpsruoprqrrqrqzzvzrvwqpvwyxzwzww000000000000000000000000",
     "sssstusuvvwwwtttvwwzyzyzxvwvvwxwuutuvtsstuttrutxutwvvwwwpssxwzyzyzyz"
     "ywvvvvrrttrnrpssnpmqyqrostywwuwwsuuyyxvwyx0000000000000000000000000",
     "utuuuvvuxyyyyvvuwwxzzzzyyvxvxxzxwvuzssprsrstqtquwsszwxuyrvswxzzzzzyx"
@@ -263,6 +312,22 @@ GRASS_WINTER = (
 # 0-9, a-z, A-Z) says the dot is past half way from the tenth of a second
 # 8.0 + k / 10 on
 GRASS_TURNS = (
+    "00000000000000000000000000000000000000000000000000000000000000000000"
+    "0000000000000000000000000000000000000000000000000000000000000000000",
+    "00000000000000000000000000000000000000000000000000000000000000000000"
+    "0000000000000000000000000000000000000000000000000000000000000000000",
+    "00000000000000000000000000000000000000000000000000000000000000000000"
+    "0000000000000000000000000000000000000000000000000000000000000000000",
+    "00000000000000000000000000000000000000000000000000000000000000000000"
+    "00000000000000000000000000e000000eed9000000000000000000000000000000",
+    "00000000000000000000000000000000000000000000000000000000000000000000"
+    "0000000000000000nmmnnlkihfecccdeedeea8a0000000000000000000000000000",
+    "00000000000000000000000000000000000000000000000000000000000000000000"
+    "00000000000rrrqllkkkhhhhggfeddddcccdccbefi0000000000000000000000000",
+    "00000000000000000000000000000000000000000000000000000000000000000000"
+    "000000klooqrrrnkkkjhffedfhihddeedccefgfijlm000000000000000000000000",
+    "00000000000000000000000000000000000000000000000000000000000000000000"
+    "00000jkmoqrssrmiiklhedbaehihdefedccfggiklno000000000000000000000000",
     "yyAEzuibaba9aaaKabiPSPHHIJkzABABBCAuxGKJHEccbffcaEyrpmmomnkjfebdddfk"
     "mmmmlmoprtutrrnmmmmhcdeeghihhedeffghikkmoo0000000000000000000000000",
     "zsuyutf9aaa7aaaaadDQO6PGHFDzuusACCtpoHHHBEeccfHGKxtkiiijjiiihhdccdfj"

@@ -25,6 +25,8 @@ from dotscape.scenes.lakeside_snow_maps import SNOW_LIGHT, SNOW_SETTLES, SNOW_TH
 
 LIGHTS = (GRASS_SUMMER, GRASS_BARE, GRASS_WINTER, SNOW_LIGHT)
 TIMES = (GRASS_TURNS, SNOW_SETTLES, SNOW_THAWS)
+GRASS_MAPS = (GRASS_SUMMER, GRASS_BARE, GRASS_WINTER, GRASS_TURNS)  # from the bank down
+SNOW_MAPS = (SNOW_LIGHT, SNOW_SETTLES, SNOW_THAWS)  # from the meadow's top down
 
 
 @pytest.fixture(scope="module")
@@ -46,8 +48,13 @@ def light_at(grass, t, keep):
     return grass.light(t, keep, 1.0 - (1.0 - grass.sunlit) * keep)
 
 
-@pytest.mark.parametrize("rows", [*LIGHTS, *TIMES])
-def test_each_grass_map_covers_the_meadow_from_row_122_down_dot_by_dot(rows):
+@pytest.mark.parametrize("rows", GRASS_MAPS)
+def test_each_grass_map_covers_the_bank_and_the_meadow_dot_by_dot(rows):
+    assert letters(rows).shape == (162 - BANK_TOP, 135)
+
+
+@pytest.mark.parametrize("rows", SNOW_MAPS)
+def test_each_snow_map_covers_the_meadow_from_row_122_down_dot_by_dot(rows):
     assert letters(rows).shape == (162 - TOP, 135)
 
 
@@ -58,10 +65,24 @@ def test_the_grass_light_maps_hold_lights_from_0_to_35(rows):
     assert table.max() <= 35
 
 
-@pytest.mark.parametrize("rows", [*LIGHTS, *TIMES])
-def test_the_maps_hold_nothing_under_the_caption_or_the_trunk(grass, rows):
+@pytest.mark.parametrize("rows", GRASS_MAPS)
+def test_the_grass_maps_hold_nothing_under_the_caption_the_trunk_or_the_lake(grass, rows):
+    hidden = ~grass.lit[BANK_TOP:]
+    assert (letters(rows)[hidden] == 0).all()
+
+
+@pytest.mark.parametrize("rows", SNOW_MAPS)
+def test_the_snow_maps_hold_nothing_under_the_caption_or_the_trunk(grass, rows):
     hidden = ~grass.measured[TOP:]
     assert (letters(rows)[hidden] == 0).all()
+
+
+def test_the_bank_grass_takes_its_measured_light_as_the_meadow_does(grass):
+    bank = grass.ground & (grass.y < TOP)
+    assert (grass.lit[bank]).all()
+    assert (grass.summer[bank] > 0).mean() > 0.9  # its light was measured, dot by dot
+    light = light_at(grass, 2.0, keep=1.0)
+    assert np.allclose(light[bank], grass.summer[bank])
 
 
 def test_the_bank_map_covers_each_dot_of_the_rows_from_its_top_down_to_the_meadow():
@@ -84,9 +105,8 @@ def test_in_summer_the_bank_shows_grass_on_its_dots_and_the_lake_between_them(sc
     marks, shown = bank_marks()[1:], img[rows]
     inside = (np.arange(135) < 112)[None, :]
     grass_dots, lake_dots = marks & inside, ~marks & inside
-    warm = shown[..., 0] > shown[..., 2] + 15
-    teal = shown[..., 2] > shown[..., 0] + 10
-    assert warm[grass_dots].mean() > 0.9
+    teal = shown[..., 2] > shown[..., 0] + 10  # the lake: blue over red; grass, lit or shaded, not
+    assert teal[grass_dots].mean() < 0.05
     assert teal[lake_dots].mean() > 0.9
 
 
@@ -97,7 +117,7 @@ def test_the_measured_grass_stops_at_the_caption(grass):
 
 
 def test_every_dot_of_grass_turns_while_the_leaves_fall(grass):
-    turns = grass.turns[grass.measured]
+    turns = grass.turns[grass.lit]
     assert turns.min() >= 8.0
     assert turns.max() <= 13.6
 
