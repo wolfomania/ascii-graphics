@@ -19,6 +19,7 @@ from ..noise import fbm, hash2, value2
 from . import lakeside_leaves as leaves
 from .base import Look, Scene
 from .lakeside_maps import DRIFT_LEVELS, SHADE_ORDER, SNOW_ARRIVES, SNOW_MELTS, digits
+from .lakeside_sky import FarSide, season_mix
 from .lakeside_strands import (
     SPRING_FROM,
     SWAY_BARE,
@@ -92,10 +93,8 @@ GLINTS = ((0.0, 190), (1.0, 200), (2.0, 280), (3.0, 240), (4.0, 240), (4.75, 330
           (20.5, 131), (20.75, 160))
 
 # ---- where everything is, in dots, as measured in the original ------------------
-TREETOPS = 69.8  # tops of the trees on the far shore
 WATER = 86  # first row of open water
 SHORE = ((0, 119.5), (61, 119.5), (65, 116.2), (135, 115.6))  # near shore: (x, row)
-SUN = (69.0, 33.0)  # where the light breaks through the leaves
 TRUNK = ((0, 119), (22, 119), (23, 118), (42, 118), (43, 117), (52, 117), (53, 116), (65, 116),
          (66, 115), (92, 115), (93, 116), (110, 116), (111, 115), (112, 115), (113, 114),
          (114, 114), (115, 113), (116, 113), (117, 112), (118, 112), (119, 111), (121, 111),
@@ -154,16 +153,7 @@ GRAIN = 0.075  # ...by up to this much
 
 
 # ---- colours, sampled from the original -----------------------------------------
-SKY = seasons((211, 238, 198), (231, 241, 212), (217, 236, 249))  # sky low on the sun's side
-SKY_FAR = seasons((138, 155, 120), (135, 170, 147), (171, 179, 193))  # ...away from the sun
-SKY_HIGH = seasons((138, 186, 144), (143, 186, 157), (180, 189, 207))  # ...and at the top edge
-SKY_GLOW = (25.0, 28.0, 70.0, 24.0)  # where the sky is brightest (x, row), and how far it reaches
-HILL = seasons((118, 150, 116), (172, 132, 82), (186, 198, 214))  # far hillside at the top
-HILL_FOOT = seasons((62, 98, 86), (75, 95, 60), (140, 153, 172))  # ...and where it ends
-PINES = seasons((26, 55, 48), (34, 58, 30), (52, 61, 79))  # trees on the far shore
-PINES_LIT = seasons((66, 100, 64), (150, 96, 42), (150, 160, 178))
-MIST = seasons((132, 161, 154), (127, 157, 143), (134, 150, 165))
-DEEP = seasons((70, 120, 115), (69, 110, 100), (90, 106, 124))  # water by the far shore
+DEEP =seasons((70, 120, 115), (69, 110, 100), (90, 106, 124))  # water by the far shore
 OPEN = seasons((84, 162, 160), (60, 136, 139), (104, 119, 137))  # open water
 NEAR = seasons((42, 105, 112), (36, 95, 105), (38, 50, 74))  # water by the near shore
 SHINE = seasons((229, 248, 233), (190, 228, 208), (150, 165, 185))  # the sun on the water
@@ -256,8 +246,8 @@ class Lakeside(Scene):
         self.shore = along(SHORE, col)
         self.trunk_x = along(TRUNK, np.arange(H))
         self.trunk = (x >= self.trunk_x[:, None] - 0.5) & (y < ROOTS)
-        jag = hash2(col, col * 0 + 1, seed + 1)
-        self.tops = TREETOPS + 2.2 * (value2(col * 0.45, col * 0, seed + 2) - 0.5) + 1.4 * jag
+        self.far = FarSide(WATER, W)  # sky, hills and the far shore, in each season
+        self.tops = self.far.tops
         self.water = (y >= WATER) & (y < self.shore[None, :]) & ~self.trunk
         self.land = (y >= self.shore[None, :]) & ~self.trunk
         # a few tables of fixed random numbers, one value per dot or per particle
@@ -440,34 +430,14 @@ class Lakeside(Scene):
         return 0.7 * math.sin(turns(t, 9)) + 0.3 * math.sin(turns(t, 23) + 1.3)
 
     def backdrop(self, t: float, cold: float) -> np.ndarray:
-        x, y = self.XX, self.YY
-        ridge = 37.0 + 3.0 * (value2(x[0] * 0.05, x[0] * 0, self.seed + 17) - 0.5) * 2
-        depth = np.clip((y - ridge[None, :]) / (TREETOPS - ridge[None, :]), 0.0, 1.0)[..., None]
-        hill = self.tone(HILL) + (self.tone(HILL_FOOT) - self.tone(HILL)) * depth
-        gx, gy, rx, ry = SKY_GLOW
-        glow = np.exp(-(((x - gx) / rx) ** 2) - ((y - gy) / ry) ** 2)[..., None]
-        sky = self.tone(SKY_FAR) + (self.tone(SKY) - self.tone(SKY_FAR)) * glow
-        high = np.clip(1.0 - y / 10.0, 0.0, 1.0)[..., None]  # the sky deepens towards the top
-        sky = sky + (self.tone(SKY_HIGH) - sky) * high
-        over = np.clip(ridge[None, :] - y + 0.5, 0.0, 1.0)[..., None]
-        img = (hill * (1 - over) + sky * over).astype(F32)
-        # a warm glow under the leaves where the sun gets through
-        glow = np.exp(-(((x - SUN[0]) / 9) ** 2) - ((y - SUN[1] - 4) / 5) ** 2) * (1 - cold)
-        return img + glow[..., None] * (RAY - img) * 0.8
+        self.mix = season_mix(t)  # the far shore is drawn next, in the same mix
+        img = np.empty((H, W, 3), F32)
+        img[:WATER] = self.far.sky_and_hills(self.mix)
+        img[WATER:] = img[WATER - 1]  # the water and the land are drawn over these rows
+        return img
 
     def far_shore(self, img: np.ndarray, cold: float) -> np.ndarray:
-        x, y = self.XX, self.YY
-        pines = (y >= self.tops[None, :]) & (y < 79)
-        speck = fbm(x * 0.7, y * 0.9, self.seed + 18)
-        lit = np.clip((speck - 0.55) * 3.0, 0.0, 1.0)[..., None]
-        if cold > 0:  # snow caught in the far trees
-            lit = lit + cold * (self.r1 > 0.86)[..., None] * 0.8
-        trees = self.tone(PINES) + (self.tone(PINES_LIT) - self.tone(PINES)) * lit
-        img = np.where(pines[..., None], trees, img)
-        haze = (y >= 79) & (y < WATER)
-        k = np.clip((y - 78) / 7.0, 0.0, 1.0)[..., None] ** 1.5
-        mist = self.tone(PINES) + (self.tone(MIST) - self.tone(PINES)) * k
-        return np.where(haze[..., None], mist, img).astype(F32)
+        return self.far.paint_shore(img, self.mix)
 
     def lake(self, img: np.ndarray, t: float, cold: float) -> np.ndarray:
         x, y = self.XX, self.YY
