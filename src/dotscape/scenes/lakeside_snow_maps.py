@@ -1,13 +1,13 @@
-"""Measured snow on the lakeside's meadow: one letter for each dot, rows 122-161.
+"""Measured snow on the lakeside's meadow: one letter per dot, rows 122-161.
 
-Each map was read from the original's frames, a tenth of a second apart. Where the original's
-caption hides the meadow (rows 148 and below, columns 0-95) and where the trunk stands, the
-letters are 0 and the scene lays its own snow.
+The maps were read from the original's frames, 0.1 s apart. Under the original's caption
+(rows 148 and below, columns 0-95) and at the trunk, the letters are 0 and the scene lays its
+own snow.
 """
 
 # fmt: off
-# how white the snow lies in deep winter: a letter 0-9, a-z is a level from 0 (the blue of the
-# hollows) to 35 (open snow in full light) along the snowfield's colours, divided by 35
+# How white the snow lies in deep winter: a letter 0-9, a-z is a level from 0 (the blue of
+# the hollows) to 35 (open snow in full light) along the SNOWFIELD colours.
 SNOW_LIGHT = (
     "ejfenngmsotprnqnponotptonmglkkfheiedggngmkmfmmklngpopopprjrpsrusurss"
     "uqtqtqsptprospspsososprmrproqnsmrorlrosrrm0000000000000000000000000",
@@ -90,8 +90,8 @@ SNOW_LIGHT = (
     "00000000000000000000000000000000000000000000000000000000000000000000"
     "000000000000000000000000000083636271325152636252748a7589a6bfdfbfdfe",
 )
-# when each dot is half white with fresh snow: letter k (base 62: 0-9, a-z, A-Z) says
-# 13.3 + k / 20 seconds
+# Second at which each dot is half white with fresh snow: 13.3 + k / 20 for letter k
+# (base 62: 0-9, a-z, A-Z).
 SNOW_SETTLES = (
     "khhdcfafdcfhfdgkfjhjjkhehemdcaeffdcedgdbbijfb8dochjjihkhnlnnlknnrptr"
     "rtmpnkjhmppijnuprurpmljhijllfjjffa888af9eh0000000000000000000000000",
@@ -174,7 +174,7 @@ SNOW_SETTLES = (
     "00000000000000000000000000000000000000000000000000000000000000000000"
     "0000000000000000000000000000Cstststupllikllkihsmlnmlpppllqlrjjjdkdj",
 )
-# when each dot's snow is half melted: letter k says 19.4 + k / 20 seconds
+# Second at which each dot's snow is half melted: 19.4 + k / 20 for letter k.
 SNOW_THAWS = (
     "effhihlgjigghihfgdgfecghghdijnhhhhihhhhjiffgijigifeeefefccaabcab8987"
     "86aaaddfdaaec98a888addddfdedgeehgkkkljhihf0000000000000000000000000",

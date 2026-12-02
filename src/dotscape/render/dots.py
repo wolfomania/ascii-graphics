@@ -1,4 +1,4 @@
-"""Turn a low-resolution image into a grid of glowing round dots."""
+"""Turn a low-resolution image into a grid of round dots."""
 
 from __future__ import annotations
 
@@ -27,8 +27,8 @@ def dot_mask(
 ) -> np.ndarray:
     """(height, width) brightness of a screen of dots ``pitch`` pixels apart.
 
-    1 within ``inner`` of each dot centre, easing down to ``gap`` at ``outer``
-    (both measured in pitches), so a fractional pitch still gives round dots.
+    Brightness is 1 within ``inner`` of each dot centre and eases down to ``gap`` at
+    ``outer``. Both distances are in pitches.
     """
     w, h = size
     d = np.hypot(dot_offsets(w, pitch)[None, :], dot_offsets(h, pitch)[:, None])
@@ -43,12 +43,10 @@ def _to_surface(img: np.ndarray) -> pygame.Surface:
 
 
 class DotRenderer:
-    """Draws each pixel of a small image as a dot, with haze and bloom between them.
+    """Draws each pixel of a small image as a dot, with haze and bloom.
 
-    ``pitch`` may be fractional (720 / 135 = 5.33 px, say): every screen pixel
-    shows the cell it falls in, and the dot mask is computed from its exact
-    offset to that cell's centre. ``haze`` lets a little colour bleed into the
-    gaps; ``bloom`` makes bright dots glow.
+    ``pitch`` is the dot spacing in screen pixels and may be fractional (720 / 135 = 5.33 px).
+    ``haze`` scales the colour that bleeds into the gaps; ``bloom`` scales the glow of bright dots.
     """
 
     def __init__(

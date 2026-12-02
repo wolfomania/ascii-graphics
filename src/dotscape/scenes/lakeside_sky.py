@@ -1,10 +1,7 @@
-"""Lakeside's far side: the sky, the hills behind the lake and the tree line along its far shore.
+"""The far side of the lake: the sky, the hills behind it and the tree line on its far shore.
 
-None of it moves. The sky's shape is worked out once, when the scene is built, and each frame
-colours it from keyframes measured through the year. The hills and the far shore are painted
-once for each season, and a frame mixes the three by how far the year has turned
-(``season_mix``). Every number was measured from the original. In every table of seasons they
-come in the scene's order: summer (spring looks the same), autumn, winter.
+Nothing here moves. Every number was measured from the original. Tables of seasons run summer
+(spring looks the same), autumn, winter.
 """
 
 from __future__ import annotations
@@ -15,12 +12,12 @@ from ..cells import along, blobs
 
 F32 = np.float32
 SUMMER, AUTUMN, WINTER = range(3)
-LOOP = 21.0  # seconds in one year, as in the scene
+LOOP = 21.0  # seconds in the year; equal to LOOP in lakeside_time
 
 # fmt: off
-# ---- the year, as (second, share) keyframes joined by straight lines ---------------
-# The sky and hills turn more slowly than the water: autumn comes in over 1.7 s, winter
-# over 2.7 s, and winter goes out again over 1.8 s.
+# ---- the year: (second, share) keyframes joined by straight lines ---------------------
+# COLD_AT is the share of winter and TURN_AT the share of autumn in the rest, each from 0 to 1,
+# in the sky, hills and far shore (``season_mix``).
 TURN_AT = ((0.0, 0.0), (5.4, 0.0), (5.6, 0.07), (5.8, 0.17), (6.0, 0.31), (6.2, 0.55),
            (6.4, 0.69), (6.6, 0.86), (6.8, 0.94), (7.0, 0.98), (7.3, 1.0), (16.0, 1.0),
            (17.0, 0.0), (21.0, 0.0))
@@ -29,14 +26,13 @@ COLD_AT = ((0.0, 0.0), (12.2, 0.0), (12.4, 0.06), (12.7, 0.26), (13.0, 0.52), (1
            (19.8, 0.72), (20.0, 0.51), (20.2, 0.38), (20.4, 0.26), (20.6, 0.17), (20.8, 0.11),
            (21.0, 0.0))
 
-# ---- sky -----------------------------------------------------------------------
-# the sky's colours through the year, as (second, colour at the top edge, away from the sun,
-# where the sky is brightest, and the tint of the sun's halo: light it adds or, below zero,
-# takes away), joined by straight lines and wrapping at LOOP. Each was fitted, a quarter second
-# at a time, to the dots where the original's sky shows through the tree: yellower around the
-# sun in summer, warm there in early autumn, cooling as the leaves come down, grey in spring.
-# From 9.5 to 12 s the sky turns in a straight line: the warmth seen through the crown then is
-# the falling leaves', and the sky behind them stays mint, as the original's big hole shows
+# ---- sky ---------------------------------------------------------------------------
+# keyframes (second, top-edge colour, colour away from the sun, colour where the sky is
+# brightest, halo tint), joined by straight lines and wrapping at LOOP. Colours are (red, green,
+# blue) out of 255. The halo tint is the light the sun's halo adds, negative where it takes
+# light away. The keys were fitted at quarter-second steps to the dots where the original's sky
+# shows through the tree. There are no keys between 9.5 s and 12 s: the warmth seen through the
+# crown then is falling leaves, and the sky behind them stays mint
 SKY = ((0.0, (145, 207, 172), (141, 162, 74), (215, 253, 232), (-9, -17, -44)),  # summer
        (5.5, (145, 207, 172), (141, 162, 74), (215, 253, 232), (-9, -17, -44)),
        (6.0, (150, 201, 170), (141, 149, 101), (222, 254, 228), (5, -20, -42)),
@@ -60,27 +56,28 @@ SKY = ((0.0, (145, 207, 172), (141, 162, 74), (215, 253, 232), (-9, -17, -44)), 
        (20.25, (155, 173, 170), (129, 137, 122), (202, 222, 199), (12, 15, 17)),
        (20.5, (150, 194, 167), (109, 126, 85), (201, 230, 200), (15, 15, 14)),
        (20.75, (150, 204, 169), (119, 139, 86), (220, 254, 232), (-6, -10, -27)))
-SKY_GLOW = (25.0, 28.0, 70.0, 24.0)  # where the sky is brightest (x, row), and how far it reaches
+SKY_GLOW = (25.0, 28.0, 70.0, 24.0)  # brightest sky: centre (x, row), reach across, reach down
 SKY_TOP = 10.0  # rows over which the sky turns to its top-edge colour
 HALO = (22.0, 23.0, 14.0)  # the sun's halo behind the crown: middle (x, row) and reach
-SUN = (70.0, 35.0, 10.0, 6.0)  # warm patch where the light breaks through: x, row, reach, reach
+# warm patch where the light breaks through: centre (x, row), reach across, reach down
+SUN = (70.0, 35.0, 10.0, 6.0)
 SUN_GLOW = ((30, 17, 32), (34, 8, 2), (0, 0, 0))  # what it adds to the sky, by season
 
 # ---- hills ---------------------------------------------------------------------
 # top of the hills, as (x, row); above it the sky shows
 RIDGE = ((0, 44), (14, 42), (30, 43), (40, 42), (47, 38), (52, 37), (77, 37), (78, 36),
          (92, 36), (100, 39), (112, 44), (135, 44))
-# summer and autumn: brightness of the hillside down the rows, a lighter strip of it
-# (x, row, reach across, reach down, brightness), then each colour channel as
-# (slope, offset) against that brightness
+# summer and autumn: the hillside's brightness at each of HILL_ROWS, and a lighter strip of it as
+# (x, row, reach across, reach down, brightness). HILL_RAMP, for every season, gives each colour
+# channel out of 255 as (slope, offset) against that brightness
 HILL_ROWS = (37, 48, 56, 67)
 HILL_LEVEL = ((121.3, 107.0, 94.2, 80.4), (116.1, 101.7, 94.9, 75.4))
 HILL_STRIP = ((53.5, 61.0, 5.5, 20.0, 38.0), (53.5, 61.0, 5.5, 20.0, 29.7))
 HILL_RAMP = (((1.119, -29.74), (1.046, 12.99), (0.836, 16.75)),
              ((1.546, -41.81), (0.819, 31.41), (0.636, 10.40)),
              ((0.934, -2.73), (0.950, 5.47), (1.116, -2.74)))
-# winter: the hills are soft masses of cloud and snow, a brightness that falls with the
-# rows plus light and dark patches (x, row, reach across, reach down, brightness)
+# winter: the hills' brightness at each of MASS_ROWS, plus light and dark patches as
+# (x, row, reach across, reach down, brightness)
 MASS_ROWS = (36, 46, 56, 68)
 MASS_LEVEL = (187.4, 174.3, 159.5, 134.4)
 MASS_SPOTS = ((25.1, 44.5, 4.7, 18.7, 38.8), (108.1, 62.5, 9.7, 7.3, 45.0),
@@ -91,10 +88,11 @@ MASS_SPOTS = ((25.1, 44.5, 4.7, 18.7, 38.8), (108.1, 62.5, 9.7, 7.3, 45.0),
               (85.3, 64.5, 5.0, 3.0, 14.8), (15.9, 53.6, 5.5, 14.7, 41.0))
 
 # ---- far shore -----------------------------------------------------------------
-# first row of trees in each column, as a hex digit past row 60
+# first row of trees in each column, as 60 plus a hex digit
 TOPS = ("c989adcbbeb9caaabddedce9abcbbbca9abfcbbba9ccbacedbaacafabcaaa989989aaa98888887a7"
         "8888abdca998778887aa87898889a98988")
-# colour down the rows, by channel: tree body, then haze thickening to the mist line
+# per season and colour channel, out of 255, at each of SHORE_ROWS: tree body, then haze
+# thickening to the mist line
 SHORE_ROWS = (70, 73, 76, 78, 80, 82, 84, 85)
 SHORE = ((((37, 38, 37, 52, 71, 95, 114, 129),
            (68, 64, 65, 84, 108, 132, 151, 159),
@@ -105,11 +103,11 @@ SHORE = ((((37, 38, 37, 52, 71, 95, 114, 129),
           ((60, 52, 52, 66, 94, 115, 131, 127),
            (69, 60, 62, 78, 108, 129, 145, 142),
            (85, 77, 79, 96, 126, 144, 161, 157))))
-# ...and how much darker it is to the right: from the left of x = 10 to the right of x = 110
+# per season, the colour shift (red, green, blue) at the right end of SHORE_SPAN, and the opposite
+# shift at its left end: negative values darken the shore towards the right
 SHORE_SLOPE = ((-16.6, -17.0, -2.9), (-28.5, -18.4, -8.8), (-5.1, -3.0, -1.2))
-SHORE_SPAN = (10.0, 110.0)
-# snow caught in the winter trees, one hex number per row from SPECK_ROW: the bit for
-# column x is bit 113 - x
+SHORE_SPAN = (10.0, 110.0)  # columns of the left and right ends
+# snow clumps in the winter trees: one hex number per row from SPECK_ROW; column x is bit 113 - x
 SPECK_ROW = 68
 SPECKS = ("00000000000000000020080010000", "000000000000000040054400a0050",
           "000000000000000400c1400103804", "00000000000000008200020240080",
@@ -124,7 +122,7 @@ SPECK_COLOUR = ((72, (148, 158, 175)), (78, (150, 161, 179)), (82, (159, 172, 18
 
 
 def season_mix(t: float) -> np.ndarray:
-    """Share of summer, autumn and winter in the sky and hills at second ``t``."""
+    """Shares of summer, autumn and winter in the sky, hills and far shore at second ``t``."""
     t %= LOOP
     cold = float(np.interp(t, *zip(*COLD_AT, strict=True)))
     autumn = float(np.interp(t, *zip(*TURN_AT, strict=True))) * (1.0 - cold)
@@ -138,7 +136,10 @@ def grid(rows: int, width: int) -> tuple[np.ndarray, np.ndarray]:
 
 
 def tree_tops(width: int) -> np.ndarray:
-    """Row of the first tree in each column; columns past the measured ones repeat the last."""
+    """Row of the first tree in each column.
+
+    Columns past the measured ones repeat the last 14 measured rows in turn.
+    """
     rows = [60.0 + int(c, 16) for c in TOPS]
     tail = rows[-14:]
     rows += [tail[i % len(tail)] for i in range(max(0, width - len(rows)))]
@@ -159,7 +160,7 @@ def sky_colours(t: float) -> np.ndarray:
     """(4, rgb): the sky's colour at the top edge, away from the sun and in its glow at ``t``,
     and the light the sun's halo adds."""
     times = [SKY[-1][0] - LOOP, *(k[0] for k in SKY), SKY[0][0] + LOOP]
-    keys = np.array([k[1:] for k in (SKY[-1], *SKY, SKY[0])], F32) / 255  # (n, 3, 3)
+    keys = np.array([k[1:] for k in (SKY[-1], *SKY, SKY[0])], F32) / 255  # (n, 4, 3)
     flat = keys.reshape(len(times), -1)
     now = [np.interp(t % LOOP, times, flat[:, k]) for k in range(flat.shape[1])]
     return np.array(now, F32).reshape(4, 3)
@@ -241,7 +242,7 @@ class FarSide:
         return self.shape @ sky_colours(t) + self.spot * sun
 
     def sky_and_hills(self, t: float, mix: np.ndarray) -> np.ndarray:
-        """The sky at second ``t``, and the hills for a mix of seasons (see ``season_mix``)."""
+        """The sky at second ``t`` with the hills over it, for the season shares in ``mix``."""
         hills = np.tensordot(mix, self.hills, axes=1)
         out = self.sky(t, mix) * (1.0 - self.cover) + hills * self.cover
         return np.clip(out, 0.0, 1.0).astype(F32)

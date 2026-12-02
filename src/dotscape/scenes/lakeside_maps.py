@@ -1,8 +1,7 @@
-"""Measured maps of the lakeside: rows of digits or letters, one for each patch or each dot.
+"""Maps of the lakeside, measured from the original: rows of digits or letters.
 
-Each map was read from the original. The meadow maps hold one digit for each patch of dots
-and are smoothed between patches when the scene looks them up; the crown's light holds one
-letter for each dot.
+A meadow map holds one digit (0-9) per patch of dots; the scene interpolates between patches.
+A crown map holds one letter per dot.
 """
 
 from __future__ import annotations
@@ -12,8 +11,8 @@ import string
 import numpy as np
 
 # fmt: off
-# when the shade leaves each 4x4 patch of the meadow (rows 121-164, columns 0-119) as the
-# leaves fall: 0 = by 8.5 s, or never in shade ... 9 = at 13 s, the last to go
+# when the shade leaves each 4x4 patch of the meadow (rows 121-164, columns 0-119):
+# 0 = by 8.5 s, or never in shade ... 9 = at 13 s
 SHADE_ORDER = (
     "000000000000000000455543223300",
     "000000000000344457866654554323",
@@ -27,8 +26,8 @@ SHADE_ORDER = (
     "344000000000003345543333000000",
     "230000000000000135554334200000",
 )
-# how brightly the winter snow lies in each 5x5 patch of the meadow (rows 116-165, columns
-# 0-134): 0 = in blue shadow ... 9 = white
+# winter snow brightness in each 5x5 patch of the meadow (rows 116-165, columns 0-134):
+# 0 = in blue shadow ... 9 = white
 DRIFT_LEVELS = (
     "666666555666655455445644555",
     "567766555566777777776665665",
@@ -41,9 +40,8 @@ DRIFT_LEVELS = (
     "555433222334555542111111233",
     "554433223334555531111111223",
 )
-# how much summer sun reaches each 2x2 patch of the meadow (rows 122-161, columns 0-135),
-# from 0 = deep shade under the tree to 9 = full sun; where the caption hides the original,
-# the shape of the sun is guessed
+# summer sun on each 2x2 patch of the meadow (rows 122-161, columns 0-135): 0 = deep shade
+# under the tree ... 9 = full sun; guessed where the caption hides the original
 SUN_MAP = (
     "78889998999999999887787899986668887431000000000010013250000000000000",
     "58889999999998988666667765655556767442000000000121022120000000000000",
@@ -66,9 +64,9 @@ SUN_MAP = (
     "20121489999999999999999887887763111110002210110034578999877540134253",
     "00001589988999989999999999999995211010011001121004467999887410244346",
 )
-# when the snow settles on each 2x2 patch of the meadow (rows 116-161, columns 0-135): the
-# moment the patch is half white, from 0 = first to 9 = last; the scene's SETTLE gives the
-# seconds. Under the caption, where the original is hidden, the times are guessed.
+# when the snow settles on each 2x2 patch of the meadow (rows 116-161, columns 0-135), as the
+# moment the patch is half white: 0 = first ... 9 = last, scaled to the seconds in SETTLE;
+# guessed where the caption hides the original
 SNOW_ARRIVES = (
     "43233343464442223231124344334666776777757553457744456444544432322121",
     "34434433444244233321132442454477777776656756566657554446455345323223",
@@ -94,8 +92,8 @@ SNOW_ARRIVES = (
     "67675556454243343443453455456666676756676566777787776555545655444423",
     "56775655545343534525555364546676655455677677677677775444355566664344",
 )
-# ...and the moment it is half melted again in spring, from 0 = first to 9 = last; the
-# scene's THAW gives the seconds
+# when the snow is half melted on the same patches as SNOW_ARRIVES: 0 = first ... 9 = last,
+# scaled to the seconds in THAW
 SNOW_MELTS = (
     "65456565675675457675557665333321310223325232323412334455433444666565",
     "56656764555467467666576664542122111222333233333333345554454357666657",
@@ -125,10 +123,9 @@ SNOW_MELTS = (
 
 
 # fmt: off
-# how much light each dot of the willow's crown catches (rows 0-47, all 135 columns), one
-# base-36 letter a dot: 0 = deepest shade ... z = full sun. Read from the original's
-# leaves in summer and early autumn; where the original shows sky or water there, the
-# scene draws no leaf
+# light on each dot of the willow's crown (rows 0-47, columns 0-134), one base-36 letter per
+# dot: 0 = deepest shade ... z = full sun. Read from the original's leaves in summer and
+# early autumn; the scene draws no leaf where the original shows sky or water
 CROWN_LIGHT = (
     "qlojgigghg98cba4a8fd23222322234b8bhlqrttuvvttttrmhlijmkmlklkijjidffh"
     "ffb99dghhfbadchifmnnrsppuvwyxzyzyzyzyzyzyyolnvxvwxxxxxwutuutqptsuvw",
@@ -231,10 +228,9 @@ CROWN_LIGHT = (
 
 
 # fmt: off
-# when each dot of the crown loses its leaf (rows 0-47, all 135 columns): letter k, read
-# in base 62, says the leaf falls in the tenth of a second before LEAF_DROP + k / 10. Read
-# from the original's frames, a tenth of a second apart, as the first in which each dot
-# looks more like the bare tree than like a leaf
+# when each dot of the crown loses its leaf (rows 0-47, columns 0-134): base-62 letter k means
+# the tenth of a second before LEAF_DROP + k / 10. Read from the original's frames, 0.1 s
+# apart, as the first in which the dot looks more like the bare tree than like a leaf
 LEAVES_FALL = (
     "0XWf9OQFGpwio3gwxpqRrHFWYrf0UHHzQjNaiN9ZsNvjEvw8ZXNBbAAtgEZWtboTPEFj"
     "eC8NwUTXSuDnofgtWIHyxoguhJMwDpvy0000000000ZXnvvuIEqCkRw7MjsakubGlcd",
@@ -337,10 +333,9 @@ LEAVES_FALL = (
 
 
 # fmt: off
-# when each dot of the crown grows its leaf back in spring (rows 0-47, all 135 columns):
-# letter k says the leaf comes in the tenth of a second before LEAF_RETURN + k / 10. Read
-# from the original as the first frame from which each dot looks more like a leaf than
-# like the bare tree to the end of the year
+# when each dot of the crown grows its leaf back (rows 0-47, columns 0-134): base-62 letter k
+# means the tenth of a second before LEAF_RETURN + k / 10. Read from the original's frames as
+# the first from which the dot looks more like a leaf than like the bare tree to the year's end
 LEAVES_RETURN = (
     "jc9eg4376b9dbie99bb3b6798aej26683d4gd4g963de8a9g9736f88ae769afc2476d"
     "d8g894e74c7ccge8c659ede9f65ebhdahjjjjjjjj89ba9fca712685c7d9g4ed7cff",

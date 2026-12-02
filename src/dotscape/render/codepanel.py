@@ -73,7 +73,7 @@ def highlight(lines: list[str], theme: Theme) -> list[list[Span]]:
     try:
         for tok in tokenize.generate_tokens(io.StringIO(source).readline):
             colour = _token_colour(tok, previous, theme)
-            if colour:  # a docstring may cover several rows: mark each one
+            if colour:
                 for row in range(tok.start[0], min(tok.end[0], len(lines)) + 1):
                     start = tok.start[1] if row == tok.start[0] else 0
                     end = tok.end[1] if row == tok.end[0] else len(lines[row - 1])
@@ -168,6 +168,5 @@ class CodePanel:
             num = self.font.render(f"{idx + 1:>{digits}d}", True, th.gutter)
             surf.blit(num, (m.gutter, y + number_y))
             surf.blit(self._rows[idx], (m.code, y))
-        # the title bar goes on last so scrolled rows never cover it
         self._header(surf, fps, blink)
         return surf

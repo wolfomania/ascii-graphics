@@ -1,9 +1,8 @@
-"""The light on the lake: shafts of sun, the sun's glare, its sparkles and the water's colours.
+"""Light on the lake: sun shafts, the sun's glare and sparkles, and the water's colours.
 
-Every function here is pure and vectorised. The scene calls ``shaft_cover``, ``glare_field`` and
-``sparkle_odds`` once, when it is made. For every frame it mixes the seasons (``season_mix``),
-reads colour tables by row (``by_row``), flickers the glare (``flicker``) and draws the sparkles of
-the moment (``sparkles``).
+Every function is pure. Tables of seasons run summer, autumn, winter. The scene calls
+``shaft_cover``, ``glare_field``, ``by_row`` and ``sparkle_odds`` once, when it is built; each
+frame it calls ``season_mix``, ``track``, ``flicker`` and ``sparkles``.
 """
 
 from __future__ import annotations
@@ -16,32 +15,32 @@ import numpy as np
 from ..noise import hash2, value2
 
 F32 = np.float32
-Keys = Sequence[Sequence[float]]  # looping tracks, or a table of numbers per row
-YEAR = 21.0  # seconds in the scene's year, as in the scene itself
-VALUE_SPREAD = 0.215  # standard deviation of value2's values at steps far wider than a dot
+Keys = Sequence[Sequence[float]]  # a track's (second, amount) keys, or a table of numbers
+YEAR = 21.0  # seconds in the year; equal to LOOP in lakeside_time
+VALUE_SPREAD = 0.215  # standard deviation of value2 on lattice steps far wider than a dot
 
 # fmt: off
-# ---- the year, as looping (second, amount) keys joined by straight lines ---------
-# Each track starts at its first key and ends one year later at the same amount. The lake's
-# colours, the shafts and the sun each change season at their own moments in the original.
+# ---- the year: looping tracks of (second, amount) keys, see ``track`` ---------------
+# *_COLD is the share of winter and *_TURN the share of autumn in the rest, each from 0 to 1
+# (``season_mix``). The water, the shafts and the sun turn at their own seconds in the original.
 WATER_TURN = ((5.5, 0.0), (5.9, 0.17), (6.3, 0.6), (7.3, 0.68), (7.7, 1.0), (14.0, 1.0),
-              (15.0, 0.0), (26.5, 0.0))  # water: summer colours to autumn's
+              (15.0, 0.0), (26.5, 0.0))
 WATER_COLD = ((12.5, 0.0), (12.8, 0.28), (13.0, 0.49), (13.2, 0.69), (13.4, 1.0), (19.6, 1.0),
-              (20.0, 0.41), (20.4, 0.27), (20.9, 0.17), (21.4, 0.0), (33.5, 0.0))  # ...to winter's
+              (20.0, 0.41), (20.4, 0.27), (20.9, 0.17), (21.4, 0.0), (33.5, 0.0))
 SHAFT_TURN = ((5.4, 0.0), (6.0, 0.5), (6.9, 1.0), (14.0, 1.0), (15.0, 0.0), (26.4, 0.0))
 SHAFT_COLD = ((12.6, 0.0), (13.0, 0.1), (13.3, 0.5), (13.8, 1.0), (19.5, 1.0), (20.9, 0.0),
               (33.6, 0.0))
 
-# ---- shafts of light: straight bands that widen downwards ------------------------
-# where each band crosses SHAFT_ROW: left edge, its slope in columns per row, right edge, its
-# slope, the row where it starts to show, and how strong it is next to the first one
+# ---- shafts of light: straight bands ---------------------------------------------
+# per band: left edge, its slope, right edge, its slope, first row shown, peak coverage; edges
+# are columns at SHAFT_ROW and slopes are columns per row
 SHAFT_ROW = 86
 SHAFTS = ((91.72, 0.4577, 100.75, 0.5592, 36.0, 1.0),
           (56.12, 0.1371, 63.07, 0.2196, 44.0, 1.0),
           (23.3, -0.12, 28.8, -0.10, 78.0, 0.9),
           (2.2, -0.35, 8.2, -0.35, 78.0, 0.7))
-SHAFT_FADE = 6.0  # rows over which a band fades in
-# the light the bands add (red, green, blue out of 255) at a few rows, in each season
+SHAFT_FADE = 6.0  # rows over which a band fades in from its first row
+# light the bands add, per season: (red, green, blue) out of 255 at each row of LIGHT_ROWS
 LIGHT_ROWS = (36, 50, 64, 78, 86, 92, 98, 104, 110, 118)
 LIGHT = (((20, 19, 19), (24, 23, 23), (26, 28, 27), (28, 31, 27), (30, 28, 23), (38, 30, 24),
           (35, 30, 26), (29, 28, 25), (27, 27, 23), (25, 25, 20)),
@@ -50,7 +49,7 @@ LIGHT = (((20, 19, 19), (24, 23, 23), (26, 28, 27), (28, 31, 27), (30, 28, 23), 
          ((13, 13, 15), (14, 14, 15), (14, 14, 15), (12, 12, 13), (11, 11, 12), (11, 11, 12),
           (10, 11, 11), (12, 13, 14), (10, 11, 13), (9, 12, 15)))
 
-# ---- the water, by row, in each season: (red, green, blue) out of 255 -------------
+# ---- the water, per season: (red, green, blue) out of 255 at each row of WATER_ROWS ------
 WATER_ROWS = (86, 88, 90, 92, 96, 102, 104, 106, 108, 112, 116, 119)
 WATER = (((82, 124, 113), (71, 121, 106), (63, 131, 120), (60, 144, 137), (69, 151, 143),
           (64, 143, 137), (44, 128, 130), (45, 125, 128), (27, 106, 114), (21, 105, 113),
@@ -62,16 +61,17 @@ WATER = (((82, 124, 113), (71, 121, 106), (63, 131, 120), (60, 144, 137), (69, 1
           (83, 98, 122), (75, 89, 112), (66, 80, 105), (60, 73, 96), (44, 57, 79),
           (35, 49, 69), (35, 49, 69)))
 
-# ---- the sun on the water: in each season the bells of the glare (see ``glare_field``) and
-# how strong the glare is when ``GLARE_LEVEL`` is 1
+# ---- the sun on the water ---------------------------------------------------------
+# per season: the bells (core, halo, column) of ``glare_field``, then the glare's strength when
+# ``GLARE_LEVEL`` is 1
 GLARES = (((44.24, 102.04, 14.15, 6.5, 1.0), (47.86, 117.44, 22.54, 13.84, 0.4),
            (43.71, 90.83, 9.06, 7.64, 0.4), 1.21),
           ((43.68, 100.49, 12.69, 3.95, 1.0), (44.55, 117.92, 20.11, 23.57, 0.48),
            (43.01, 91.75, 8.92, 9.73, 0.52), 0.79),
           ((44.24, 102.04, 14.15, 6.5, 1.0), (47.86, 117.44, 22.54, 13.84, 0.4),
            (43.71, 90.83, 9.06, 7.64, 0.4), 1.21))
-# how far the glare lifts the water towards the sun's colour at the core, through the year: more
-# than 1 and the core is flat white; it swells and shrinks with the sun, mostly as the sparkles do
+# (second, level) keys: how far the glare lifts the water at its core towards the sun's colour;
+# above 1 the core is flat white
 GLARE_LEVEL = ((0.0, 0.64), (1.0, 0.64), (1.5, 0.65), (2.0, 0.84), (2.5, 0.88), (3.0, 0.93),
                (3.5, 0.83), (4.0, 0.86), (4.5, 1.0), (5.0, 1.18), (5.5, 1.08), (6.0, 1.04),
                (6.5, 1.11), (7.0, 0.95), (7.5, 0.8), (8.0, 0.75), (8.5, 0.63), (9.0, 0.53),
@@ -80,12 +80,11 @@ GLARE_LEVEL = ((0.0, 0.64), (1.0, 0.64), (1.5, 0.65), (2.0, 0.84), (2.5, 0.88), 
                (16.0, 0.14), (16.5, 0.12), (17.0, 0.09), (17.5, 0.05), (18.0, 0.04), (18.5, 0.03),
                (19.0, 0.0), (19.5, 0.09), (20.0, 0.2), (20.5, 0.5), (20.8, 0.68), (21.0, 0.64))
 GLARE_BOX = (slice(86, 120), slice(8, 88))  # rows and columns the glare can reach
-GLARE_MAX = 1.3  # the glare can lift a dot past the sun's colour: the core burns out to white
-# the glare flickers: broad streaks, long along the rows, a finer shimmer, and a glitter dealt
-# anew with each tenth of a second; each a noise that melts from one pattern into the next
-# (columns and rows per lattice step, seconds per step). STREAK_SHARE is the share of the
-# streaks and shimmer's variance that is streaks, GLITTER_SHARE the share of the flicker's
-# variance that is glitter, and GLARE_FLICKER how far the flicker sways the glare, as a share
+GLARE_MAX = 1.3  # cap on a dot's lift towards the sun's colour; above 1 it passes that colour
+# the glare's flicker adds streaks (long along the rows), a finer shimmer and glitter, each a
+# ``drift`` noise with its own *_STEP. STREAK_SHARE is the share of the variance of streaks plus
+# shimmer that is streaks, GLITTER_SHARE the share of the flicker's variance that is glitter, and
+# GLARE_FLICKER the flicker's standard deviation as a share of the glare
 STREAK_STEP = (10.0, 3.5, 0.6)
 SHIMMER_STEP = (3.0, 1.5, 0.3)
 GLITTER_STEP = (2.0, 1.2, 0.1)
@@ -94,24 +93,24 @@ GLITTER_SHARE = 0.35
 GLARE_FLICKER = 0.25
 SHINES = ((214, 255, 229), (212, 255, 221), (150, 165, 185))  # the sun's colour on the water
 
-# ---- sparkles: where they fall (peak, x, row, half width, half height, floor) -----------
-# as the share of the dots in a frame, fitted to the original
+# ---- sparkles ----------------------------------------------------------------------
+# where they fall, per season: (peak, x, row, half width, half height, floor); peak and floor are
+# shares of the dots in a frame, fitted to the original
 SPOTS = ((0.1566, 44.6, 107.3, 21.5, 12.5, 0.0127),
          (0.1044, 45.1, 105.0, 20.3, 10.9, 0.0133),
          (0.0121, 39.3, 100.2, 11.0, 9.5, 0.0079))
-SLOT = 0.1  # seconds before the sparkles are dealt again
-# the most sparkles that show at once, whatever the caption counts: in the original, more of them
-# than this add nothing to what is seen (they crowd where the glare already shows white)
+SLOT = 0.1  # seconds that a pattern of sparkles lasts
+# the most sparkles drawn at once; the caption's count is not capped
 SPARKLE_CAP = 170
-# how opaque a sparkle is: from half to nearly all of the way to the glint's colour
+# (lowest, highest) opacity of a sparkle's glint colour
 SPARKLE_ALPHA = (0.5, 0.95)
 # fmt: on
 
 
 def track(t: float, keys: Keys) -> float:
-    """A looping track drawn with straight lines between (second, amount) keys.
+    """Value at second ``t`` of a looping track: straight lines between (second, amount) keys.
 
-    The keys run from a first moment to one year later, where the amount must be the same again.
+    The last key is one year after the first and has the same amount.
     """
     t %= YEAR
     if t < keys[0][0]:
@@ -132,10 +131,10 @@ def by_row(
     tables: Sequence[Sequence[Sequence[float]]],
     at: Sequence[float] | np.ndarray,
 ) -> np.ndarray:
-    """Colours of a table at the given rows, for each season: shape (seasons, len(at), 3).
+    """Colours of a table at the rows ``at``, for each season: shape (seasons, len(at), 3).
 
-    ``tables`` holds one (red, green, blue) triple out of 255 for every row in ``rows``, for each
-    season; the colours in between are joined by straight lines and come out in [0, 1].
+    ``tables`` holds, for each season, one (red, green, blue) triple out of 255 per row in
+    ``rows``; colours between rows are joined by straight lines. Results are in [0, 1].
     """
     seasons = np.asarray(tables, F32) / 255
     out = np.empty((len(seasons), len(at), 3), F32)
@@ -146,11 +145,10 @@ def by_row(
 
 
 def shaft_cover(x: np.ndarray, y: np.ndarray, shafts: Keys = SHAFTS) -> np.ndarray:
-    """How much of every dot the bands of light cover, as float32 in [0, 1].
+    """How much of each dot the bands of light cover, as float32 in [0, 1].
 
-    A band has straight edges and a soft rim of one dot (a dot on an edge is half covered); it
-    fades in over ``SHAFT_FADE`` rows from where it starts. Where bands meet, the stronger one
-    counts.
+    A band has straight edges and a rim one dot wide: a dot on an edge is half covered. Where
+    bands overlap, the stronger counts.
     """
     out = np.zeros(x.shape, F32)
     row = y - SHAFT_ROW
@@ -169,10 +167,10 @@ def glare_field(
     halo: Sequence[float],
     column: Sequence[float],
 ) -> np.ndarray:
-    """The sun's reflection before it is scaled, as float32.
+    """The sun's reflection before scaling, as float32: the sum of three bells.
 
-    Three bells, each given as (x, row, half width, half height, share of the core's strength):
-    the core itself, a wide faint halo, and a tall narrow column that reaches up to the far shore.
+    Each bell is (x, row, half width, half height, share of the core's strength): the core, a wide
+    faint halo and a tall narrow column that reaches up to the far shore.
     """
     out = np.zeros(x.shape, F32)
     for cx, cy, rx, ry, share in (core, halo, column):
@@ -188,12 +186,11 @@ def drift(
     step: Sequence[float],
     cache: dict | None = None,
 ) -> np.ndarray:
-    """Noise with unit spread that melts from one pattern into the next as time passes.
+    """Noise with mean 0 and standard deviation 1 that blends from one pattern to the next.
 
-    ``step`` gives the columns and rows of the noise's lattice and the seconds that a pattern
-    lasts. The year holds a whole number of patterns, so the noise joins up at the loop. A pattern
-    is the same whenever it is asked for, so a ``cache`` (a dict kept by the caller for one fixed
-    ``x`` and ``y``) can hold the patterns already made; it never changes the result.
+    ``step`` is (columns per lattice step, rows per lattice step, seconds per pattern); the year
+    must hold a whole number of patterns. ``cache`` is a dict that the caller keeps for one fixed
+    ``x`` and ``y``; it holds the patterns already made and never changes the result.
     """
     patterns = round(YEAR / step[2])
     cycle = (t % YEAR) / step[2]
@@ -210,7 +207,7 @@ def drift(
             cache[(seed, step, k)] = field
         return field
 
-    # the blend of two patterns is calmer than either: bring its spread back to that of one
+    # rescale: a blend of two patterns has hypot(1 - ease, ease) times the spread of one
     blend = (1.0 - ease) * pattern(first) + ease * pattern(first + 1)
     return ((blend - 0.5) / (VALUE_SPREAD * math.hypot(1.0 - ease, ease))).astype(F32)
 
@@ -218,8 +215,7 @@ def drift(
 def flicker(
     x: np.ndarray, y: np.ndarray, t: float, seed: int, cache: dict | None = None
 ) -> np.ndarray:
-    """Flicker for the glare with unit spread, as float32: broad streaks, a finer shimmer and a
-    glitter that changes with every tenth of a second."""
+    """Glare flicker as float32 with mean 0 and standard deviation 1: streaks, shimmer, glitter."""
     streaks = drift(x, y, t, seed, STREAK_STEP, cache)
     shimmer = drift(x, y, t, seed + 1, SHIMMER_STEP, cache)
     glitter = drift(x, y, t, seed + 2, GLITTER_STEP, cache)
@@ -228,10 +224,9 @@ def flicker(
 
 
 def sparkle_odds(x: np.ndarray, y: np.ndarray, spots: Keys = SPOTS) -> np.ndarray:
-    """Odds that a sparkle falls on or before each dot of a list, for each season.
+    """Odds that a sparkle falls on or before each dot of a list, for each season, as float64.
 
-    ``x`` and ``y`` list the dots of water. Each season has its own share per dot: a bell
-    around the glare and a floor all over; the odds are running totals ending at 1, float64.
+    ``x`` and ``y`` list the water dots. Each season's odds are normalised to end at 1.
     """
     odds = np.empty((len(spots), len(x)))
     for s, (peak, cx, cy, rx, ry, floor) in enumerate(spots):
@@ -242,7 +237,7 @@ def sparkle_odds(x: np.ndarray, y: np.ndarray, spots: Keys = SPOTS) -> np.ndarra
 
 
 def slot_of(t: float) -> int:
-    """The number of the pattern of sparkles showing at ``t``; the year holds a whole number."""
+    """Index of the sparkle pattern showing at ``t``; the year holds a whole number of them."""
     return int(((t % YEAR) + 1e-6) / SLOT)
 
 
@@ -251,7 +246,7 @@ def sparkles(
 ) -> tuple[np.ndarray, np.ndarray]:
     """Where ``count`` sparkles fall at ``t`` (indices into the list of water dots) and how opaque.
 
-    Every ``SLOT`` seconds the sparkles are dealt anew from the odds of the seasons in ``mix``.
+    Each sparkle takes its season from the shares in ``mix`` and its dot from that season's odds.
     """
     k = np.arange(count)
     slot = np.full(count, slot_of(t))

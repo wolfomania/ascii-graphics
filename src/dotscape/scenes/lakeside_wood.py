@@ -1,9 +1,8 @@
-"""The willow's wood: its branches as tapered Bézier strokes, and the bark of its trunk.
+"""The willow's branches as tapered Bézier strokes, and the light on its wood and trunk.
 
-Each branch is one cubic Bézier curve with a half thickness at its base and at its tip, so a
-limb narrows as it runs out to its twigs. A stroke is rasterised by dense sampling: many soft
-discs are laid along the curve and each dot keeps the strongest of them. The curves below
-follow the branches of the original, dot by dot.
+Each branch is a cubic Bézier curve with a half thickness at its base and at its tip. A stroke
+is rasterised by sampling soft discs along the curve; each dot keeps the strongest disc. The
+curves follow the branches of the original dot by dot.
 """
 
 from __future__ import annotations
@@ -15,13 +14,13 @@ from ..noise import hash2, value2
 
 F32 = np.float32
 SPACING = 0.3  # dots between the samples along a stroke
-SHARP = 3.0  # how steeply a stroke's coverage falls off past its edge, per dot
-# how much of the sky a branch hides, by its half thickness, as measured in the bare winter crown
+SHARP = 3.0  # coverage lost per dot past a stroke's edge
+# (half thicknesses in dots, shares of the sky a branch hides), measured in the bare winter crown
 OPACITY = ((0.3, 1.0, 1.5, 2.0, 2.6), (0.8, 0.8, 0.83, 0.97, 1.0))
 
 # fmt: off
-# every branch: its four Bézier control points (x, y), then its half thickness at the base
-# and at the tip. Limbs are the thick ones; twigs are thin enough to come out as dotted lines.
+# per branch: four Bézier control points (x, y), then the half thickness in dots at the base and
+# at the tip. Limbs are thick; twigs are thin enough to come out as dotted lines.
 LIMBS = (
     (((111.6, 17.3), (113.0, 17.0), (112.6, 20.3), (114.3, 21.9)), 1.7, 3.3),
     (((116.5, 20.5), (115.9, 20.1), (115.9, 26.4), (117.4, 26.7)), 2.3, 1.6),
@@ -118,9 +117,9 @@ TWIGS = (
 
 
 # fmt: off
-# fine twigs, too thin and too many to trace as strokes: the dots they cross in the bare
-# crown before the snow, as measured. One hex number per row from the top; the bit for
-# column x is bit FINE_WIDTH - 1 - x.
+# fine twigs, too thin and too many to trace as strokes: the dots they cross in the bare crown
+# before the snow, as measured. One hex number per row from the top; column x is bit
+# FINE_WIDTH - 1 - x.
 FINE_WIDTH = 112
 FINE_TWIGS = (
     "600001dc4105d574553558000003",
@@ -164,7 +163,7 @@ FINE_TWIGS = (
 
 
 def fine_twigs(rows: int, width: int, table: tuple[str, ...] = FINE_TWIGS) -> np.ndarray:
-    """Dots crossed by a fine twig, as a (rows, width) mask."""
+    """Mask of the dots crossed by a fine twig, shape (rows, width)."""
     out = np.zeros((rows, width), bool)
     for y, word in enumerate(table[:rows]):
         bits = int(word, 16)
@@ -190,19 +189,18 @@ def stroke(
     out: np.ndarray | None = None,
     width: np.ndarray | None = None,
 ) -> np.ndarray:
-    """Coverage of a tapered stroke along a Bézier curve, crisp like the dots of the original.
+    """Coverage of a tapered stroke along a Bézier curve.
 
-    A dot is covered once it lies within the half thickness of the curve; the edge itself fades
-    over a third of a dot. With ``out`` the stroke is merged into that array, by maximum. With
-    ``width`` the stroke's half thickness is written at each dot it covers, unless a thicker
-    stroke got there first.
+    A dot is covered once it lies within the half thickness of the curve, with an edge softened
+    by ``SHARP``. With ``out``, the stroke is merged into that array by maximum. With ``width``,
+    the stroke's half thickness is written at each dot it covers, unless a thicker stroke is
+    already there.
     """
     length = float(np.hypot(*np.diff(np.asarray(points, F32), axis=0).T).sum())
     u = np.linspace(0.0, 1.0, max(int(length / SPACING) + 2, 8), dtype=F32)
     centre = bezier(points, u)
     radius = base + (tip - base) * u
     cover = np.zeros(x.shape, F32) if out is None else out
-    # only the dots within reach of the curve are worth measuring
     reach = max(base, tip) + 1.0
     lo, hi = centre.min(axis=0) - reach, centre.max(axis=0) + reach
     cols = np.nonzero((x[0] >= lo[0]) & (x[0] <= hi[0]))[0]
@@ -220,7 +218,7 @@ def stroke(
 
 
 def paint(x, y, branches, width: np.ndarray | None = None) -> np.ndarray:
-    """Soft coverage of many branches, the strongest at each dot; ``width`` as for ``stroke``."""
+    """Coverage of many branches, the strongest at each dot; ``width`` as for ``stroke``."""
     cover = np.zeros(x.shape, F32)
     for points, base, tip in branches:
         stroke(x, y, points, base, tip, out=cover, width=width)
@@ -229,8 +227,8 @@ def paint(x, y, branches, width: np.ndarray | None = None) -> np.ndarray:
 
 # ---- branches in front of the leaves ---------------------------------------------------
 # fmt: off
-# where a limb or twig passes in front of the leaves, as measured: the dots on a branch that
-# show wood in over half of the original's summer frames, as (row, first column, last column)
+# dots where a branch passes in front of the leaves: those that show wood in over half of the
+# original's summer frames, as runs of (row, first column, last column)
 FRONT_WOOD = (
     (2, 24, 26), (4, 22, 22), (9, 109, 109), (10, 108, 108), (11, 108, 108), (12, 105, 106),
     (12, 108, 109), (13, 105, 107), (13, 109, 109), (14, 105, 109), (15, 103, 105),
@@ -247,11 +245,11 @@ FRONT_WOOD = (
     (65, 115, 115),
 )
 # fmt: on
-FRONT_COVER = 0.9  # how much of a leafy dot a branch in front of the leaves hides
+FRONT_COVER = 0.9  # share of a leafy dot that a branch in front of the leaves hides
 
 
 def front_wood(rows: int, width: int, runs=FRONT_WOOD) -> np.ndarray:
-    """The dots where a branch passes in front of the leaves, as a boolean table."""
+    """Boolean mask of the dots where a branch passes in front of the leaves."""
     out = np.zeros((rows, width), bool)
     for row, first, last in runs:
         out[row, first : last + 1] = True
@@ -259,19 +257,20 @@ def front_wood(rows: int, width: int, runs=FRONT_WOOD) -> np.ndarray:
 
 
 # ---- light on the wood ---------------------------------------------------------------
-# grey level (0-255) of the trunk's bark every 8 rows, just inside its left edge and in its middle
+# grey level (0-255) of the trunk's bark every 8 rows: SIDE just inside its left edge, MIDDLE in
+# its middle
 SIDE = (57, 44, 30, 38, 52, 52, 47, 47, 36, 24, 24, 22, 22, 19, 39, 56)
 MIDDLE = (32, 25, 16, 13, 13, 13, 18, 16, 14, 13, 12, 12, 12, 16, 13, 19)
-# how much of the side light is left 1, 2, ... 10 dots in from the left edge
+# share of the side light left 1, 2, ... 10 dots in from the left edge
 REACH = tuple(enumerate((1.5, 1.0, 0.85, 0.65, 0.55, 0.55, 0.4, 0.25, 0.1, 0.0), 1))
-BRIGHTEST = 112.0  # the grey level that the bark ramp ends on
+BRIGHTEST = 112.0  # grey level at the bright end of the bark ramp
 
 
 def bark_light(x: np.ndarray, y: np.ndarray, edge: np.ndarray, seed: int) -> np.ndarray:
-    """How bright each dot of the trunk is, from 0 (black) to 1: a lit rim along its left edge,
-    light fading into the shade, and bark that runs lighter and darker in short streaks down it.
+    """Brightness of each trunk dot, from 0 (black) to 1: a lit rim along its left edge, light
+    fading into the shade, and short vertical streaks of lighter and darker bark.
 
-    ``edge`` is the first column of the trunk in every row.
+    ``edge`` is the first column of the trunk in each row.
     """
     u = x - edge[:, None]  # dots in from the left edge
     band = np.arange(len(SIDE)) * 8.0 + 4.0
@@ -279,7 +278,6 @@ def bark_light(x: np.ndarray, y: np.ndarray, edge: np.ndarray, seed: int) -> np.
     middle = np.interp(y[:, :1], band, MIDDLE)
     light = middle + (side - middle) * along(REACH, u)
     light = np.where(u < 0.5, 40.0 + 1.2 * side, light)  # the rim
-    # every column has its own noise, stretched down the trunk, plus some grain on each dot
     streak = (value2(x, y * 0.2, seed) - 0.5) / 0.25
     grain = (hash2(x, y, seed) - 0.5) / 0.29
     lit = light * np.exp(0.22 * (0.8 * streak + 0.6 * grain)) / BRIGHTEST
@@ -287,9 +285,11 @@ def bark_light(x: np.ndarray, y: np.ndarray, edge: np.ndarray, seed: int) -> np.
 
 
 def wood_alpha(wood: np.ndarray, width: np.ndarray) -> np.ndarray:
-    """How much of each dot is wood, given the half thickness of the branch there. In the
-    original only the thick limbs are solid: thinner ones and twigs let some of the sky
-    through, and a rim or a lone dot a little more, the fewer wooden dots touch it."""
+    """Share of each dot that is wood, from the half thickness of the branch there.
+
+    In the original only the thick limbs are solid. Thinner branches and twigs let some sky
+    through, and a dot lets a little more through the fewer wooden dots touch it.
+    """
     solid = wood > 0.5
     touching = np.zeros(wood.shape, F32)
     touching[1:] += solid[:-1]
@@ -301,10 +301,10 @@ def wood_alpha(wood: np.ndarray, width: np.ndarray) -> np.ndarray:
 
 
 def wood_light(wood: np.ndarray, grain: np.ndarray) -> np.ndarray:
-    """How lit each dot of the limbs and twigs is, around 1: brighter along the upper edge,
-    darker underneath, and a little uneven along the length."""
+    """Light on each limb and twig dot, as a factor around 1: brighter on the upper edge, darker
+    underneath, slightly uneven along the length."""
     above, below = np.zeros_like(wood), np.zeros_like(wood)
     above[1:], below[:-1] = wood[:-1], wood[1:]
-    top = np.clip(wood - above, 0.0, 1.0)  # the dot above is bare: the sun lands here
+    top = np.clip(wood - above, 0.0, 1.0)  # the dot above is bare
     underside = np.clip(wood - below, 0.0, 1.0)
     return (1.0 + 0.2 * top - 0.12 * underside + 0.4 * (grain - 0.5)).astype(F32)

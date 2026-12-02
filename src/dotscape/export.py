@@ -18,7 +18,7 @@ class FFmpegMissingError(RuntimeError):
 
 
 def video_size(size: tuple[int, int]) -> tuple[int, int]:
-    """Size of the exported video: yuv420p needs even sides, so an odd last column or row goes."""
+    """Exported video size: yuv420p needs even sides, so an odd last column or row is dropped."""
     w, h = size
     return w - w % 2, h - h % 2
 
@@ -47,10 +47,9 @@ def render_video(
     start: float = 0.0,
     progress=None,
 ) -> int:
-    """Render ``seconds`` of animation to ``path``. Returns the number of frames."""
+    """Render ``seconds`` of animation to ``path`` and return the number of frames."""
     frames = max(1, round(seconds * fps))
-    # encode next to the target and only move it into place once ffmpeg succeeds,
-    # so a crash or Ctrl+C never leaves a truncated file that looks complete
+    # Encode to a temporary file; the target is replaced only when ffmpeg succeeds.
     tmp = path.with_name(f".{path.stem}.partial{path.suffix}")
     proc = subprocess.Popen(ffmpeg_command(tmp, comp.size, fps), stdin=subprocess.PIPE)
     assert proc.stdin is not None

@@ -1,17 +1,14 @@
-"""Measured light on the lakeside's meadow and its near bank: one letter for each dot, rows
-114-161; and which dots of the near bank are grass.
+"""Measured light on the lakeside's meadow and near bank, and which bank dots are grass.
 
-Each map was read from the original's frames, a tenth of a second apart, by finding the
-light whose grass colour comes nearest to each dot's. A letter 0-9, a-z is a light from
-0 (deep shade) to 35 (full sun), divided by 35. Where the original's caption hides the
-meadow (rows 148 and below, columns 0-95), the letters are 0 and the scene draws its own
-grass; where the trunk stands, and where the lake shows between the bank's tufts, they are
-0 too.
+Each light map holds one letter per dot, for rows 114-161. A letter 0-9, a-z is a light from
+0 (deep shade) to 35 (full sun). The maps were read from the original's frames, 0.1 s apart,
+as the light whose grass colour comes nearest to each dot's. Under the original's caption
+(rows 148 and below, columns 0-95) the letters are 0 and the scene draws its own grass. They
+are 0 too at the trunk and where the lake shows between the bank's tufts.
 """
 
 # fmt: off
-# the grass in summer and early autumn, before any leaf falls: a median of the frames
-# from 0.0 to 5.0 s
+# Summer grass, before any leaf falls: the median of the frames from 0.0 to 5.0 s.
 GRASS_SUMMER = (
     "00000000000000000000000000000000000000000000000000000000000000000000"
     "000000000000000000000000000000000t00t0000000r0000000000000000000000",
@@ -110,7 +107,7 @@ GRASS_SUMMER = (
     "00000000000000000000000000000000000000000000000000000000000000000000"
     "000000000000000000000000000046fbghkopsuvvuvuqpqoljihb64585fhdgigfdg",
 )
-# the grass once the tree is bare, its last leaves' shade still on it: 12.2-12.8 s
+# Grass under the bare tree, its last leaves' shade still on it: 12.2-12.8 s.
 GRASS_BARE = (
     "00000000000000000000000000000000000000000000000000000000000000000000"
     "000000000000000000000000000000000t00s0000000w0000000000000000000000",
@@ -209,7 +206,7 @@ GRASS_BARE = (
     "00000000000000000000000000000000000000000000000000000000000000000000"
     "0000000000000000000000000000vuxxyyyzwyyyyzyzxyzzyyzzwutrvuyxuxvwzzw",
 )
-# the grass in winter's first grey light, just before the snow: 12.8-13.3 s
+# Grass in winter's first grey light, just before the snow: 12.8-13.3 s.
 GRASS_WINTER = (
     "00000000000000000000000000000000000000000000000000000000000000000000"
     "000000000000000000000000000000000t00s0000000w0000000000000000000000",
@@ -308,9 +305,8 @@ GRASS_WINTER = (
     "00000000000000000000000000000000000000000000000000000000000000000000"
     "0000000000000000000000000000vswwxwzzvxzzzyyzxwzzyyzzvtqswszwrwwwzxx",
 )
-# when each dot turns from its summer light to its bare light: letter k (base 62:
-# 0-9, a-z, A-Z) says the dot is past half way from the tenth of a second
-# 8.0 + k / 10 on
+# Second from which each dot is past half way from its summer light to its bare light:
+# 8.0 + k / 10 for letter k (base 62: 0-9, a-z, A-Z).
 GRASS_TURNS = (
     "00000000000000000000000000000000000000000000000000000000000000000000"
     "0000000000000000000000000000000000000000000000000000000000000000000",
@@ -409,8 +405,8 @@ GRASS_TURNS = (
     "00000000000000000000000000000000000000000000000000000000000000000000"
     "0000000000000000000000000000aa9986666543334565669abaa999888899bcefg",
 )
-# the near bank, rows 114-121, the same all year: '#' where the original shows grass (lime
-# in summer, gold in autumn, white with snow in winter), '.' where it shows the lake
+# The near bank, rows 114-121, the same all year: '#' where the original shows grass in any
+# season, '.' where it shows the lake.
 BANK_TOP = 114
 BANK_GRASS = (
     "...................................................................."

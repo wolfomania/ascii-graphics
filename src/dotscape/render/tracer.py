@@ -1,8 +1,7 @@
-"""Record which source lines of a scene actually run while a frame is drawn.
+"""Record which source lines of a scene run while a frame is drawn.
 
-Uses ``sys.monitoring`` (PEP 669) under its own tool id, with line events
-switched on only for the scene file's functions. It runs alongside debuggers,
-profilers and coverage tools instead of replacing their tracer.
+Uses ``sys.monitoring`` (PEP 669) under its own tool id, with line events on only for the
+scene file's functions. It runs alongside debuggers, profilers and coverage tools.
 """
 
 from __future__ import annotations
@@ -65,8 +64,8 @@ def code_objects(paths: set[str]) -> set[CodeType]:
 class LineTracer:
     """Collects the executed line numbers of one source file, in order.
 
-    Loops would flood the record, so each line is kept at most ``max_repeats``
-    times per call and consecutive repeats collapse into one entry.
+    Each line is kept at most ``max_repeats`` times per call, and consecutive repeats
+    collapse into one entry.
     """
 
     def __init__(self, path: Path | str, max_repeats: int = 2) -> None:
@@ -88,7 +87,6 @@ class LineTracer:
         self.tape = []
         self._counts = {}
         tool = _tool_id()
-        # only the scene's own functions report lines; numpy and helpers cost nothing
         if self._codes is None:
             self._codes = code_objects(self.paths)
         codes = self._codes

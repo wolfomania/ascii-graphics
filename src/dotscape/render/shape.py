@@ -1,4 +1,4 @@
-"""The outline of the picture: square, or round with corners that fade away."""
+"""The outline of the picture: square, or round with a fading edge."""
 
 from __future__ import annotations
 
@@ -21,7 +21,7 @@ def parse_colour(text: str) -> RGB:
     code = named.get(text.strip().lower(), text.strip().lstrip("#"))
     if len(code) == 3:
         code = "".join(c * 2 for c in code)
-    # int(..., 16) alone would also take signs, spaces and non-ASCII digits
+    # int(..., 16) also accepts signs, spaces and non-ASCII digits.
     if len(code) != 6 or any(c not in string.hexdigits for c in code):
         raise ValueError(f"expected a colour like #000000, got {text!r}")
     r, g, b = (int(code[i : i + 2], 16) for i in (0, 2, 4))
@@ -30,11 +30,11 @@ def parse_colour(text: str) -> RGB:
 
 @dataclass(frozen=True)
 class Shape:
-    """``round`` cuts the corners off the picture and fades them into ``background``.
+    """``round`` rounds the picture's corners and fades its edge into ``background``.
 
-    ``corner`` is the corner radius as a fraction of the picture's shorter side
-    (0.5 makes the short sides fully round); ``feather`` is how many pixels the
-    fade takes. A square shape draws the picture unchanged.
+    ``corner`` is the corner radius as a fraction of the picture's shorter side (0.5 makes
+    the short sides fully round). ``feather`` is the width of the fade in pixels. A square
+    shape draws the picture unchanged.
     """
 
     kind: str = "square"
@@ -82,9 +82,7 @@ def rounded_alpha(xs: np.ndarray, ys: np.ndarray, size: tuple[int, int], shape: 
 
 
 class Outline:
-    """Applies a ``Shape`` to rendered dots. Each dot fades as a whole, so the
-    edge of a round picture dissolves dot by dot instead of cutting dots in half.
-    """
+    """Applies a ``Shape`` to rendered dots, fading each dot as a whole."""
 
     def __init__(self, shape: Shape, cells: tuple[int, int], pitch: float) -> None:
         self.shape = shape

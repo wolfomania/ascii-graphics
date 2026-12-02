@@ -1,14 +1,13 @@
-"""What was measured of the willow's strands in the original, dot by dot: the leaves of the
-tails, when the leaves of the strands fall and grow back, and when the sky shows under the
-crown's edge.
+"""The willow's strands as measured in the original, dot by dot: the tails' leaves, when the
+strands' leaves wither, fall and grow back, and when the sky shows under the crown's edge.
 
-Maps are tuples of equal-length strings, one string to a row of dots.
+A map is a tuple of equal-length strings, one string per row of dots.
 """
 
 # fmt: off
-# the leaves of the tails, below the skirt, as one calm frame of the original shows them: from
-# row TAIL_MAP_ROW and column 0 down, '.' where there is none, else a digit from 0 (darkest) to
-# 9 (lightest) for the shade of the leaf
+# the tails' leaves below the skirt, from one calm frame of the original, starting at row
+# TAIL_MAP_ROW and column 0: '.' is no leaf, else a digit from 0 (darkest) to 9 (lightest)
+# is its shade
 TAIL_MAP_ROW = 84
 TAIL_MAP = (
     "..96...97898947..86...4775..23913798.86743953699",
@@ -31,8 +30,7 @@ TAIL_MAP = (
     "............9799...........53..322..............",
     "............57.9..............9.8...............",
 )
-# and how much of its dot each of those leaves covers, from 1 (a ninth) to 9 (all of it); the
-# rest of the dot is what lies behind the leaf
+# the share of its dot that each of those leaves covers, from 1 (a ninth) to 9 (all of it)
 TAIL_COVER = (
     "..46...47336398..37...7477..99389733.37597799533",
     "..53....6.48999...43.3674...476397...343939643..",
@@ -54,10 +52,10 @@ TAIL_COVER = (
     "............6875...........33..355..............",
     "............75.4..............3.5...............",
 )
-# when the leaves of the strands wither and fall, from row STRANDS_ROW and column 0 down: a
-# letter in base 62 (0-9, then a-z, then A-Z) counts the tenths of a second after
-# STRANDS_FALL_FROM at which the leaf has lost its orange and turned tan, '.' where there is
-# no leaf; the moments are read from the frames of the original, a tenth of a second apart
+# when the leaves of the strands wither and fall, from row STRANDS_ROW and column 0: a base-62
+# letter (0-9, a-z, A-Z) counts the tenths of a second after STRANDS_FALL_FROM at which the
+# leaf has turned tan, and '.' is no leaf. The moments are read from frames of the original a
+# tenth of a second apart.
 STRANDS_ROW = 36
 STRANDS_FALL_FROM = 11.0
 STRANDS_WILT = (
@@ -131,7 +129,7 @@ STRANDS_WILT = (
     "..........................................................",
     "..........................................................",
 )
-# and when it is gone
+# when each leaf is gone, in the same layout
 STRANDS_FALL = (
     "kll8hab1.bk7..7....09...........................f..ekp..n8",
     "kgbaa.9b00...................................h.o.5jijkmci8",
@@ -203,7 +201,7 @@ STRANDS_FALL = (
     "..........................................................",
     "..........................................................",
 )
-# and when it grows back in spring, in tenths of a second after STRANDS_RETURN_FROM
+# when each leaf grows back, in the same layout, in tenths of a second after STRANDS_RETURN_FROM
 STRANDS_RETURN_FROM = 19.0
 STRANDS_RETURN = (
     "5547378bc858.78gbb8ca7d7........8...c...a43.3d.6d19b096919",
@@ -276,9 +274,8 @@ STRANDS_RETURN = (
     "..........................................................",
     "..........................................................",
 )
-# the second from which a dot under the crown's edge shows the sky for good, in tenths of a
-# second after STRANDS_SKY_FROM, from row STRANDS_SKY_ROW and column 0 down, '.' where it
-# never does: a strand holds no leaf there from then on
+# the second from which each dot under the crown's edge shows the sky for good, in tenths of a
+# second after STRANDS_SKY_FROM, from row STRANDS_SKY_ROW and column 0; '.' where it never does
 STRANDS_SKY_ROW = 34
 STRANDS_SKY_FROM = 9.0
 STRANDS_SKY = (

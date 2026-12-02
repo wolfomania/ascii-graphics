@@ -1,7 +1,6 @@
-"""The lakeside's clock: one year every LOOP seconds, and the keyframe tracks that run on it.
+"""The lakeside's clock and keyframe tracks: one year lasts LOOP seconds.
 
-Whatever changes over the year is a track of (second, value) keyframes. A track wraps at
-LOOP, so the year's last key leads into its first and the loop has no seam.
+A track is a sequence of (second, value) keyframes. Every track wraps at LOOP.
 """
 
 from __future__ import annotations
@@ -16,7 +15,7 @@ TICK = 0.1  # seconds between the original's frames that the maps were read from
 
 
 def keyed(t: float, keys) -> float:
-    """A looping track: eased between (second, value) keyframes, wrapping at LOOP."""
+    """Value of a track at second ``t``, eased between keyframes."""
     t %= LOOP
     pts = [(keys[-1][0] - LOOP, keys[-1][1]), *keys, (keys[0][0] + LOOP, keys[0][1])]
     for (t0, v0), (t1, v1) in zip(pts, pts[1:], strict=False):
@@ -27,12 +26,12 @@ def keyed(t: float, keys) -> float:
 
 
 def curve(t, keys):
-    """A looping track drawn with straight lines between (second, value) keyframes."""
+    """Value of a track at second ``t``, on straight lines between keyframes."""
     ts = [keys[-1][0] - LOOP, *(k[0] for k in keys), keys[0][0] + LOOP]
     vs = [keys[-1][1], *(k[1] for k in keys), keys[0][1]]
     return np.interp(np.asarray(t) % LOOP, ts, vs)
 
 
 def turns(t: float, n: float) -> float:
-    """An angle that makes exactly ``n`` turns per year, so the loop has no seam."""
+    """Angle in radians that makes ``n`` turns per year; ``n`` must be whole."""
     return n * TAU * (t % LOOP) / LOOP

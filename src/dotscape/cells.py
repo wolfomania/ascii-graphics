@@ -1,8 +1,7 @@
 """Geometry on a canvas of cells: measured profiles, shapes, soft strokes, particles.
 
-Every function takes the canvas's cell coordinates (``x`` and ``y`` grids, as from
-``np.mgrid``) or works on an image of shape (height, width, 3), and returns new
-arrays, except ``splat``, which blends into the image it is given.
+``x`` and ``y`` are grids of cell coordinates, as from ``np.mgrid``. An image has shape
+(height, width, 3). Functions return new arrays, except ``splat``, which blends into its image.
 """
 
 from __future__ import annotations
@@ -56,7 +55,7 @@ def capsules(x: np.ndarray, y: np.ndarray, pts) -> np.ndarray:
     cover = np.zeros(x.shape, F32)
     for (x0, y0, r0), (x1, y1, r1) in zip(pts, pts[1:], strict=False):
         dx, dy = x1 - x0, y1 - y0
-        # a zero-length segment (repeated point) is a round dot at its start
+        # A zero-length segment (repeated point) is a round dot at its start.
         length2 = max(dx * dx + dy * dy, 1e-12)
         u = np.clip(((x - x0) * dx + (y - y0) * dy) / length2, 0.0, 1.0)
         d = np.hypot(x0 + u * dx - x, y0 + u * dy - y)
@@ -91,7 +90,7 @@ def catmull(keys, t: float) -> tuple[float, float] | None:
 def splat(img: np.ndarray, xs, ys, colour, alpha) -> None:
     """Blend a colour into the cells at (xs, ys) of ``img``, skipping any off the canvas."""
     h, w = img.shape[:2]
-    # floor, not truncate: a position in (-1, 0) is off the canvas, not on its edge
+    # Positions in (-1, 0) are off the canvas.
     xs = np.floor(np.asarray(xs, np.float64)).astype(np.intp)
     ys = np.floor(np.asarray(ys, np.float64)).astype(np.intp)
     alpha = np.broadcast_to(np.asarray(alpha, F32), xs.shape)
@@ -104,7 +103,7 @@ def splat(img: np.ndarray, xs, ys, colour, alpha) -> None:
 
 
 def lookup(table: np.ndarray, gx, gy) -> np.ndarray:
-    """Bilinear reading of a coarse table (at least 2x2) at fractional (column, row) positions.
+    """Bilinear reading of a table (at least 2x2) at fractional (column, row) positions.
 
     Positions beyond the table's edges read its edge values.
     """

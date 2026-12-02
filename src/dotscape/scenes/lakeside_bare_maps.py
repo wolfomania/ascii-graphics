@@ -1,13 +1,12 @@
-"""Measured bare strands of the lakeside's willow: one letter for each dot, rows 32-103.
+"""The willow's bare strands, measured from the original's winter frames.
 
-The map was read from the original's winter frames, when the strands hang bare: the median of
-each dot from 15.0 to 18.5 seconds, with the swinging ropes left out.
+Each dot is the median over 15.0 to 18.5 seconds, with the swinging ropes left out.
 """
 
-BARE_TOP = 32  # the map's first row on the canvas; its columns start at the canvas's left edge
+BARE_TOP = 32  # canvas row of the map's first row; its columns start at the canvas's left edge
 
 # fmt: off
-# a letter 0 is no strand; 1-9, a-z is a dot of a strand, its tone from 1 (in shade) to 35 (lit)
+# '0' is no strand; '1'-'9' then 'a'-'z' is a strand dot, its tone from 1 (in shade) to 35 (lit)
 # along the bare strands' colours
 BARE_STRANDS = (
     "00000000000000000000000000000000000000000000000000000000"

@@ -1,4 +1,4 @@
-"""Colours for the lakeside: one from 0-255 values, one for each season, and ramps."""
+"""Colour helpers for the lakeside: 0-255 values in, float32 colours in [0, 1] out."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ def rgb(r: float, g: float, b: float) -> np.ndarray:
 
 
 def seasons(summer, autumn, winter) -> np.ndarray:
-    """One colour per season; each frame mixes them by the weight of each season."""
+    """One colour per season, as rows in the order summer, autumn, winter."""
     return np.stack([rgb(*summer), rgb(*autumn), rgb(*winter)])
 
 
