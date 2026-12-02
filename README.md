@@ -128,6 +128,7 @@ window (pygame)  |  MP4 (raw RGB piped into ffmpeg)  |  PNG
 | `scenes/lakeside_leaves.py` | Crown leaves: clumps, ragged sky holes, shade spread, autumn withering and fall order. |
 | `scenes/lakeside_strands.py` | The hanging strands: each strand's curve, its band of leaves, sway, and the bare winter strands. |
 | `scenes/lakeside_sky.py` | Sky, hills and the far shore's tree line in each season, mixed on their own timeline. |
+| `scenes/lakeside_light.py` | Light on the lake: the shafts of sunlight, the sun's glare and its flicker, the sparkles, and the water's colours by row in each season. |
 | `scenes/lakeside_maps.py` | Measured meadow maps, one digit per patch: shade order, snow drifts, and when snow settles and melts. |
 | `render/dots.py` | Low-res image → dot grid using pygame blits (C-speed at full resolution). |
 | `render/shape.py` | Square or round outline; fades the corners of a round picture into the background colour. |
