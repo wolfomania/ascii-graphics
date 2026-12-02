@@ -3,7 +3,14 @@
 import numpy as np
 import pytest
 
-from dotscape.scenes.lakeside_maps import DRIFT_LEVELS, SHADE_ORDER, SUN_MAP, digits
+from dotscape.scenes.lakeside_maps import (
+    DRIFT_LEVELS,
+    SHADE_ORDER,
+    SNOW_ARRIVES,
+    SNOW_MELTS,
+    SUN_MAP,
+    digits,
+)
 
 
 def test_digits_reads_each_row_into_a_float32_table():
@@ -19,7 +26,14 @@ def test_digits_refuses_ragged_rows_letters_and_empty_maps(rows):
 
 
 @pytest.mark.parametrize(
-    ("rows", "shape"), [(SHADE_ORDER, (11, 30)), (DRIFT_LEVELS, (10, 27)), (SUN_MAP, (20, 68))]
+    ("rows", "shape"),
+    [
+        (SHADE_ORDER, (11, 30)),
+        (DRIFT_LEVELS, (10, 27)),
+        (SUN_MAP, (20, 68)),
+        (SNOW_ARRIVES, (23, 68)),
+        (SNOW_MELTS, (23, 68)),
+    ],
 )
 def test_the_meadow_maps_are_whole_tables(rows, shape):
     assert digits(rows).shape == shape

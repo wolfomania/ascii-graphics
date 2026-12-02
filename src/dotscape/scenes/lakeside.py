@@ -91,11 +91,11 @@ SHADE = ((8.0, 1.2), (8.3, 0.84), (8.6, 0.63), (9.0, 0.56), (9.5, 0.5), (10.0, 0
          (10.5, 0.34), (11.0, 0.27), (11.5, 0.2), (12.0, 0.12), (12.5, 0.03), (12.9, 0.02),
          (13.1, 0.0), (19.7, 0.0), (19.8, 0.25), (20.0, 0.33), (20.2, 0.42), (20.4, 0.52),
          (20.6, 0.6), (20.8, 0.85), (20.95, 1.2))  # how much of the meadow's shade is left
-SETTLE = (13.0, 15.0)  # the snow settles on the meadow between these seconds...
-THAW = (19.0, 20.7)  # ...and melts between these, patch by patch as the maps say
-SNOW_EDGE = (0.7, 0.2)  # seconds by which fresh snow comes early or late, by patch and by dot
-VEIL = (0.5, 0.42)  # fresh snow starts to whiten a dot this long before its time, over this long
-THIN = (0.5, 0.59)  # melting snow is gone this long after its time, thinning over this long
+SETTLE = (13.6, 15.05)  # each dot of the meadow is half white between these seconds...
+THAW = (19.5, 20.65)  # ...and half melted between these, patch by patch as the maps say
+SNOW_EDGE = (0.45, 0.4)  # seconds by which a dot's snow comes, and goes, early or late at most
+VEIL = 0.42  # fresh snow whitens a dot over this many seconds...
+THIN = 0.59  # ...and melting snow thins away over this many
 # leaves in the air, second by second, as the original's caption counts them
 ALOFT = ((0.25, 0), (0.75, 2), (1.75, 2), (2.0, 3), (2.25, 3), (2.5, 4), (3.0, 4), (3.25, 5),
          (3.5, 5), (3.75, 6), (6.0, 6), (6.5, 8), (7.0, 15), (7.5, 19), (8.0, 25), (9.0, 37),
@@ -382,13 +382,11 @@ class Lakeside(Scene):
         order = lookup(digits(SHADE_ORDER), (x - 1.5) / 4, (y - 122.5) / 4)
         order += 2.0 * (fbm(x * 0.6, y * 0.9, s + 47) - 0.5) + 0.3 * (self.r1 - 0.5)
         self.core = 1.0 - rank(order, self.land)
-        # when each dot gets its snow and loses it: the measured time of its patch, give or
-        # take a fifth of a second, so that the snow comes and goes with ragged edges
-        patches = fbm(x * 0.5, y * 0.8, s + 42) - 0.5
-        ragged = patches + 0.5 * (self.r1 - 0.5)
-        arrives = SNOW_EDGE[0] * patches + SNOW_EDGE[1] * (self.r1 - 0.5)
-        self.settles = np.clip(self.patch_time(SNOW_ARRIVES, SETTLE) + arrives, *SETTLE)
-        self.melts = np.clip(self.patch_time(SNOW_MELTS, THAW) + 0.5 * ragged, *THAW)
+        # when each dot is half white with snow, and half melted again: the measured time of
+        # its patch, give or take a little, so that the snow comes and goes with ragged edges
+        early, late = SNOW_EDGE
+        self.settles = self.patch_time(SNOW_ARRIVES, SETTLE) + early * (hash2(x, y, s + 48) - 0.5)
+        self.melts = self.patch_time(SNOW_MELTS, THAW) + late * (hash2(x, y, s + 49) - 0.5)
         offset = 3.0 * hash2(x[0], x[0] * 0 + 5, s + 43)[None, :]
         stroke = hash2(x, np.floor(y / 3.0 + offset), s + 44)
         tip = 0.5 - (y / 3.0 + offset) % 1.0  # each blade is lighter towards its tip
@@ -399,25 +397,24 @@ class Lakeside(Scene):
         self.snowfield = ramp(SNOWFIELD, np.clip(level, 0.0, 1.0))
 
     def patch_time(self, rows: tuple[str, ...], span: tuple[float, float]) -> np.ndarray:
-        """A measured map of times, one digit per 5x5 patch of meadow, read at every dot."""
+        """A measured map of times, one digit per 2x2 patch of meadow, read at every dot."""
         start, end = span
-        level = lookup(digits(rows) / 9, (self.XX - 2) / 5, (self.YY - 118) / 5)
+        level = lookup(digits(rows) / 9, (self.XX - 0.5) / 2, (self.YY - 116.5) / 2)
         return (start + (end - start) * level).astype(F32)
 
     def snow_cover(self, t: float) -> np.ndarray | None:
         """How thick the snow lies at ``t``, 0 to 1 at each dot; None when the ground is bare.
 
         Fresh snow comes as a veil that thickens over a few tenths of a second, and melting
-        snow thins away the same way.
+        snow thins away the same way; either way a dot is half white at its own time.
         """
         t %= LOOP
-        early, span = VEIL
-        if SETTLE[0] - early <= t < 17.0:
-            return np.clip((t - self.settles + early) / span, 0.0, 1.0) ** 2
+        half = 0.5**0.5  # the cover is squared
+        if SETTLE[0] - SNOW_EDGE[0] - VEIL <= t < 17.0:
+            return np.clip(half + (t - self.settles) / VEIL, 0.0, 1.0) ** 2
         if 17.0 <= t < LOOP:
-            late, span = THIN
-            gone = np.minimum(self.melts + late, LOOP - 0.05)  # all gone as the year turns
-            return np.clip((gone - t) / span, 0.0, 1.0) ** 2
+            gone = np.minimum(self.melts + half * THIN, LOOP - 0.05)  # all gone as the year turns
+            return np.clip((gone - t) / THIN, 0.0, 1.0) ** 2
         return None
 
     def leaf_start_times(self) -> np.ndarray:

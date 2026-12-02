@@ -431,6 +431,20 @@ def test_fresh_snow_comes_as_a_thickening_veil(lakeside):
     assert partial[lakeside.land].mean() > 0.05
 
 
+@pytest.mark.parametrize(("t", "low", "high"), [(14.0, 0.42, 0.62), (14.2, 0.74, 0.92)])
+def test_the_first_snow_whitens_the_open_meadow_at_the_measured_pace(lakeside, t, low, high):
+    # the open meadow left of the tree's shade: measured half white at 14.0 s in the
+    # original, and 0.82 white at 14.2 s
+    cover = lakeside.snow_cover(t)[122:136, 10:60][lakeside.land[122:136, 10:60]]
+    assert low < cover.mean() < high
+
+
+def test_each_dot_of_snow_comes_at_its_own_moment(lakeside):
+    # neighbours in one patch of meadow do not all whiten at once: the edge is ragged
+    settles = lakeside.settles[122:136, 10:60]
+    assert np.abs(np.diff(settles, axis=1)).mean() > 0.1
+
+
 @pytest.mark.parametrize("t", [12.9, 20.85, 0.5, 8.0])
 def test_the_meadow_has_no_snow_outside_winter(lakeside, t):
     assert snow_share(lakeside, t) == 0.0
