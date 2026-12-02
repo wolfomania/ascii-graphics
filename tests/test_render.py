@@ -2,20 +2,16 @@ import numpy as np
 import pygame
 import pytest
 
-from dotscape.render.codepanel import CodePanel, Metrics, Theme, highlight
 from dotscape.render.compositor import (
     HANDLE_UP,
-    LINES_PER_SECOND,
     MARGIN,
     STATS_UP,
     Compositor,
     FrameOptions,
     blink,
-    line_at,
 )
 from dotscape.render.dots import DotRenderer, cell_index, dot_mask, dot_offsets
 from dotscape.render.shape import Shape
-from dotscape.render.tracer import LineTracer
 from dotscape.scenes.base import Look, Scene
 
 PICTURE = (320, 240)  # a StubScene at its own pitch: 64 x 48 dots, 5 pixels apart
@@ -163,150 +159,36 @@ def test_gap_keeps_a_dim_floor_between_dots():
     assert 105 <= out.min() <= 108  # 0.42 * 255, give or take a rounding step
 
 
-def _sample(n):
-    total = 0
-    for i in range(n):
-        total += i
-    return total
-
-
-def test_tracer_records_lines_and_caps_loops():
-    tracer = LineTracer(__file__, max_repeats=2)
-    assert tracer.run(_sample, 50) == sum(range(50))
-    loop_line = _sample.__code__.co_firstlineno + 3
-    assert tracer.tape.count(loop_line) == 2
-    assert len(tracer.tape) < 12
-
-
-def test_tracer_restores_previous_trace_function():
-    import sys
-
-    before = sys.gettrace()
-    LineTracer(__file__).run(_sample, 3)
-    assert sys.gettrace() is before
-
-
-def test_highlight_keeps_text_and_colours_tokens():
-    theme = Theme()
-    lines = ["def go(x):  # hi", '    return x + 1, "s"']
-    spans = highlight(lines, theme)
-    assert ["".join(t for t, _ in row) for row in spans] == lines
-    colours = {text.strip(): c for row in spans for text, c in row}
-    assert colours["def"] == theme.keyword
-    assert colours["go"] == theme.name_def
-    assert colours["# hi"] == theme.comment
-    assert colours['"s"'] == theme.string
-
-
-def test_code_panel_layout_follows_its_metrics():
-    lines = [f"x = {i}" for i in range(100)]
-    metrics = Metrics(header=40, top=10, line=25, focus=3)
-    panel = CodePanel("x.py", lines, (300, 300), metrics=metrics)
-    assert panel.line_h == 25 and panel.body == 50
-    assert panel.visible == (300 - 50) // 25
-    assert panel.target(1) == 0.0
-    assert panel.target(40) == pytest.approx(40 - 1 - 3)
-    assert panel.target(10_000) == len(lines) - panel.visible
-    assert panel.draw(40, 30.0).get_size() == (300, 300)
-
-
-def test_code_panel_status_dot_blinks_inside_the_title_bar_only():
-    panel = CodePanel("x.py", ["x = 1"] * 30, (300, 200))
-    lit = pygame.surfarray.array3d(panel.draw(3, 30.0, blink=True))
-    dark = pygame.surfarray.array3d(panel.draw(3, 30.0, blink=False))
-    differs = (lit != dark).any(axis=-1)  # indexed (x, y)
-    assert differs.any()
-    assert not differs[:, Metrics().header :].any()
-
-
-def test_code_panel_status_dot_is_lit_unless_told_otherwise():
-    panel = CodePanel("x.py", ["x = 1"] * 30, (300, 200))
-    default = pygame.surfarray.array3d(panel.draw(3, 30.0))
-    assert np.array_equal(default, pygame.surfarray.array3d(panel.draw(3, 30.0, blink=True)))
-
-
 def test_blink_is_lit_for_the_first_half_of_every_second():
     assert all(blink(t) for t in (0.0, 0.25, 0.499, 1.0, 1.1, 7.25))
     assert not any(blink(t) for t in (0.5, 0.75, 0.999, 1.5, 1.9, 7.75))
 
 
-def test_line_at_walks_along_the_tape_and_wraps_around():
-    tape = [10, 11, 12]
-    ticks = [(k + 0.5) / LINES_PER_SECOND for k in range(7)]
-    assert [line_at(tape, t) for t in ticks] == [10, 11, 12, 10, 11, 12, 10]
-
-
-def test_line_at_has_nothing_to_show_for_an_empty_tape():
-    assert line_at([], 3.0) is None
-
-
-def test_compositor_frame_size_and_current_line(lakeside):
-    comp = Compositor(lakeside, FrameOptions(cell=4, panel_height=200))
-    surf = comp.frame(2.0)
-    assert surf.get_size() == (lakeside.width * 4, lakeside.height * 4 + 200)
-    assert comp.current_line is not None
-    assert comp.panel.lines[comp.current_line - 1].strip()
-
-
-def test_compositor_without_code_is_scene_only(lakeside):
-    comp = Compositor(lakeside, FrameOptions(cell=3, show_code=False))
+def test_compositor_frame_is_the_scene_alone(lakeside):
+    comp = Compositor(lakeside, FrameOptions(cell=3))
     arr = Compositor.to_array(comp.frame(1.0))
     assert arr.shape == (lakeside.height * 3, lakeside.width * 3, 3)
-
-
-def test_tracer_leaves_settrace_users_working():
-    import sys
-
-    seen = []
-
-    def outer(frame, event, arg):
-        if frame.f_code is _sample.__code__:
-            seen.append(event)
-        return outer
-
-    sys.settrace(outer)
-    try:
-        LineTracer(__file__).run(_sample, 3)
-    finally:
-        sys.settrace(None)
-    assert "line" in seen
-
-
-def test_panel_scroll_does_not_depend_on_frame_history(lakeside):
-    fresh = Compositor(lakeside, FrameOptions(cell=2, panel_height=200))
-    fresh.frame(8.0)
-    warmed = Compositor(lakeside, FrameOptions(cell=2, panel_height=200))
-    for t in (7.0, 7.5, 7.9):
-        warmed.frame(t)
-    warmed.frame(8.0)
-    assert fresh.panel.scroll == pytest.approx(warmed.panel.scroll)
-    assert fresh.current_line == warmed.current_line
 
 
 def test_frame_options_default_to_the_scenes_own_look():
     options = FrameOptions()
     assert (options.cell, options.handle) == (None, None)
-    assert options.shape == Shape() and options.show_code and options.panel_height == 416
+    assert options.shape == Shape()
 
 
-def test_frame_size_follows_the_pitch_and_the_panel_height():
+def test_frame_size_follows_the_pitch():
     # 64 x 48 dots, 4.5 pixels apart: 288 x 216
-    with_code = Compositor(StubScene(), FrameOptions(cell=4.5, panel_height=100))
-    without_code = Compositor(StubScene(), FrameOptions(cell=4.5, show_code=False))
-    assert with_code.frame(0.0).get_size() == (288, 216 + 100) == with_code.size
-    assert without_code.frame(0.0).get_size() == (288, 216) == without_code.size
-    assert with_code.panel is not None and without_code.panel is None
+    comp = Compositor(StubScene(), FrameOptions(cell=4.5))
+    assert comp.frame(0.0).get_size() == (288, 216) == comp.size
 
 
-@pytest.mark.parametrize("show_code", [True, False])
-def test_lakeside_frame_is_720_pixels_wide_with_or_without_the_code_panel(lakeside, show_code):
-    comp = Compositor(lakeside, FrameOptions(show_code=show_code))
-    panel = FrameOptions().panel_height if show_code else 0
-    assert comp.frame(2.0).get_size() == (720, 864 + panel) == comp.size
+def test_lakeside_frame_is_720_by_864_pixels(lakeside):
+    comp = Compositor(lakeside)
+    assert comp.frame(2.0).get_size() == (720, 864) == comp.size
 
 
 def test_unset_frame_options_fall_back_to_the_scenes_look():
-    comp = Compositor(StubScene(), FrameOptions(show_code=False))
+    comp = Compositor(StubScene(), FrameOptions())
     look = StubScene.look
     assert comp.dots.pitch == look.pitch == 5.0
     assert comp.handle == look.handle
@@ -315,12 +197,12 @@ def test_unset_frame_options_fall_back_to_the_scenes_look():
 
 
 def test_frame_options_override_the_scenes_look_even_with_falsy_values():
-    comp = Compositor(StubScene(), FrameOptions(cell=3.0, handle="", show_code=False))
+    comp = Compositor(StubScene(), FrameOptions(cell=3.0, handle=""))
     assert (comp.dots.pitch, comp.handle) == (3.0, "")
 
 
 def test_stats_line_is_the_scenes_caption():
-    options = FrameOptions(show_code=False)
+    options = FrameOptions()
     first = Compositor(StubScene("first caption"), options).frame(0.0)
     again = Compositor(StubScene("first caption"), options).frame(0.0)
     second = Compositor(StubScene("second caption"), options).frame(0.0)
@@ -332,8 +214,8 @@ def test_stats_line_is_the_scenes_caption():
 
 
 def test_handle_option_replaces_the_credit_above_the_stats():
-    first = Compositor(StubScene(), FrameOptions(show_code=False, handle="@one")).frame(0.0)
-    second = Compositor(StubScene(), FrameOptions(show_code=False, handle="@two")).frame(0.0)
+    first = Compositor(StubScene(), FrameOptions(handle="@one")).frame(0.0)
+    second = Compositor(StubScene(), FrameOptions(handle="@two")).frame(0.0)
     rows = np.nonzero(changed(first, second).any(axis=1))[0]
     assert rows.size > 0
     assert rows.min() >= first.get_height() - HANDLE_UP - 1
@@ -342,32 +224,25 @@ def test_handle_option_replaces_the_credit_above_the_stats():
 
 def test_round_shape_fills_the_corners_with_the_background_colour():
     shape = Shape("round", background=(16, 32, 48))
-    frame = Compositor(StubScene(), FrameOptions(show_code=False, shape=shape)).frame(0.0)
+    frame = Compositor(StubScene(), FrameOptions(shape=shape)).frame(0.0)
     w, h = frame.get_size()
     corners = [(0, 0), (w - 1, 0), (0, h - 1), (w - 1, h - 1)]
     assert [tuple(frame.get_at(p))[:3] for p in corners] == [(16, 32, 48)] * 4
 
 
 def test_round_shape_leaves_the_middle_of_the_picture_as_it_was():
-    square = Compositor(StubScene(), FrameOptions(show_code=False)).frame(0.0)
+    square = Compositor(StubScene(), FrameOptions()).frame(0.0)
     shape = Shape("round", background=(16, 32, 48))
-    rounded = Compositor(StubScene(), FrameOptions(show_code=False, shape=shape)).frame(0.0)
+    rounded = Compositor(StubScene(), FrameOptions(shape=shape)).frame(0.0)
     h, w = square.get_height(), square.get_width()
     middle = (slice(h // 2 - 20, h // 2 + 20), slice(w // 2 - 20, w // 2 + 20))
     assert np.array_equal(Compositor.to_array(square)[middle], Compositor.to_array(rounded)[middle])
     assert changed(square, rounded)[:8, :8].any()
 
 
-def test_round_shape_cuts_the_picture_but_not_the_code_panel(lakeside):
-    shape = Shape("round", background=(16, 32, 48))
-    frame = Compositor(lakeside, FrameOptions(cell=3, panel_height=200, shape=shape)).frame(1.0)
-    assert tuple(frame.get_at((0, 0)))[:3] == (16, 32, 48)
-    assert tuple(frame.get_at((frame.get_width() - 1, frame.get_height() - 1)))[:3] != (16, 32, 48)
-
-
 def test_round_shape_insets_the_captions_clear_of_the_faded_corners():
     def left_edge(shape):
-        options = FrameOptions(show_code=False, shape=shape)
+        options = FrameOptions(shape=shape)
         a = Compositor(StubScene("first caption"), options).frame(0.0)
         b = Compositor(StubScene("second caption"), options).frame(0.0)
         return np.nonzero(changed(a, b))[1].min()

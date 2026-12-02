@@ -12,7 +12,7 @@ from .render.compositor import Compositor, FrameOptions, init_pygame
 from .render.shape import Shape, parse_colour
 from .scenes import SCENES, get_scene
 
-HELP_KEYS = "space pause · ←/→ seek 1s · c code panel · s screenshot · q quit"
+HELP_KEYS = "space pause · ←/→ seek 1s · s screenshot · q quit"
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -22,7 +22,6 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument(
         "--cell", type=float, default=None, help="dot pitch in screen pixels (default: per scene)"
     )
-    p.add_argument("--no-code", action="store_true", help="hide the source panel")
     p.add_argument("--handle", default=None, help="credit above the stats (default: per scene)")
     p.add_argument(
         "--shape", choices=("square", "round"), default="square", help="outline of the picture"
@@ -63,16 +62,10 @@ def make_shape(args: argparse.Namespace) -> Shape:
         raise SystemExit(f"dotscape: {exc}") from None
 
 
-def make_compositor(args: argparse.Namespace, fps: int = 30) -> Compositor:
+def make_compositor(args: argparse.Namespace) -> Compositor:
     if args.cell is not None and not (math.isfinite(args.cell) and args.cell >= 2):
         raise SystemExit("--cell must be a finite number, at least 2")
-    opts = FrameOptions(
-        cell=args.cell,
-        show_code=not args.no_code,
-        handle=args.handle,
-        fps=fps,
-        shape=make_shape(args),
-    )
+    opts = FrameOptions(cell=args.cell, handle=args.handle, shape=make_shape(args))
     return Compositor(get_scene(args.scene, args.seed), opts)
 
 
@@ -84,7 +77,7 @@ def cmd_render(args: argparse.Namespace) -> int:
     if args.seconds < 0:
         raise SystemExit("--seconds must not be negative")
     init_pygame(headless=True)
-    comp = make_compositor(args, args.fps)
+    comp = make_compositor(args)
     seconds = args.seconds or comp.scene.loop or 10.0
 
     def progress(done: int, total: int) -> None:
@@ -112,14 +105,10 @@ def cmd_play(args: argparse.Namespace) -> int:  # pragma: no cover - needs a dis
     init_pygame(headless=False)
     comp = make_compositor(args)
     screen_h = pygame.display.get_desktop_sizes()[0][1]
-
-    def open_window(comp: Compositor) -> tuple[pygame.Surface, tuple[int, int]]:
-        # fits the screen unless --scale is given; reopened when the panel toggles
-        scale = getattr(args, "scale", 0.0) or min(1.0, 0.9 * screen_h / comp.size[1])
-        size = (int(comp.size[0] * scale), int(comp.size[1] * scale))
-        return pygame.display.set_mode(size), size
-
-    window, win_size = open_window(comp)
+    # fits the screen unless --scale is given
+    scale = getattr(args, "scale", 0.0) or min(1.0, 0.9 * screen_h / comp.size[1])
+    win_size = (int(comp.size[0] * scale), int(comp.size[1] * scale))
+    window = pygame.display.set_mode(win_size)
     pygame.display.set_caption(f"dotscape · {args.scene}   ({HELP_KEYS})")
     clock = pygame.time.Clock()
     t, paused, last = 0.0, False, time.perf_counter()
@@ -137,10 +126,6 @@ def cmd_play(args: argparse.Namespace) -> int:  # pragma: no cover - needs a dis
                 t += 1.0
             elif event.key == pygame.K_LEFT:
                 t = max(0.0, t - 1.0)
-            elif event.key == pygame.K_c:
-                args.no_code = not args.no_code
-                comp = make_compositor(args)
-                window, win_size = open_window(comp)
             elif event.key == pygame.K_s:
                 name = f"dotscape-{args.scene}-{t:06.2f}.png"
                 pygame.image.save(window, name)
@@ -149,7 +134,7 @@ def cmd_play(args: argparse.Namespace) -> int:  # pragma: no cover - needs a dis
         if not paused:
             t += now - last
         last = now
-        frame = comp.frame(t, fps=clock.get_fps())
+        frame = comp.frame(t)
         if frame.get_size() != win_size:
             frame = pygame.transform.smoothscale(frame, win_size)
         window.blit(frame, (0, 0))

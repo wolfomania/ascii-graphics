@@ -40,11 +40,6 @@ def test_draw_is_a_pure_function_of_time(lakeside):
     assert np.array_equal(a, lakeside.draw(5.5))
 
 
-def test_every_scene_has_readable_source():
-    for cls in SCENES.values():
-        assert any("def draw" in line for line in cls.source_lines())
-
-
 @pytest.mark.parametrize("t", [0.0, 3.3, 11.7, 20.05])
 def test_animation_loops_seamlessly(lakeside, t):
     assert np.array_equal(lakeside.draw(t), lakeside.draw(t + lakeside.loop))

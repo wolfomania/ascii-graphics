@@ -10,6 +10,6 @@ Requires Python 3.12+, `uv` and, for video export, `ffmpeg`.
 
 ```bash
 uv run dotscape                                 # play in a window
-uv run dotscape render lakeside.mp4             # export the 21 s loop at 720x1280
+uv run dotscape render lakeside.mp4             # export the 21 s loop at 720x864
 uv run dotscape --shape round render round.mp4  # rounded, its edges fading to black
 ```

@@ -5,7 +5,6 @@ import pygame
 import pytest
 
 from dotscape.cli import build_parser, main
-from dotscape.render.compositor import FrameOptions
 
 
 def test_parser_defaults_to_play():
@@ -37,7 +36,7 @@ def test_still_writes_png(tmp_path):
 
 def test_still_accepts_a_fractional_cell(tmp_path):
     out = tmp_path / "f.png"
-    assert main(["--cell", "2.5", "--no-code", "still", str(out)]) == 0
+    assert main(["--cell", "2.5", "still", str(out)]) == 0
     assert pygame.image.load(str(out)).get_size() == (338, 405)  # 135 x 162 dots, 2.5 px apart
 
 
@@ -46,7 +45,7 @@ def test_still_draws_lakeside_with_round_corners_in_the_background_colour(tmp_pa
     argv = ["--scene", "lakeside", "--shape", "round", "--background", "#102030"]
     assert main([*argv, "still", str(out), "--t", "3"]) == 0
     image = pygame.image.load(str(out))
-    assert image.get_size() == (720, 864 + FrameOptions().panel_height)
+    assert image.get_size() == (720, 864)
     assert tuple(image.get_at((0, 0)))[:3] == (16, 32, 48)
 
 
@@ -70,7 +69,7 @@ def _probe(path):
 def test_render_writes_playable_mp4(tmp_path):
     out = tmp_path / "clip.mp4"
     assert main(["--cell", "2", "render", str(out), "--seconds", "0.5", "--fps", "10"]) == 0
-    assert _probe(out) == "270,740,5"  # 270 x 324 picture over the 416 px panel
+    assert _probe(out) == "270,324,5"  # 135 x 162 dots, 2 px apart
 
 
 @pytest.mark.skipif(shutil.which("ffprobe") is None, reason="needs ffmpeg")
@@ -78,7 +77,7 @@ def test_render_writes_a_round_lakeside_clip_at_the_scene_pitch(tmp_path):
     out = tmp_path / "lake.mp4"
     argv = ["--scene", "lakeside", "--shape", "round", "render", str(out)]
     assert main([*argv, "--seconds", "0.2", "--fps", "10"]) == 0
-    assert _probe(out) == f"720,{864 + FrameOptions().panel_height},2"
+    assert _probe(out) == "720,864,2"
 
 
 @pytest.mark.parametrize("bad", [["--fps", "0"], ["--seconds", "-1"]])
@@ -119,15 +118,15 @@ def test_failed_export_keeps_old_file_and_leaves_no_partial(tmp_path, lakeside):
 
     out = tmp_path / "clip.mp4"
     out.write_bytes(b"previous")
-    comp = Compositor(lakeside, FrameOptions(cell=2, show_code=False))
+    comp = Compositor(lakeside, FrameOptions(cell=2))
     real = comp.frame
     calls = []
 
-    def flaky(t, fps=None):
+    def flaky(t):
         calls.append(t)
         if len(calls) == 3:
             raise KeyboardInterrupt
-        return real(t, fps)
+        return real(t)
 
     comp.frame = flaky
     with pytest.raises(KeyboardInterrupt):
@@ -145,7 +144,7 @@ def test_cell_must_be_a_finite_number(tmp_path, cell):
 @pytest.mark.skipif(shutil.which("ffprobe") is None, reason="needs ffmpeg")
 def test_render_drops_the_last_column_of_an_odd_width_frame(tmp_path, capsys):
     out = tmp_path / "odd.mp4"
-    argv = ["--scene", "lakeside", "--cell", "3", "--no-code", "render", str(out)]
+    argv = ["--scene", "lakeside", "--cell", "3", "render", str(out)]
     assert main([*argv, "--seconds", "0.2", "--fps", "10"]) == 0
     assert _probe(out) == "404,486,2"
     assert "404x486" in capsys.readouterr().out

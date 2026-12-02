@@ -2,10 +2,8 @@
 
 from __future__ import annotations
 
-import inspect
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
-from pathlib import Path
 
 import numpy as np
 
@@ -52,11 +50,3 @@ class Scene(ABC):
         parts = [str(self.stats.get("season", self.name))]
         parts += [f"{k} {v}" for k, v in self.stats.items() if k != "season"][:5]
         return "    ".join(parts)
-
-    @classmethod
-    def source_path(cls) -> Path:
-        return Path(inspect.getsourcefile(cls) or "")
-
-    @classmethod
-    def source_lines(cls) -> list[str]:
-        return cls.source_path().read_text(encoding="utf-8").splitlines()
