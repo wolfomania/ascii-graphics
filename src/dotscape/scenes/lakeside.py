@@ -90,6 +90,7 @@ SETTLE = (13.0, 15.0)  # the snow settles on the meadow between these seconds...
 THAW = (19.0, 20.7)  # ...and melts between these, patch by patch as the maps say
 SNOW_EDGE = (0.7, 0.2)  # seconds by which fresh snow comes early or late, by patch and by dot
 VEIL = (0.5, 0.42)  # fresh snow starts to whiten a dot this long before its time, over this long
+THIN = (0.5, 0.59)  # melting snow is gone this long after its time, thinning over this long
 # leaves in the air, second by second, as the original's caption counts them
 ALOFT = ((0.25, 0), (0.75, 2), (1.75, 2), (2.0, 3), (2.25, 3), (2.5, 4), (3.0, 4), (3.25, 5),
          (3.5, 5), (3.75, 6), (6.0, 6), (6.5, 8), (7.0, 15), (7.5, 19), (8.0, 25), (9.0, 37),
@@ -408,14 +409,17 @@ class Lakeside(Scene):
     def snow_cover(self, t: float) -> np.ndarray | None:
         """How thick the snow lies at ``t``, 0 to 1 at each dot; None when the ground is bare.
 
-        Fresh snow comes as a veil that thickens over a few tenths of a second.
+        Fresh snow comes as a veil that thickens over a few tenths of a second, and melting
+        snow thins away the same way.
         """
         t %= LOOP
         early, span = VEIL
         if SETTLE[0] - early <= t < 17.0:
             return np.clip((t - self.settles + early) / span, 0.0, 1.0) ** 2
-        if 17.0 <= t < THAW[1]:
-            return (t < self.melts).astype(F32)
+        if 17.0 <= t < LOOP:
+            late, span = THIN
+            gone = np.minimum(self.melts + late, LOOP - 0.05)  # all gone as the year turns
+            return np.clip((gone - t) / span, 0.0, 1.0) ** 2
         return None
 
     def leaf_start_times(self) -> np.ndarray:
