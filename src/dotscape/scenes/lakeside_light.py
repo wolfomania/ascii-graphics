@@ -81,14 +81,17 @@ GLARE_LEVEL = ((0.0, 0.64), (1.0, 0.64), (1.5, 0.65), (2.0, 0.84), (2.5, 0.88), 
                (19.0, 0.0), (19.5, 0.09), (20.0, 0.2), (20.5, 0.5), (20.8, 0.68), (21.0, 0.64))
 GLARE_BOX = (slice(86, 120), slice(8, 88))  # rows and columns the glare can reach
 GLARE_MAX = 1.3  # the glare can lift a dot past the sun's colour: the core burns out to white
-# the glare flickers: broad streaks, long along the rows, and a finer shimmer, each a noise that
-# melts from one pattern into the next (columns and rows per lattice step, seconds per step);
-# STREAK_SHARE is the share of the flicker's variance that is streaks and GLARE_FLICKER how far
-# the flicker sways the glare, as a share of it
+# the glare flickers: broad streaks, long along the rows, a finer shimmer, and a glitter dealt
+# anew with each tenth of a second; each a noise that melts from one pattern into the next
+# (columns and rows per lattice step, seconds per step). STREAK_SHARE is the share of the
+# streaks and shimmer's variance that is streaks, GLITTER_SHARE the share of the flicker's
+# variance that is glitter, and GLARE_FLICKER how far the flicker sways the glare, as a share
 STREAK_STEP = (10.0, 3.5, 0.6)
 SHIMMER_STEP = (3.0, 1.5, 0.3)
+GLITTER_STEP = (2.0, 1.2, 0.1)
 STREAK_SHARE = 0.6
-GLARE_FLICKER = 0.2
+GLITTER_SHARE = 0.35
+GLARE_FLICKER = 0.25
 SHINES = ((214, 255, 229), (212, 255, 221), (150, 165, 185))  # the sun's colour on the water
 
 # ---- sparkles: where they fall (peak, x, row, half width, half height, floor) -----------
@@ -215,11 +218,13 @@ def drift(
 def flicker(
     x: np.ndarray, y: np.ndarray, t: float, seed: int, cache: dict | None = None
 ) -> np.ndarray:
-    """Flicker for the glare with unit spread, as float32: broad streaks plus a finer shimmer."""
+    """Flicker for the glare with unit spread, as float32: broad streaks, a finer shimmer and a
+    glitter that changes with every tenth of a second."""
     streaks = drift(x, y, t, seed, STREAK_STEP, cache)
     shimmer = drift(x, y, t, seed + 1, SHIMMER_STEP, cache)
+    glitter = drift(x, y, t, seed + 2, GLITTER_STEP, cache)
     mixed = math.sqrt(STREAK_SHARE) * streaks + math.sqrt(1.0 - STREAK_SHARE) * shimmer
-    return mixed.astype(F32)
+    return (math.sqrt(1.0 - GLITTER_SHARE) * mixed + math.sqrt(GLITTER_SHARE) * glitter).astype(F32)
 
 
 def sparkle_odds(x: np.ndarray, y: np.ndarray, spots: Keys = SPOTS) -> np.ndarray:

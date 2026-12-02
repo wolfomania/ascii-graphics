@@ -278,6 +278,19 @@ def test_flicker_is_dealt_anew_over_time_but_stays_the_same_within_an_instant():
     assert not np.array_equal(flicker(X, Y, 7.0, 5), flicker(X, Y, 7.4, 5))
 
 
+def test_flicker_glitters_anew_with_each_tenth_of_a_second_yet_moves_smoothly_between():
+    # Arrange
+    now = flicker(X, Y, 7.03, 5).ravel()
+
+    # Act
+    soon = flicker(X, Y, 7.04, 5).ravel()
+    next_frame = flicker(X, Y, 7.13, 5).ravel()
+
+    # Assert: the original's glare keeps 0.54 of its grain from one tenth of a second to the next
+    assert np.corrcoef(now, soon)[0, 1] > 0.9
+    assert np.corrcoef(now, next_frame)[0, 1] < 0.8
+
+
 def test_the_glare_level_loops_and_swells_in_summer_and_all_but_goes_in_winter():
     assert GLARE_LEVEL[0][0] == 0.0 and GLARE_LEVEL[-1][0] == YEAR
     assert GLARE_LEVEL[0][1] == GLARE_LEVEL[-1][1]
