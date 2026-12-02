@@ -34,13 +34,12 @@ from .lakeside_strands import (
     sway,
     tint_scale,
 )
+from .lakeside_time import LOOP, TAU, curve, keyed, turns
 from .lakeside_wood import LIMBS, TWIGS, bark_light, fine_twigs, paint, wood_alpha, wood_light
 
 F32 = np.float32
-TAU = 2 * math.pi
 
 W, H = 135, 162
-LOOP = 21.0  # seconds in one year
 SEASON = 7.0
 NAMES = ("summer", "autumn", "winter")
 
@@ -209,29 +208,6 @@ GREEN_LEAF = np.stack([rgb(150, 186, 70), rgb(196, 222, 98), rgb(122, 160, 58)])
 GOLD_LEAF = np.stack([rgb(232, 112, 36), rgb(250, 170, 60), rgb(206, 170, 110)])
 WINGS = rgb(246, 242, 224)
 # fmt: on
-
-
-def keyed(t: float, keys) -> float:
-    """A looping track: eased between (second, value) keyframes, wrapping at LOOP."""
-    t %= LOOP
-    pts = [(keys[-1][0] - LOOP, keys[-1][1]), *keys, (keys[0][0] + LOOP, keys[0][1])]
-    for (t0, v0), (t1, v1) in zip(pts, pts[1:], strict=False):
-        if t0 <= t <= t1:
-            u = (t - t0) / (t1 - t0) if t1 > t0 else 1.0
-            return float(v0 + (v1 - v0) * u * u * (3 - 2 * u))
-    return float(keys[0][1])
-
-
-def curve(t, keys):
-    """A looping track drawn with straight lines between (second, value) keyframes."""
-    ts = [keys[-1][0] - LOOP, *(k[0] for k in keys), keys[0][0] + LOOP]
-    vs = [keys[-1][1], *(k[1] for k in keys), keys[0][1]]
-    return np.interp(np.asarray(t) % LOOP, ts, vs)
-
-
-def turns(t: float, n: float) -> float:
-    # an angle that makes exactly n turns per year, so the loop has no seam
-    return n * TAU * (t % LOOP) / LOOP
 
 
 def season_of(t: float) -> str:
