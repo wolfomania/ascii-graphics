@@ -180,6 +180,17 @@ class Grass:
             seen = self.summer + (self.winter - self.summer) * ((1.0 - self.sunlit) * (1.0 - keep))
         return np.where(self.measured, seen, own).astype(F32)
 
+    @staticmethod
+    def colour(light: np.ndarray, t: float, turned: float) -> np.ndarray:
+        """The grass's colour at ``t`` for each light, ``turned`` of the way from green to gold."""
+        green = ramp(MEADOW["summer"], light)
+        gold = ramp(MEADOW["autumn"], light)
+        deep = keyed(t, GOLDEN)  # it turns a deeper gold as the leaves come down
+        if deep > 0:
+            gold = gold + (ramp(MEADOW["late"], light) - gold) * deep
+        grass = green + (gold - green) * turned
+        return grass * (1.0 + (GRASS_COLD - 1.0) * keyed(t, GRASS_DIM))  # dimmed as winter comes
+
     def draw(self, img: np.ndarray, t: float, turned: float, weights: np.ndarray) -> np.ndarray:
         """The meadow over ``img`` at ``t``.
 
@@ -191,16 +202,10 @@ class Grass:
         keep = np.clip((reach - self.core) / 0.04 + 0.5, 0.0, 1.0)
         sunlit = 1.0 - (1.0 - self.sunlit) * keep
         light = self.light(t, keep, sunlit)
-        green = ramp(MEADOW["summer"], light)
-        gold = ramp(MEADOW["autumn"], light)
-        deep = keyed(t, GOLDEN)  # and turns a deeper gold as the leaves come down
-        if deep > 0:
-            gold = gold + (ramp(MEADOW["late"], light) - gold) * deep
-        grass = green + (gold - green) * turned
-        dim = keyed(t, GRASS_DIM)
-        grass = grass * (1.0 + (GRASS_COLD - 1.0) * dim)  # dimmed as winter comes
+        grass = self.colour(light, t, turned)
         fallen = keyed(t, FALLEN)
         if fallen > 0:  # the leaves on the ground dim only half as much in winter's light
+            dim = keyed(t, GRASS_DIM)
             leafy = ramp(MEADOW["fallen"], light) * (1.0 + (GRASS_COLD - 1.0) * dim / 2)
             grass = np.where((self.r2 < LEAF_LITTER * fallen)[..., None], leafy, grass)
         # the tufts on the near bank are brighter in the sun, and lie in the shade too

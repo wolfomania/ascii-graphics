@@ -9,86 +9,86 @@ letters are 0 and the scene lays its own snow.
 # how white the snow lies in deep winter: a letter 0-9, a-z is a level from 0 (the blue of the
 # hollows) to 35 (open snow in full light) along the snowfield's colours, divided by 35
 SNOW_LIGHT = (
-    "mhnctlokxmynwlvlumtmynymtkojrinflglbpetesisdskrjteumumunwhwnxqzrzqxr"
-    "zoyoyoxnynwmxnxnxmxmxnwkwnwmvlxkwmwjwmxpwk0000000000000000000000000",
-    "fkemfqfpjrjtgsjsisksksisipgngtfmgjemfnglenfmgoglgnipkrgriqjsjultntlu"
-    "ktmrjujsjtktjtjrgukqjrksisirisiqgpgpipipjm0000000000000000000000000",
-    "uhvnwnxpypzqyoynxpyqzqynypxnvnvpwgvgwgwgwhuhvhwnwkxoxpwnxnxoxpzqzqzq"
-    "yqzoyqyoxoyoynxoxoynxlxoxnynxnwjxjvmxovgta0000000000000000000000000",
-    "fsitirjtjtmtktltkumumtlskuisgsjuirirfoipgpepgripgtjtlsgtktjtjultmumv"
-    "ltmtmvmqtsusustststrtsjuksktkuiririrjrfne00000000000000000000000000",
-    "woxnxnxnxozoxozpzqyrzqzqxpwnxnxqxnxnviulwguhxlwjvowmwmwmxnxnyqzozqxq"
-    "ypynyqyttttttttttsssqmvnxoyowoxnxnwowlvls00000000000000000000000000",
-    "kukujtktkulultmvlumumvmuktitjtkuksisgrergogpirgsiskrgtkululumultluku"
-    "lvntlumrstttttttttssrtjujukukuksjtksitimem0000000000000000000000000",
-    "yoyoyoxqzqzqzqypyoyqyqzqxqyoypwoxlxoxjvlxkvoxmxmwoynwnxoxqzpyrzozpyq"
-    "yrzpyqytttttututtttsroypxpypxpxoyownxnvmtlmb0asgvird0csjtgf007lcmgt",
-    "ktjtktlvmtltkultltlvltmtluksktjtjsgqirjrirfrjqksiuitjtjultlulvmtmtlv"
-    "mtntlvlrututvtvtususttkuktmtkuktksirirgpgmcnbodrirdqerfsgrckcmcrftg",
-    "ynypypzrzrzqzrzqzqzqzqzqzqyqxoyoyoxmxoxnwnxkynxnxoxnxoyqzqzrzqzqzqyr"
-    "zrzryqyrzqypzqzryozpyoxoxpzqyqyoxoylxluhvesiukwmynxqyozpypunrnvoynw",
-    "ktktlulvnvntmvmunukulunulvmtltjtksjsjtisjtgsksltkujtkulvltmulultmukv"
-    "munvluktmumuntmvlumumukuktltkuktksjsjnfofmckfnisksksitkskujpjpkrkuj",
-    "xoxnxnxqyqzrxqyqzqyrypzqxqxoyoynxnyowlxmxlwnxlxnxoxmyoxpyqzqyqyoyoyq"
-    "ypzqyryoyoyqyoypwoyoynyoyqxoxqynxkvovivghdreigtguivnupwowmvjvjxjwnx",
-    "jtkukujumvmvlumvmumvnulukuktjtjtisitjtktisjujskukultkumumulumuktkulu"
-    "mvnvlukukultltktkultjtkultktltksisgrcmbl8g9h9i9jbnfrirjsjsisirirksk",
-    "xnxoyowpzqzryrzqzqyrzqzqxpxpyownxoxoxnxnyoxoxnyoxnxoypzqyqzqzrypzryr"
-    "zrzryqyqzpxqyoyoxnwoynwoyoyqwoykwjvitgkffeaddejftgugwjxjwlwkwozlwnx",
-    "ktisktjvktkukuktlukukuksjsfsjsjsirgritkriritjrjsitjtksktktlujvktlulu"
-    "lunulvltmtkuktksiujsjsisisisirjsipipbl9h8g997g8iakbnfsirjrirjrirgtj",
-    "ynyoyoxqyqyqypyoyqyoyqynymxpyoxoxmxnxnxmvjxlxjwnxnxnynyoxpyqyqzqzqzq"
-    "zrzryqypyqyoyoynyoynxmwnxkwownwpwmwmwesefcfcedhdgdtgwixnxlwnxkwjwlx",
-    "ktksjtjujtkuktjtktjtktlsjtjsitisjrkrisjriritjrfrjtksktktjtluktlumulu"
-    "mtnvluktmtkuktktktksfsgskrisgsjrgrkrdl9kcl7h9h9iakcogsisktisjsfrgri",
-    "wowoxoxlxnxmwnwnxnxoxnwlwoxnwmwhwnvjwoxhvnuguhvivoxnxnxnxnyoxnyoynwq"
-    "ynxoxpxnxnyoxnxowoxjxoxkwmwmwowmwmvhueoeoeedscgeteulvnwlwlxoxmwjvnw",
-    "juktjtgtkujsjtjtititjtisjsjrgrdoircnfrgnilblcmcngrgsjsisjtjtktjsitku"
-    "ltktluktitjtjtjtgrirfsisipirjrgpirioai8iam9ieialgpitguisgtkultisirj",
-    "xqyoxoxmwmwmxmxnypxnylwnvjwhuitfviuhuftgieteuguhuhwoxmwoynxnynynxoyp"
-    "ypzqyownxmwoxlwmvhuhviuguhuivivhuivfiendicseuetmwlwnwowmxoyqyoxowmw",
-    "gsgrjsgrjsksgsksksjtirgoclcmblcmgmfmblakaj9iajalanfngpgtjrirgrjsltju"
-    "ktlugtirjsisfrisgrgodnfpelercofmbmfm9h7h9jahdlfninfoirjsjsjujtjrgsj",
-    "unwiwkvownwmwoxoxowlwhvfsdteseufwftdsdodscgcsdseseugugvjxiwnvoxpxoxp"
-    "yoyqxnxmvnxjvjwjvguguftetetgufueseudhbgesdscsdsgvfuhwnxoxnxoyoxkwjx",
-    "goeocpjriqgqisfsksirgnck9h9j9k9kfkal9i9i8i9h9i8j9iamcmbmipcpjsjrktkt"
-    "lrktjtjpirfpgocofmalbj9h9j9jfmcj9kai7h8h9h9i8j9jck9ljrjrjtjukrgrfri",
-    "ugugihugjgvhvgueugufseibebdaecncscmbgbeadblbgcfcgbrehdtdugthvivkwkvj"
-    "vkxmviuivhugsgidgdfchcebdbkcsdndgcdbd9lcgcdadcmcfcsfvivmwkwowivhnfw",
-    "ajajalgk9lflbkajakbjac8h777c8g7f8f7f65678b6g5d886f8g9k9iaj9lalcodrgp"
-    "dpirfrdmcmak9i9j6f6f885e677g7h8f885e6e7g7f6f876g9g8jiningrgsingrcpg",
-    "shgesfifughgsdiesfsefcf9bbabdce9bbcabaa8bbc8dadaddfbocncsethsfhguhvg"
-    "ukwjugketgtemdlbebfbdac9c8c9daecb9c9c9camaccc9d9lcndumugugvhvgvhthn",
-    "ajai9jajbk9j9hai9jai8h6645575f676e456f665e556d575f8g8g8i9h9i8jaigjcl"
-    "brgpfncmbi9i9i776g68885567677g67686e6f7g6g666d6g7g8gclbhakbmgl9lclb",
+    "ejfenngmsotprnqnponotptonmglkkfheiedggngmkmfmmklngpopopprjrpsrusurss"
+    "uqtqtqsptprospspsososprmrproqnsmrorlrosrrm0000000000000000000000000",
+    "kijkkoknpppsmrprorprproronmlmskkmhjkklmjjlkkmmmjmlonppmpooprptqsssqt"
+    "psrpptprpspspsppmtpoppproroporoomnmnononpk0000000000000000000000000",
+    "pjqprpsrtrurtqtpsrtrurtptrspqpqrriqiririrjpjqjrprmsqsrrpspsqsrururur"
+    "truqtrtqsqtqtpsqsqtpsnsqsptpsprlslqosqqinc0000000000000000000000000",
+    "krosoppspsrspsqsptrtrsqrptormrptopopkmonmnjnmponmspsqrmspspsptqsrtru"
+    "qsrsrurotrururtrtrtptrptprpsptopopopppklj00000000000000000000000000",
+    "rqspspspsquqsqururtsurursrrpspsrspspqkpnripjsnrlqqrororospsptruqursr"
+    "trtptrtunununununumujoqpsqtqrqspsprqrnqnm00000000000000000000000000",
+    "ptptpspsptqtqsruqtrtrurtpsospsptprormpjpmmmnopmrorppmsptqtqtrtqsqtpt"
+    "qussqtrpsststststssrssptptptptprpsprosokjk0000000000000000000000000",
+    "tqtqtqsrurururtrtqtrtrursrtqtrrqsnsqslqnsmqqsosorqtprpsqsrurtsuqurtr"
+    "tsurtrtununupupununukqtrsrtrsrsqtqrpspqonned0cmiqkkf0emlni9108eeein",
+    "pspspsqursqsptqsqsquqsrsqtprpspsprmoopppopkppoprotospsptqsqtqursrsqu"
+    "rsssquqpususvsvsururtsptpsrsptpspropopmnmkhlgmipopiojpkrmphihkhpksm",
+    "tptrtrususurusururururururtrsqtqtqsosqsprpsmtpspsqspsqtrurusurururts"
+    "usustrtsurtrurustqurtqsqsrurtrtqsqtnsnpjqgmkpmrotpsrtqurtrppkpqqtpr",
+    "pspsqtqusussrurtstptqtstqursqspsprprpsorpsmrprqsptpsptquqsrtqtqsrtpu"
+    "rtsuqtpsrtrtssruqtrtrtptpsqsptpsprprplkmkkhiklorprprosprptpnpnppptp",
+    "sqspspsrtrussrtrurtstrursrsqtqtpsptqrnsosnrpsnspsqsotqsrtrurtrtqtqtr"
+    "trurtstqtqtrtqtrrqtqtptqtrsqsrtpsmqqqkqibfkgcinipkqpprrqroqlqlslrps",
+    "psptptptruruqtrurtrustqtptpspspsorospspsorptprptptqsptrtrtqtrtpsptqt"
+    "rusuqtptptqsqspsptqspsptqspsqsprormphkgjdeefegehglkpopprproropopprp",
+    "spsqtqrrurustsururtsurursrsrtqrpsqsqspsptqsqsptqspsqtrurtrurustrusts"
+    "usustrtrursrtqtqsprqtprqtqtrrqtmrlqknidh9g6f8gchnipirlslrnrmrqunrps",
+    "psorpspupsptptpsqtptptprprkrprpropmposppoposppprospsprpspsqtpupsqtqt"
+    "qtstquqsrsptpsprotprprorororoppronongjefdee8bedgfiglkropppopppopmsp",
+    "tptqtqsrtrtrtrtqtrtqtrtptosrtqsqsospspsoqlsnslrpspsptptqsrtrtrururur"
+    "usustrtrtrtqtqtptqtpsorpsmrqrprrrororgmg9e9e8fbfafnirkspsnrpsmrlrns",
+    "psprpsptpsptpspspspspsqrpsprosorpppporppoposppkppsprpspspsqtpsqtrtqt"
+    "rssuqtpsrsptpspspsprkrmrppormrppmpppijeihjbfefegfihmmrorpsorprkpmpo",
+    "rqrqsqsnspsorprpspsqsprnrqsprorjrpqlrqsjqppipjqkqqspspspsptqsptqtprr"
+    "tpsqsrspsptqspsqrqslsqsmrororqroroqjpggggg8fmeagngpnqprnrnsqsorlqpr",
+    "ptpspsmsptprpspsosospsorprppmpimophlkpmlojgjhkhlmpmrprorpspspsprospt"
+    "qspsqtpsospspspsmpopkroronopppmnopomfgdgfkegjgfjmnosmtormsptqsoropp",
+    "srtqsqsororososptrsptnrpqlrjpknhqkpjphnicgngpipjpjrqsorqtpsptptpsqtr"
+    "trurtqrpsorqsnroqjpjqkpipjpkqkqjpkqhcgffcemgpgnornrprqrosqtrtqsqror",
+    "mrmpprmpprprmrprprpsopmmhjhkgjhkmkkkgjfifhegfhfjflklmnmsppopmpprqspt"
+    "psqtmsopprorkpormpmmilknjjjphmkkgkkkefbfehffijklolkmopprprptpsppmrp",
+    "pprkrmqqrprorqsqsqrnrjqhmfngmgphrhnfmfgfmeaemfmgmgpipiqlskrpqqsrsqsr"
+    "tqtrspsoqpslqlrlqipiphngngniphpgmgpfbdagmfmemfmiqhpjrpsqspsqtqsmrls",
+    "mmjmhnppoomoorkrpropmlhiefeheieikifjegegdgefegdhegfkhkgkonhnprpppsps"
+    "qppspspnopknmmhmkkfjghefehehkkhheifgbfdfefegdhehhiejpppppsptppmpkpo",
+    "pipicjpiciqjqipgpiphmgcd8d8c8efemeedad8c8dedae9eadkgbfnfpinjqkqmrmql"
+    "qmsoqkpkqjpimicfaf9ebe8d8ddemfffae8d8beeae8c8eee9emhqkqormrqrkqjfhr",
+    "fhfhfjmiejkjgifhfighfadfb6badebdddbda4a6d9ae8bd7addeeiegfhejfjhmipmn"
+    "inopkpikhkfiegehadadd78ca6bebfddd78cacbebdadd6aeeedhololmpmrolmphnm",
+    "mjagmhchpibimfcgmhmg9e9b6d6d8e8b6d7c6c696d798c8c8f9dgefemgnjmhbipjqi"
+    "pmrlpidgningefed8d9d8c7b797b8c8e6b7b7b7cec7e7b8beeffpopipiqjqiqjnjf",
+    "fhfgehfhgieheffgehfgdfa574868da6ac74ada58c84ab868ddededgefegdhfgmhhj"
+    "gpmnklhkggegegb6aea7d784a6a6bea6a7acadbeaea5abaebedehjgffigkmjejhjg",
     "00000000000000000000000000000000000000000000000000000000000000000000"
-    "00000000000000000000000000009bb884999aba9aa8899bbacbifgbhesehdsftgu",
+    "00000000000000000000000000005d69455b5c6c5c694b5d6c7dchadbgmgbfmhnip",
     "00000000000000000000000000000000000000000000000000000000000000000000"
-    "0000000000000000000000000000345555644666444555344676676g8a9h9jeleng",
+    "0000000000000000000000000000638484a375a57374846375b5a6aed9efehjjjlm",
     "00000000000000000000000000000000000000000000000000000000000000000000"
-    "0000000000000000000000000000b89198b17681819087979692b9c9deecocsdset",
+    "00000000000000000000000000006952596237424251485857536b7b8g8egemfmgn",
     "00000000000000000000000000000000000000000000000000000000000000000000"
-    "0000000000000000000000000000434444443343444344334333447e7i7g8h9i8i9",
+    "000000000000000000000000000072737373627273727362726273bcbgbedfegdge",
     "00000000000000000000000000000000000000000000000000000000000000000000"
-    "000000000000000000000000000082817161706071817070607061aaccdaebecdbg",
+    "0000000000000000000000000000434232323131324231313131326c7e8c8d8e8da",
     "00000000000000000000000000000000000000000000000000000000000000000000"
-    "0000000000000000000000000000324304020214033444340333043b677h8868586",
+    "00000000000000000000000000006172333131433263736332623369a6bfd7a787a",
     "00000000000000000000000000000000000000000000000000000000000000000000"
-    "0000000000000000000000000000816060506070505065506050719899cbc9a5bcb",
+    "000000000000000000000000000042313121313121213621312132595b7d7b666e6",
     "00000000000000000000000000000000000000000000000000000000000000000000"
-    "000000000000000000000000000053344302220022042333242334565d5f57676f6",
+    "000000000000000000000000000082637231513051335262535263858b8d86a6ada",
     "00000000000000000000000000000000000000000000000000000000000000000000"
-    "00000000000000000000000000006060605050506060606060606077aacbc9bacac",
+    "000000000000000000000000000031313121212131313131313131386c7d7b6c7c7",
     "00000000000000000000000000000000000000000000000000000000000000000000"
-    "000000000000000000000000000032230332010102220201223333356e6e577e657",
+    "00000000000000000000000000006152326130303151313051626264acac86bca4b",
     "00000000000000000000000000000000000000000000000000000000000000000000"
-    "00000000000000000000000000009660618060505060505075719782abf9d9dbdbd",
+    "000000000000000000000000000057313241312121312121363258436d9b8b8d8d8",
     "00000000000000000000000000000000000000000000000000000000000000000000"
-    "00000000000000000000000000003344223223021223221325354c566c7g8f677g7",
+    "00000000000000000000000000006273516152314152514254647a85aabedda6beb",
     "00000000000000000000000000000000000000000000000000000000000000000000"
-    "00000000000000000000000000008176607050466776607878789ab89aicc9iaebn",
+    "00000000000000000000000000004237313121173837313939395c695cce7bcc8df",
     "00000000000000000000000000000000000000000000000000000000000000000000"
-    "000000000000000000000000000054343342032223343323455c465b677h8h7h8h9",
+    "000000000000000000000000000083636271325152636252748a7589a6bfdfbfdfe",
 )
 # when each dot is half white with fresh snow: letter k (base 62: 0-9, a-z, A-Z) says
 # 13.3 + k / 20 seconds

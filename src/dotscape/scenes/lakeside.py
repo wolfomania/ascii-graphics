@@ -143,8 +143,9 @@ FLIGHT = ((0.75, 24, 142), (1.0, 27, 140.5), (1.4, 33, 139.5), (1.8, 38, 135.5),
           (4.8, 113, 139), (5.3, 127, 139), (5.5, 134, 137), (5.65, 138, 136))  # butterfly
 LEAF_SLOTS = 80
 FLAKES = 81
-TEXTURE = ((-1.0, 1 / 3), (1.0, -1 / 3))  # a 2x2 pattern that lightens and darkens the dots
-GRAIN = 0.075  # ...by up to this much
+# the light each dot of every 2x2 block gains or loses, out of 255, whatever its colour: the
+# original's dots carry this pattern all over the picture
+TEXTURE = ((-5.1, 2.0), (5.4, -2.3))
 
 
 # ---- colours, sampled from the original -----------------------------------------
@@ -246,7 +247,7 @@ class Lakeside(Scene):
         self.glints = self.glint_cells()
         self.leaf_on = self.leaf_start_times()
         pattern = np.array(TEXTURE, F32)[np.arange(H)[:, None] % 2, np.arange(W)[None, :] % 2]
-        self.texture = (1.0 + GRAIN * pattern)[..., None]
+        self.texture = (pattern / 255)[..., None]
 
     @property
     def loop(self) -> float:
@@ -346,7 +347,11 @@ class Lakeside(Scene):
         img = self.butterfly(img, t)
         img = self.falling(img, t)
         img = self.snowfall(img, t)
-        return np.clip(img * self.texture, 0.0, 1.0)
+        return self.textured(img)
+
+    def textured(self, img: np.ndarray) -> np.ndarray:
+        """``img`` with the original's 2x2 pattern of light added to its dots, kept in range."""
+        return np.clip(img + self.texture, 0.0, 1.0)
 
     def tone(self, table: np.ndarray) -> np.ndarray:
         return (self.weights @ table).astype(F32)

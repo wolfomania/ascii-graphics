@@ -23,6 +23,7 @@ from dotscape.scenes.lakeside import (
     RIPEN,
     ROPES,
     SEAT,
+    TEXTURE,
     TICK,
     YOUNG,
     Lakeside,
@@ -63,6 +64,16 @@ def test_draw_returns_a_finite_rgb_canvas_in_range(lakeside, t):
 def test_draw_returns_float32_all_year_round(lakeside, t):
     img = lakeside.draw(t)
     assert img.dtype == np.float32, f"draw({t}) returned {img.dtype}"
+
+
+def test_the_dot_texture_shifts_dark_and_bright_dots_alike(lakeside):
+    # the original's 2x2 pattern adds a fixed light to each dot, not a share of its colour
+    dark = lakeside.textured(np.full((162, 135, 3), 0.2, np.float32)) - 0.2
+    bright = lakeside.textured(np.full((162, 135, 3), 0.8, np.float32)) - 0.8
+    assert np.allclose(dark, bright, atol=1e-6)
+    assert np.allclose(dark[:2, :2, 0] * 255, TEXTURE, atol=1e-3)
+    assert np.allclose(dark[..., 0], dark[..., 2])  # every channel alike
+    assert abs(dark.mean()) * 255 < 0.05  # the picture as a whole is no lighter or darker
 
 
 def test_draw_gives_the_same_frame_for_the_same_time(lakeside):
