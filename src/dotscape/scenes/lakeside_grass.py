@@ -39,6 +39,7 @@ LEAF_LITTER = 0.1  # share of the meadow they cover once all are down
 # winter's grey light dims the grass a little before it reaches the water
 GRASS_DIM = ((12.2, 0), (13.6, 1), (19.3, 1), (20.4, 0))
 FALL_SPAN = (7.0, 17.0)  # the measured turns rule the grass between these seconds
+GRASS_FADE = 1.0  # seconds over which a dot of grass turns to its bare light, half way at its turn
 TURNS_FROM = 8.0  # the turn times count tenths of a second from here
 WINTER_LIGHT = (12.5, 13.0)  # the bare light gives way to winter's between these seconds
 # how far the shade under the tree reaches from its middle (1 = summer's outline)
@@ -171,7 +172,7 @@ class Grass:
         t %= LOOP
         if FALL_SPAN[0] <= t < FALL_SPAN[1]:
             # each dot turns to its bare light at its own moment, then to winter's grey
-            bare = np.clip((t - self.turns) / TICK + 0.5, 0.0, 1.0)
+            bare = np.clip((t - self.turns) / GRASS_FADE + 0.5, 0.0, 1.0)
             start, end = WINTER_LIGHT
             grey = np.clip((t - start) / (end - start), 0.0, 1.0)
             seen = self.summer + (self.bare - self.summer) * bare + (self.winter - self.bare) * grey

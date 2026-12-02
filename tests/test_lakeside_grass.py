@@ -5,6 +5,7 @@ from dotscape.scenes.lakeside import Lakeside
 from dotscape.scenes.lakeside_colour import ramp
 from dotscape.scenes.lakeside_grass import (
     CAPTION,
+    GRASS_FADE,
     SNOW_FROM,
     SNOW_STEP,
     SNOWFIELD,
@@ -19,7 +20,6 @@ from dotscape.scenes.lakeside_grass_maps import (
 )
 from dotscape.scenes.lakeside_maps import letters
 from dotscape.scenes.lakeside_snow_maps import SNOW_LIGHT, SNOW_SETTLES, SNOW_THAWS
-from dotscape.scenes.lakeside_time import TICK
 
 LIGHTS = (GRASS_SUMMER, GRASS_BARE, GRASS_WINTER, SNOW_LIGHT)
 TIMES = (GRASS_TURNS, SNOW_SETTLES, SNOW_THAWS)
@@ -74,7 +74,7 @@ def test_before_the_leaves_fall_the_grass_has_its_summer_light(grass, t):
 def test_a_dot_of_grass_keeps_its_summer_light_until_its_moment_to_turn(grass):
     t = 10.0
     light = light_at(grass, t, keep=1.0)
-    waiting = grass.measured & (grass.turns > t + TICK)
+    waiting = grass.measured & (grass.turns > t + GRASS_FADE / 2)
     assert waiting.sum() > 100
     assert np.allclose(light[waiting], grass.summer[waiting])
 
@@ -82,15 +82,31 @@ def test_a_dot_of_grass_keeps_its_summer_light_until_its_moment_to_turn(grass):
 def test_a_dot_of_grass_takes_its_bare_light_once_it_has_turned(grass):
     t = WINTER_LIGHT[0] - 0.1
     light = light_at(grass, t, keep=0.0)
-    turned = grass.measured & (grass.turns < t - TICK)
+    turned = grass.measured & (grass.turns < t - GRASS_FADE / 2)
     assert turned.sum() > 1000
     assert np.allclose(light[turned], grass.bare[turned])
+
+
+def test_a_dot_of_grass_fades_to_its_bare_light_over_a_second_half_way_at_its_moment(grass):
+    # the original's shade leaves each patch of grass over about a second, not at once
+    assert 0.5 <= GRASS_FADE <= 2.0
+    change = grass.measured & (np.abs(grass.bare - grass.summer) > 0.1)
+    some = change & (grass.turns > 9.0) & (grass.turns < 11.0)
+    assert some.sum() > 100
+    y, x = np.nonzero(some)
+    for i in range(0, len(y), max(1, len(y) // 40)):
+        dot = (y[i], x[i])
+        moment = float(grass.turns[dot])
+        summer, bare = grass.summer[dot], grass.bare[dot]
+        for lead, share in ((-GRASS_FADE / 4, 0.25), (0.0, 0.5), (GRASS_FADE / 4, 0.75)):
+            light = light_at(grass, moment + lead, keep=1.0)[dot]
+            assert light == pytest.approx(summer + (bare - summer) * share, abs=1e-5)
 
 
 def test_the_grass_takes_winters_grey_light_before_the_snow(grass):
     t = WINTER_LIGHT[1] + 0.05
     light = light_at(grass, t, keep=0.0)
-    turned = grass.measured & (grass.turns < t - TICK)
+    turned = grass.measured & (grass.turns < t - GRASS_FADE / 2)
     assert np.allclose(light[turned], grass.winter[turned], atol=1e-6)
 
 
