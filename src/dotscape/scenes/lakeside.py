@@ -34,7 +34,7 @@ from .lakeside_strands import (
     sway,
     tint_scale,
 )
-from .lakeside_wood import LIMBS, TWIGS, bark_light, paint, wood_alpha, wood_light
+from .lakeside_wood import LIMBS, TWIGS, bark_light, fine_twigs, paint, wood_alpha, wood_light
 
 F32 = np.float32
 TAU = 2 * math.pi
@@ -192,6 +192,9 @@ MEADOW = {"summer": ((13, 30, 13), (32, 59, 25), (45, 73, 29), (129, 159, 47), (
 SNOWFIELD = ((175, 189, 221), (204, 218, 241), (224, 239, 252), (244, 250, 253), (249, 253, 254))
 BARK = ((0, 0, 0), (37, 27, 20), (66, 54, 43), (95, 83, 69), (125, 113, 96))  # black to lit rim
 WOOD = seasons((34, 31, 21), (50, 37, 22), (42, 39, 35))  # limbs and twigs, in each season's light
+# how much of the sky the fine twigs hide: under the snow they all but vanish until the
+# spring leaves hide them anyway
+FINE = ((14.1, 0.75), (14.3, 0.45), (14.6, 0.23), (14.9, 0.16), (20.4, 0.16), (20.9, 0.75))
 FROND = ((54, 59, 64), (90, 90, 83), (134, 122, 96))  # bare strands: shaded, plain, lit
 ROPE = rgb(206, 192, 150)
 PLANK = (rgb(186, 178, 138), rgb(122, 117, 99), rgb(72, 78, 64))  # top, face, underside
@@ -340,6 +343,7 @@ class Lakeside(Scene):
         # the light on the wood and the bark never changes, so it is worked out only once
         wood = np.maximum(limbs, twigs)
         self.wood_mix = wood_alpha(wood, width)
+        self.fine = (fine_twigs(H, W) & bare).astype(F32)
         self.wood_tone = wood_light(wood, self.grain)
         self.snow_cap = np.clip(np.roll(limbs, -1, axis=0) - limbs, 0.0, 1.0)
         self.bark = ramp(BARK, bark_light(x, y, self.trunk_x, self.seed + 21))
@@ -567,11 +571,15 @@ class Lakeside(Scene):
         img = np.where(self.foot[..., None], img[ROOTS], img)  # meadow over the trunk's foot
         img = self.fronds(img, t)
         tint = self.tone(WOOD)
-        img = img + (tint * self.wood_tone[..., None] - img) * self.wood_mix[..., None]
+        img = img + (tint * self.wood_tone[..., None] - img) * self.wood_seen(t)[..., None]
         snowy = keyed(t, SNOW) * 0.14
         if snowy > 0:  # a faint line of snow along the top of each limb
             img = img + (SNOWY - img) * self.snow_cap[..., None] * snowy
         return img
+
+    def wood_seen(self, t: float) -> np.ndarray:
+        """How much of the sky the limbs and twigs hide at ``t``."""
+        return np.maximum(self.wood_mix, self.fine * float(curve(t, FINE)))
 
     def fronds(self, img: np.ndarray, t: float) -> np.ndarray:
         # bare strands sway with the wind, the lower ends furthest; they show as the leaves go
@@ -590,7 +598,7 @@ class Lakeside(Scene):
         crowned = float(curve(t, LEAF_OUT)) if t % LOOP > SPRING_FROM else foliage
         img, crown = self.crown_leaves(img, t, crowned, leaf_turn(t, crowned))
         img, on = self.strand_leaves(img, t, foliage, turn)
-        img = self.limbs_through_leaves(img, crowned, crown | on)
+        img = self.limbs_through_leaves(img, t, crowned, crown | on)
         return img.astype(F32)
 
     def crown_leaves(self, img: np.ndarray, t: float, foliage: float, turn: float):
@@ -629,12 +637,12 @@ class Lakeside(Scene):
         on[row, col] = True
         return img, on
 
-    def limbs_through_leaves(self, img: np.ndarray, foliage: float, leafy: np.ndarray):
+    def limbs_through_leaves(self, img: np.ndarray, t: float, foliage: float, leafy: np.ndarray):
         # as the leaves thin, limbs and twigs show through wherever no clump hangs in front,
         # shaded and see-through just as where they are bare
         bare = np.clip((0.97 - foliage) / 0.45, 0.0, 1.0)
         if bare > 0:
-            wood = self.wood_mix * (leafy & (self.front < bare))
+            wood = self.wood_seen(t) * (leafy & (self.front < bare))
             tint = self.tone(WOOD) * self.wood_tone[..., None]
             img = img + (tint - img) * wood[..., None]
         return img

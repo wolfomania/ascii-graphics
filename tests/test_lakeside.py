@@ -383,6 +383,27 @@ def snow_share(lakeside, t):
     return float(white[meadow].mean())
 
 
+def twig_share(lakeside, t):
+    """Share of the crown, off its limbs, that a bare twig darkens at ``t``."""
+    y, x = np.mgrid[0:162, 0:135]
+    crown = (y < 36) & (x < 112) & ~((lakeside.limbs > 0.3) | lakeside.trunk)
+    img = lakeside.draw(t)
+    lum = img @ LUMA
+    sky = np.percentile(lum[crown], 80)
+    twig = crown & (lum < sky - 60 / 255) & (img[..., 0] - img[..., 2] < 40 / 255)
+    return twig.sum() / crown.sum()
+
+
+def test_the_bare_crown_shows_its_fine_twigs_before_the_snow(lakeside):
+    # measured 0.22 in the original at 13.5 s
+    assert twig_share(lakeside, 13.5) > 0.19
+
+
+def test_the_fine_twigs_all_but_vanish_under_the_winter_snow(lakeside):
+    # measured 0.09 in the original at 17 s
+    assert twig_share(lakeside, 17.0) < 0.12
+
+
 def open_grass(lakeside):
     """Meadow dots below the bank and above the caption, away from the trunk."""
     grass = lakeside.land & ~lakeside.trunk

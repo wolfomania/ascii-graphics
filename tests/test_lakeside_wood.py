@@ -1,15 +1,19 @@
 """The willow's wood: Bézier strokes, the branch tables, and the light on branches and bark."""
 
+import re
+
 import numpy as np
 import pytest
 
 from dotscape.cells import capsules
 from dotscape.scenes.lakeside import LOWER, ROOTS, UPPER
 from dotscape.scenes.lakeside_wood import (
+    FINE_TWIGS,
     LIMBS,
     TWIGS,
     bark_light,
     bezier,
+    fine_twigs,
     paint,
     stroke,
     wood_alpha,
@@ -448,3 +452,31 @@ def test_winter_light_makes_the_wood_lighter_than_it_is_in_summer(lakeside):
     # Assert
     assert winter.mean() > summer.mean()
     assert winter.max() < 0.35
+
+
+# ---- fine twigs --------------------------------------------------------------------------
+def test_fine_twigs_are_rows_of_hex_digits_of_one_length():
+    assert {len(row) for row in FINE_TWIGS} == {28}
+    assert all(re.fullmatch("[0-9a-f]+", row) for row in FINE_TWIGS)
+
+
+def test_fine_twigs_read_each_rows_bits_from_the_left():
+    # Arrange
+    rows = ("8" + "0" * 26 + "1",)
+
+    # Act
+    mask = fine_twigs(3, 120, rows)
+
+    # Assert: the top bit is the first column, the bottom bit the 112th
+    assert mask.shape == (3, 120)
+    assert np.flatnonzero(mask).tolist() == [0, 111]
+
+
+def test_fine_twigs_lie_in_the_crown_off_its_limbs():
+    # Act
+    mask = fine_twigs(H, W)
+
+    # Assert: a few hundred dots, in the crown above the strands
+    assert 300 < mask.sum() < 450
+    assert not mask[36:].any()
+    assert not mask[:, 112:].any()
