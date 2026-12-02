@@ -44,6 +44,7 @@ from .lakeside_strands import (
     opacity,
     sway,
     tint_scale,
+    veil_colour,
 )
 from .lakeside_time import LOOP, TAU, curve, keyed, turns
 from .lakeside_wood import LIMBS, TWIGS, bark_light, fine_twigs, paint, wood_alpha, wood_light
@@ -630,6 +631,7 @@ class Lakeside(Scene):
         row, col, shade = d["y"][left], col[left], self.strand_shade[left]
         summer, autumn = ramp(STRANDS["summer"], shade), ramp(STRANDS["autumn"], shade)
         leaf = summer + (autumn - summer) * turn + d["tint"][left] * tint_scale(turn)
+        leaf = veil_colour(leaf, d["veil"][left], turn)  # in summer haze shows through some
         img[row, col] += (leaf - img[row, col]) * opacity(d["alpha"][left], turn)[:, None]
         on = np.zeros((H, W), bool)
         on[row, col] = True

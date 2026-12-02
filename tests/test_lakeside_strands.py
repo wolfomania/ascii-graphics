@@ -62,6 +62,12 @@ def cores_of(strands):
     return np.flatnonzero(strands.ribbon & (strands.tip <= ls.SKIRT_ROW))
 
 
+def long_tails_of(strands):
+    """The tails long enough to have narrowed down to the width of their own strand."""
+    tails = tails_of(strands)
+    return [k for k in tails if strands.tip[k] - strands.top[k] > ls.TAIL_NARROWS]
+
+
 def test_every_strand_hangs_downwards_and_all_arrays_have_one_entry_per_strand(strands):
     n = len(strands.x0)
     assert all(len(a) == n for a in strands)
@@ -161,12 +167,28 @@ def test_each_core_is_solid_through_the_skirt_and_its_tail_breaks_up_below_it(st
         assert np.count_nonzero(which == k) < widths(strands, k).sum()
 
 
-def test_each_tail_narrows_towards_its_tip(strands):
-    tapering = [k for k in tails_of(strands) if strands.taper[k] < 1.0]
-    assert len(tapering) >= 4
-    for k in tapering:
+def test_each_long_tail_narrows_to_the_width_of_its_strand_and_keeps_it_to_its_tip(strands):
+    tails = long_tails_of(strands)
+    assert len(tails) >= 4
+    for k in tails:
         wide = widths(strands, k)
-        assert wide[:2].mean() > wide[-2:].mean()
+        own = strands.taper[k] * strands.wide[k]
+        settled = wide[int(ls.TAIL_NARROWS) :]
+        assert wide[0] >= settled.max()  # never wider lower down than at the skirt
+        assert np.abs(settled - own).max() <= 1.5  # and then no V or icicle: the same width
+
+
+def test_the_masses_at_the_skirt_are_wide_and_most_of_the_strands_are_thin(strands):
+    tails = tails_of(strands)
+    assert (strands.wide[tails] >= 8.0).sum() >= 2
+    assert (strands.taper[tails] * strands.wide[tails] <= 2.0).sum() >= len(tails) - 3
+
+
+def test_the_tails_end_at_varied_rows_and_the_longest_reach_the_foot_of_the_curtain(strands):
+    tips = strands.tip[tails_of(strands)]
+    assert len(np.unique(tips)) >= 5
+    assert tips.max() >= 100
+    assert tips.min() < ls.SKIRT_ROW + 6
 
 
 def test_every_ribbon_keeps_at_least_one_column_at_every_row(strands):
@@ -195,7 +217,7 @@ def test_grown_strands_are_deterministic(grown):
     again = ls.grow_strands(
         SEED, np.full(W, CROWN_ROW, np.float32), np.full(W, LIMB_ROW, np.float32)
     )
-    for key in ("x", "y", "fall", "tint", "alpha", "gain"):
+    for key in ("x", "y", "fall", "tint", "alpha", "veil", "gain"):
         assert np.array_equal(grown[0][key], again[0][key])
     assert np.array_equal(grown[1], again[1])
     assert np.array_equal(grown[2], again[2])
@@ -204,7 +226,7 @@ def test_grown_strands_are_deterministic(grown):
 def test_grown_strands_give_one_shade_and_one_top_per_leaf(grown):
     dots, shade, top = grown
     n = len(dots["x"])
-    assert all(len(dots[k]) == n for k in ("y", "fall", "tint", "alpha", "gain"))
+    assert all(len(dots[k]) == n for k in ("y", "fall", "tint", "alpha", "veil", "gain"))
     assert len(shade) == len(top) == n
     assert dots["tint"].shape == (n, 3)
     assert shade.dtype == np.float32
@@ -212,11 +234,21 @@ def test_grown_strands_give_one_shade_and_one_top_per_leaf(grown):
     assert dots["y"].min() == CROWN_ROW - ls.MASS_ABOVE  # none hang above the skirt's first row
 
 
+def test_grown_strands_say_how_much_haze_shows_through_each_leaf_but_not_the_clusters(grown):
+    dots = grown[0]
+    assert dots["veil"].dtype == np.float32
+    assert dots["veil"].min() >= 0.0 and dots["veil"].max() <= 1.0
+    assert (dots["veil"] > 0).any()
+    assert (dots["veil"][dots["x"] >= ls.CURTAIN_END] == 0.0).all()
+
+
 def test_grown_strands_say_how_far_each_leaf_swings(grown):
     gain = grown[0]["gain"]
     assert gain.dtype == np.float32
     assert gain.min() >= 1.0 - 1e-6
-    assert gain.max() == pytest.approx(max(tail[6] for tail in ls.TAILS))
+    most = max(tail[6] for tail in ls.TAILS)
+    assert gain.max() <= most + 1e-6
+    assert gain.max() > 1.0 + 0.7 * (most - 1.0)  # the tails that swing furthest do get there
 
 
 def test_leaves_thin_out_towards_the_tips(grown):
@@ -240,12 +272,75 @@ def test_tips_lose_their_leaves_before_the_tops(grown):
     assert depth[first_to_go].mean() > depth[last_to_go].mean()
 
 
-def test_between_the_strands_the_skirt_lies_in_deeper_shade_than_the_strands_themselves(curtain):
+def measured_digits():
+    """The measured light of the skirt as numbers from 0 to 1, one row per patch."""
+    return np.array([[int(d) for d in row] for row in ls.SKIRT_LIGHT]) / 9.0
+
+
+def test_the_measured_light_has_one_digit_for_each_patch_of_the_curtain():
+    assert len(ls.SKIRT_LIGHT) == (ls.SKIRT_ROW + 1 - ls.SKIRT_LIGHT_ROW) // 2
+    assert all(len(row) == ls.CURTAIN_END for row in ls.SKIRT_LIGHT)
+    assert all(set(row) <= set("0123456789") for row in ls.SKIRT_LIGHT)
+
+
+def test_skirt_light_reads_the_digit_of_the_patch_that_each_leaf_lies_in():
+    digits = measured_digits()
+    x = np.array([0.0, 20.2, 57.0, 33.0, 12.4], np.float32)
+    y = np.array([36, 50, 83, 61, 70])
+    row = (y - ls.SKIRT_LIGHT_ROW) // 2
+    assert np.allclose(ls.skirt_light(x, y), digits[row, np.floor(x + 0.5).astype(int)])
+
+
+def test_a_patch_of_the_measured_light_is_two_rows_high_and_one_column_wide():
+    light = ls.skirt_light(np.full(4, 30.0, np.float32), np.array([60, 61, 62, 63]))
+    assert light[0] == light[1] and light[2] == light[3]  # two rows to a patch
+    cols = np.arange(ls.CURTAIN_END, dtype=np.float32)
+    assert len(np.unique(ls.skirt_light(cols, np.full(len(cols), 56)))) > 3  # one to a column
+
+
+def test_skirt_light_holds_at_the_edges_of_the_map_and_the_tails_have_a_light_of_their_own():
+    y = np.full(3, 40)
+    left = ls.skirt_light(np.array([-8.0, -1.0, 0.0], np.float32), y)
+    right = ls.skirt_light(np.array([57.0, 60.0, 90.0], np.float32), y)
+    assert (left == left[0]).all() and (right == right[0]).all()
+    above = ls.skirt_light(np.full(2, 20.0, np.float32), np.array([20, ls.SKIRT_LIGHT_ROW]))
+    assert above[0] == above[1]  # above the first row of the map, it is that row's
+    x = np.linspace(0.0, 50.0, 9, dtype=np.float32)
+    assert (ls.skirt_light(x, np.full(9, ls.SKIRT_ROW + 1)) == ls.TAIL_LIGHT).all()
+
+
+def test_the_skirt_leaves_follow_the_measured_light_within_their_strays(curtain):
     x = curtain["x"].astype(np.float32)
-    shade = ls.leaf_shade(x, curtain["y"], curtain["u"], curtain["which"], SEED)
-    low = (curtain["y"] >= 70) & (curtain["y"] <= ls.SKIRT_ROW)
-    between, strand = low & (curtain["which"] < 0), low & (curtain["which"] >= 0)
-    assert shade[between].mean() < shade[strand].mean() - 0.1
+    inside = (curtain["y"] >= 40) & (curtain["y"] <= ls.SKIRT_ROW) & (x >= 0)
+    light = ls.skirt_light(x, curtain["y"])
+    assert np.corrcoef(light[inside], curtain["shade"][inside])[0, 1] > 0.8
+    assert curtain["shade"].min() >= 0.0 and curtain["shade"].max() <= 1.0
+
+
+def test_the_gaps_are_darker_low_in_the_skirt_than_higher_up_where_the_hill_shows(curtain):
+    shade, y, x = curtain["shade"], curtain["y"], curtain["x"]
+    high = (y >= 60) & (y < 70) & (x >= 0)
+    low = (y >= 72) & (y <= ls.SKIRT_ROW) & (x >= 0)
+    assert shade[high].mean() > shade[low].mean() + 0.1
+    assert np.mean(shade[low] < 0.25) > np.mean(shade[high] < 0.25) + 0.15
+
+
+def test_the_cluster_light_runs_through_the_measured_rows_and_holds_beyond_them():
+    rows = ls.CLUSTER_LIGHT_ROW + 8.0 * np.arange(len(ls.CLUSTER_LIGHT))
+    assert np.allclose(ls.cluster_light(rows), np.array(ls.CLUSTER_LIGHT) / 100.0)
+    assert ls.cluster_light(np.array([0.0]))[0] == pytest.approx(ls.CLUSTER_LIGHT[0] / 100.0)
+    assert ls.cluster_light(np.array([200.0]))[0] == pytest.approx(ls.CLUSTER_LIGHT[-1] / 100.0)
+    halfway = ls.cluster_light(np.array([rows[0] + 4.0]))[0]
+    assert halfway == pytest.approx((ls.CLUSTER_LIGHT[0] + ls.CLUSTER_LIGHT[1]) / 200.0)
+
+
+def test_the_cluster_leaves_vary_in_shade_about_the_measured_light(strands):
+    cluster = ls.hang_cluster(strands, SEED)
+    shade = cluster["shade"]
+    assert shade.min() >= 0.0 and shade.max() <= 1.0
+    assert shade.std() > 0.1
+    assert (cluster["across"] == 0.0).all()
+    assert np.array_equal(shade, ls.hang_cluster(strands, SEED)["shade"])
 
 
 def spread_over(row, count=4000):
@@ -305,14 +400,58 @@ def test_the_tips_let_more_light_through_and_the_upper_strand_is_solid():
     assert near_tip.mean() < near_top.mean()
 
 
-def test_lighter_leaves_low_in_the_skirt_are_thin_but_darker_ones_and_those_high_up_are_not():
-    _, high = tinted(shade=0.9, u=0.2, rows=(36, ls.VEIL[1]))
-    _, low = tinted(shade=0.9, u=0.2, rows=(70, 100))
-    _, low_dark = tinted(shade=0.05, u=0.2, rows=(70, 100))
-    assert (high == 1.0).all()
-    assert low.min() >= 1.0 - ls.VEIL[0] - 1e-6
-    assert low.mean() < 0.95
-    assert (low_dark == 1.0).all()
+def veiled(row, shade=0.0, across=0.0, count=4000, spread=90.0):
+    """`veiled_leaves` for leaves of one shade and one row, along the picture from 0 to `spread`."""
+    x = np.linspace(0.0, spread, count).astype(np.float32)
+    return x, ls.veiled_leaves(
+        x,
+        np.full(count, row),
+        np.full(count, shade, np.float32),
+        np.full(count, across, np.float32),
+        SEED,
+    )
+
+
+def test_haze_shows_through_most_of_the_dark_leaves_where_the_light_hillside_is_behind():
+    x, haze = veiled(row=60)
+    curtain = x < ls.CURTAIN_END
+    assert haze.dtype == np.float32
+    assert np.mean(haze[curtain] > 0) == pytest.approx(ls.VEIL[0], abs=0.07)
+    assert np.allclose(np.unique(haze[curtain]), [0.0, ls.VEIL[2]])
+
+
+def test_haze_does_not_show_through_leaves_that_are_light_or_in_rows_without_it():
+    _, light = veiled(row=60, shade=ls.VEIL[1] + 0.05)
+    _, high = veiled(row=ls.VEIL_ROWS[0] - 5)
+    assert (light == 0.0).all()
+    assert (high == 0.0).all()
+
+
+def test_haze_is_rarer_in_the_rows_where_the_dark_gaps_are_and_common_at_the_waterline():
+    share = {row: np.mean(veiled(row)[1][:2600] > 0) for row in (60, 75, 85)}
+    assert share[75] < 0.2 < 0.8 < share[60]
+    assert share[85] > 0.95
+
+
+def test_haze_never_shows_through_the_cluster_leaves():
+    x, haze = veiled(row=60, spread=120.0)
+    assert (haze[x >= ls.CURTAIN_END] == 0.0).all()
+
+
+def test_the_outer_dots_of_a_tail_are_veiled_whatever_their_shade():
+    near = veiled(row=95, shade=0.95, across=0.0)[1]
+    far = veiled(row=95, shade=0.95, across=ls.HALO[1] + 1.0)[1]
+    x = np.linspace(0.0, 90.0, 4000)
+    assert (near == 0.0).all()
+    assert (far[x < ls.CURTAIN_END] == ls.HALO[0]).all()
+
+
+def test_only_the_dots_of_the_tails_say_how_far_they_lie_from_the_middle_of_their_tail(curtain):
+    across = curtain["across"]
+    tails = (curtain["which"] >= 0) & (curtain["y"] > ls.SKIRT_ROW)
+    assert (across[~tails] == 0.0).all()
+    assert across[tails].min() >= 0.0
+    assert across[tails].max() > ls.HALO[1]  # the wide masses have outer dots
 
 
 def test_a_leaf_keeps_its_own_tint_and_opacity_wherever_it_is_asked_for():
@@ -331,6 +470,17 @@ def test_tint_spreads_in_blue_in_summer_and_every_way_in_autumn():
     assert autumn.min() > summer[:2].max()
     midway = ls.tint_scale(0.5)
     assert np.allclose(midway, (summer + autumn) / 2)
+
+
+def test_haze_shows_through_a_veiled_leaf_in_summer_and_not_at_all_by_autumn():
+    leaf = np.array([[0.2, 0.3, 0.1], [0.2, 0.3, 0.1]], np.float32)
+    veil = np.array([0.0, 1.0], np.float32)
+    haze = np.array(ls.HAZE, np.float32) / 255.0
+    summer = ls.veil_colour(leaf, veil, 0.0)
+    assert np.array_equal(summer[0], leaf[0])  # a leaf that is not veiled stays as it was
+    assert np.allclose(summer[1], haze)  # one that is wholly veiled is the haze's colour
+    assert np.allclose(ls.veil_colour(leaf, veil, 1.0), leaf)  # by autumn there is none
+    assert np.allclose(ls.veil_colour(leaf, veil, 0.5)[1], (leaf[1] + haze) / 2.0)
 
 
 def test_leaves_let_through_less_of_the_background_once_they_turn():
@@ -468,11 +618,13 @@ def test_the_skirt_stays_put_above_the_row_from_which_it_swings(curtain):
 
 
 def test_each_tail_takes_up_its_own_swing_gradually_below_the_skirt(strands, curtain):
-    k = int(np.flatnonzero(strands.swing == strands.swing.max())[0])
+    swinging = np.flatnonzero(strands.swing == strands.swing.max())
+    k = int(swinging[np.argmax(strands.tip[swinging])])  # the longest of those that swing most
     assert strands.swing[k] > 1.0 and strands.ribbon[k]
     mine = curtain["which"] == k
     near_skirt = curtain["gain"][mine & (curtain["y"] <= ls.SKIRT_ROW + 3)]
-    far_below = curtain["gain"][mine & (curtain["y"] >= ls.SKIRT_ROW + 15)]
+    far_below = curtain["gain"][mine & (curtain["y"] >= ls.SKIRT_ROW + 10)]
     assert near_skirt.mean() < far_below.mean()
-    assert far_below.max() == pytest.approx(strands.swing[k])
+    assert far_below.max() <= strands.swing[k] + 1e-6
+    assert far_below.max() > 1.0 + 0.5 * (strands.swing[k] - 1.0)
     assert curtain["gain"][mine].min() >= 1.0 - 1e-6

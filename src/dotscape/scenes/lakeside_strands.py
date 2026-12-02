@@ -2,8 +2,9 @@
 
 The curtain on the left is a skirt of leaves, unbroken from the crown down to a ragged edge,
 and below that edge the strands go on alone, as ribbons of leaves a few dots wide with clear
-gaps between them. Higher up the same strands show through the skirt as its bright ribbons;
-the leaves between them lie in shade. Each strand is a curve x(y) with a slight bow. All of it
+gaps between them. Higher up the same strands show through the skirt as its bright ribbons.
+How light each leaf is comes from a map measured in the original, patch by patch, spread as
+widely as the original's leaves are. Each strand is a curve x(y) with a slight bow. All of it
 is built once, as lists of dots; a frame only swings the dots and paints the ones still on.
 """
 
@@ -41,25 +42,35 @@ SKIRT_RAGGED = 1.5  # how far, in rows, the skirt's lower edge strays up and dow
 FRAY = (0.46, 5.0)  # share of its leaves the skirt loses at its lower edge, and over how many rows
 RIBBON_SWELL = 0.3  # how much a ribbon swells and shrinks along its length
 CORE_FROM = 62  # row from which the strands show as brighter cores within the skirt
-BEADS = 4  # rows at the tip of a ribbon over which it breaks up into beads
-TAIL_HOLES = (0.01, 0.21)  # share of a tail's leaves that are missing, at its top and at its tip
-TAIL_TAPER = 1.3  # how late along its length a tail narrows: 1 steadily, more at the end
+BEADS = 3  # rows at the tip of a ribbon over which it breaks up into beads
+TAIL_HOLES = (0.01, 0.08)  # share of a tail's leaves that are missing, at its top and at its tip
+TAIL_NARROWS = 8.0  # rows below the skirt over which a tail narrows from its width there to its own
 
 # the colour of a leaf, as a shade from 0 (darkest) to 1 (lightest) along its colour ramp
-SHADE_NOISE = (0.73, 0.2, 0.33)  # how much it owes to blotches, beads along the strand, the leaf
-BLOTCH = (0.3, 0.08)  # how fast the blotches change along a row and down a column
-SHADE_GAP = (0.43, 60.0, 24.0)  # leaves between the strands: how much darker, from which row, over
-FLECK = (0.68, 0.35, 0.3)  # how much the lighter leaves differ dot by dot, from which shade up,
+# how far the curtain's leaves stray from the measured light: in streaks down the strands, in
+# beads along the tails, and each leaf of its own
+STRAY = (0.2, 0.1, 0.1)
+STREAK_RATE = (0.6, 0.12)  # how fast the streaks change along a row and down a column
+FLECK = (0.35, 0.35, 0.3)  # how much the lighter leaves differ dot by dot, from which shade up,
 # and the shade that none of them falls below
+CLUSTER_SHADE = (0.65, 0.2, 0.32)  # the cluster's: blotches, beads along the strand, each leaf
+CLUSTER_BLOTCH = (0.5, 0.2)  # how fast its blotches change along a row and down a column
+CLUSTER_CONTRAST = 1.3  # how far its shades are spread about the middle one
 TINT = (
     (0.07, 0.07, 0.25),
     (0.19, 0.155, 0.17),
 )  # leaf colour's stray from the ramp: summer, autumn
 TINT_DARK = (0.0, 0.5)  # leaves in the dark stray less from the ramp: how little, below what shade
+# in summer the haze shows through many of the darker leaves: the share of the darkest it shows
+# through, the shade above which it never does, and how much of it shows
+VEIL = (0.9, 0.65, 0.4)
+VEIL_ROWS = (50, 56, 69, 72, 77, 80, 83, 87, 90)  # rows at which that share is scaled...
+VEIL_SCALE = (0.0, 1.0, 1.0, 0.1, 0.1, 1.2, 3.0, 3.0, 0.0)  # ...by these, steadily in between
+# the outer dots of a tail are veiled too: how much haze shows, and how many dots from the
+# middle of the tail they start to be
+HALO = (0.8, 0.5)
+HAZE = (140, 170, 142)  # what shows through a veiled leaf: its red, green and blue out of 255
 # how much of the background shows through the leaves
-VEIL = (0.29, 44.0, 20.0)  # of the skirt's lighter leaves: at most, from which row, over how many
-VEIL_LIGHT = (0.1, 0.3)  # only the lighter leaves are thin: from which shade, over how much more
-VEIL_PATCH = (0.6, 0.05)  # how fast the thin leaves change along a row and down a column
 TIP_CLEAR = 0.55  # at the tips of the strands
 TIP_FROM = 0.8  # how far down a strand, as a share, its leaves start to let it through
 AUTUMN_CLEAR = 0.45  # how much of all that is gone by autumn
@@ -101,15 +112,15 @@ CORES = (
     (1.5, 3.0, 0.0), (9.5, 4.0, 0.1), (14.7, 5.0, -0.6), (23.5, 4.0, 0.0), (28.0, 3.0, 0.0),
     (32.0, 3.0, 0.25), (41.5, 8.0, 0.15),
 )
-# the tails that hang on below the skirt, each narrowing to its tip: (column at the skirt, width
-# at the top and at the tip in dots, first row, lowest row, lean in columns per ten rows, how far
-# it swings)
+# the tails that hang on below the skirt, each narrowing from a mass at the skirt to a strand of
+# its own: (column at the skirt, width there and width of the strand in dots, first row, lowest
+# row, lean in columns per ten rows, how far it swings)
 TAILS = (
-    (1.5, 3.0, 1.0, 84, 87, 0.0, 1.0), (9.0, 2.0, 1.0, 84, 100, 0.1, 1.5),
-    (12.8, 5.0, 3.0, 84, 102, 0.0, 1.0), (26.0, 7.0, 1.0, 84, 93, 0.0, 1.0),
-    (26.5, 1.0, 1.0, 91, 102, 0.0, 1.0), (31.5, 3.0, 2.0, 84, 102, 0.25, 1.0),
-    (41.5, 8.0, 1.0, 84, 93, 0.25, 1.0), (22.5, 1.5, 1.0, 88, 100, 0.0, 1.5),
-    (34.0, 1.0, 1.0, 88, 98, 0.0, 1.0),
+    (2.5, 3.0, 1.5, 84, 87, 0.0, 1.0), (9.0, 2.0, 1.0, 84, 91, 0.1, 1.5),
+    (13.5, 10.0, 3.0, 84, 102, 0.0, 1.0), (19.0, 3.0, 2.0, 84, 101, 0.0, 1.0),
+    (22.0, 3.0, 1.5, 84, 97, 0.0, 1.5), (30.5, 10.0, 3.0, 84, 101, 1.0, 1.0),
+    (35.5, 1.5, 1.0, 90, 97, 0.0, 1.0), (36.5, 2.0, 1.0, 84, 87, 0.0, 1.0),
+    (43.5, 10.0, 2.0, 84, 92, 0.0, 1.0), (47.0, 3.0, 1.5, 84, 87, 0.0, 1.0),
 )
 # strands right of the swing hang from the low limb: (x at the limb, x at the tip, lowest row)
 CLUSTER = (
@@ -122,21 +133,54 @@ GUST = (
     (6.9, 1.6), (7.8, 2.0), (8.4, 3.0), (9.3, 3.25), (9.9, 2.2), (10.5, -0.3), (11.1, -1.1),
     (12.5, 0.0),
 )
-# how light the curtain's leaves are, in percent, as measured in 8 x 8 blocks from (0, 40)
-LIGHT = (
-    (5, 24, 36, 26, 19, 35, 63, 60), (21, 44, 77, 55, 73, 67, 57, 57),
-    (39, 75, 88, 76, 65, 54, 50, 51), (46, 75, 68, 46, 43, 52, 44, 45),
-    (39, 46, 36, 37, 35, 48, 39, 42), (65, 59, 52, 47, 52, 64, 50, 39),
-    (62, 60, 61, 59, 59, 58, 64, 51), (63, 65, 62, 60, 59, 59, 60, 64),
+# how light the skirt's leaves are, as measured: one digit, 0 (darkest) to 9 (lightest), for each
+# patch of dots one wide and two high, from row SKIRT_LIGHT_ROW and column 0 (the original's light
+# on leaves, from the frames of summer and of autumn, each turned to a shade by its colour ramp)
+SKIRT_LIGHT_ROW = 36
+TAIL_LIGHT = 0.5  # how light the leaves of the tails, below that map, are
+SKIRT_LIGHT = (
+    "8653322111111101000110000000100000000000000000000001112224",
+    "8532322321000000000000000001010101100000100000000011222245",
+    "2212311111110001100000000000000010000000000000011235667655",
+    "1010000122212432232112111001000000000000000011123567775544",
+    "0000000122122333445444222222222211011112112224567788655533",
+    "1000000112123334656556655545555433234445456677788877655333",
+    "0000000011123466767767776556545576656677667898886677666432",
+    "0111100112222335677877765544556887776765687786565545555332",
+    "1222222333222467778877655433443788886666346654554455655543",
+    "0453554355665478889887765433446778876544565464566443554432",
+    "2432223445678989998887765555467788866565445555555453555542",
+    "3553322346667878998887666656776789856444554455444454444332",
+    "3542222246776688998877777777788888645465545666654443444332",
+    "5652432345578888989888888888888988555544545554335543343332",
+    "3553346576777778898887875766763544334555545655544333433322",
+    "3443445787667778887777654344453443334445444444335433322222",
+    "3343333578766777766433433333333322323445545656532322112222",
+    "2232111387854756663112332223453222223324334333322111101122",
+    "2223111145545444311001232223333221111123435544442111001111",
+    "2222101132223345511001231222333222222223446433321000101111",
+    "2233211233333233311111221234532221222122336332221100010111",
+    "2222222234334345511111232233443222233223356443322111111222",
+    "3355544454444444432222343344433223323333455533332322222233",
+    "3434565555445667654333343444444433333444667765443422222345",
 )
-# how light the curtain's leaves are around three rows, as measured: the shade that the leaves lie
+# how light the curtain's leaves are around some rows, as measured: the shade that the leaves lie
 # below in SHADE_AT percent of them, from the darkest to the lightest
 SHADE_AT = (0, 5, 10, 25, 50, 75, 90, 95, 100)
 SHADE_LEVELS = (
-    (52, (0.0, 0.0, 0.03, 0.15, 0.40, 0.68, 0.88, 0.96, 1.0)),
-    (67, (0.0, 0.0, 0.03, 0.12, 0.36, 0.68, 0.88, 0.97, 1.0)),
-    (80, (0.0, 0.0, 0.03, 0.10, 0.28, 0.54, 0.76, 0.83, 1.0)),
+    (47, (0.00, 0.00, 0.00, 0.00, 0.24, 0.51, 0.83, 0.83, 1.00)),
+    (53, (0.00, 0.00, 0.00, 0.31, 0.52, 0.86, 0.86, 0.86, 1.00)),
+    (59, (0.00, 0.16, 0.23, 0.23, 0.50, 0.92, 0.92, 0.92, 1.00)),
+    (65, (0.00, 0.22, 0.22, 0.22, 0.33, 0.83, 0.90, 0.90, 1.00)),
+    (71, (0.00, 0.04, 0.05, 0.09, 0.16, 0.77, 0.77, 0.77, 1.00)),
+    (77, (0.00, 0.04, 0.04, 0.18, 0.18, 0.83, 0.83, 0.83, 1.00)),
+    (83, (0.00, 0.13, 0.13, 0.13, 0.31, 0.71, 0.71, 0.76, 1.00)),
+    (89, (0.00, 0.17, 0.20, 0.23, 0.53, 0.86, 0.93, 0.94, 1.00)),
+    (97, (0.00, 0.22, 0.54, 0.54, 0.78, 0.85, 0.85, 0.94, 1.00)),
 )
+# how light the cluster's leaves are, in percent, as measured: from row 43.5 on, every eight rows
+CLUSTER_LIGHT_ROW = 43.5
+CLUSTER_LIGHT = (60, 57, 51, 45)
 # fmt: on
 
 
@@ -161,16 +205,18 @@ def gust(t: float) -> float:
     return float(np.interp(t, ts, dots, period=YEAR))
 
 
-def lit(x: np.ndarray, y: np.ndarray) -> np.ndarray:
-    """How light the curtain's leaves are at (x, y), between the measured blocks."""
-    table = np.array(LIGHT, F32) / 100
-    gx = np.clip((x - 3.5) / 8.0, 0.0, table.shape[1] - 1.001)
-    gy = np.clip((y - 43.5) / 8.0, 0.0, table.shape[0] - 1.001)
-    i, j = gx.astype(int), gy.astype(int)
-    fx, fy = gx - i, gy - j
-    above = table[j, i] * (1 - fx) + table[j, i + 1] * fx
-    below = table[j + 1, i] * (1 - fx) + table[j + 1, i + 1] * fx
-    return above * (1 - fy) + below * fy
+def skirt_light(x: np.ndarray, y: np.ndarray) -> np.ndarray:
+    """How light the curtain's leaves are at (x, y), from the measured patches: 0 to 1."""
+    table = np.array([[int(d) for d in row] for row in SKIRT_LIGHT], F32) / 9.0
+    col = np.clip(np.floor(x + 0.5).astype(int), 0, table.shape[1] - 1)
+    row = np.maximum((np.floor(y).astype(int) - SKIRT_LIGHT_ROW) // 2, 0)
+    return np.where(row < len(table), table[np.minimum(row, len(table) - 1), col], TAIL_LIGHT)
+
+
+def cluster_light(y: np.ndarray) -> np.ndarray:
+    """How light the cluster's leaves are at row y, between the measured rows: 0 to 1."""
+    rows = CLUSTER_LIGHT_ROW + 8.0 * np.arange(len(CLUSTER_LIGHT))
+    return np.interp(y, rows, np.array(CLUSTER_LIGHT, F32) / 100.0)
 
 
 class Strands(NamedTuple):
@@ -274,7 +320,7 @@ def skirt_edge(cols: np.ndarray, seed: int) -> np.ndarray:
 def ribbon_spans(s: Strands, which: np.ndarray, y: np.ndarray, seed: int):
     """First and last column of each ribbon at each of its rows: solid, a few dots wide."""
     mid = spine(s, which, y, seed)
-    narrowing = along(s, which, y) ** TAIL_TAPER
+    narrowing = np.clip((y - s.top[which]) / TAIL_NARROWS, 0.0, 1.0)
     swell = 1.0 + 2.0 * RIBBON_SWELL * (value2(which * 3.1, y * 0.12, seed + 67) - 0.5)
     half = 0.5 * s.wide[which] * (1.0 - (1.0 - s.taper[which]) * narrowing) * swell
     half = np.maximum(half, 0.5)  # every ribbon keeps at least one column
@@ -321,19 +367,18 @@ def curtain_dots(s: Strands, crown: np.ndarray, seed: int):
     return owner[yy, xx].astype(int), yy + first, xx + MASS_FROM, edge[xx]
 
 
-def leaf_shade(x: np.ndarray, y: np.ndarray, u: np.ndarray, which: np.ndarray, seed: int):
-    """How light each leaf is: the light where it hangs, blotches, beads, noise of its own.
-
-    Between the strands the leaves lie deeper in shade. Only the order of the shades is kept: they
-    are then spread as widely as the original's, and the lighter leaves each vary a little.
-    """
-    blotch = value2(x * BLOTCH[0], y * BLOTCH[1], seed + 63) - 0.5
+def strand_beads(y: np.ndarray, u: np.ndarray, which: np.ndarray, seed: int) -> np.ndarray:
+    """Light and dark beads down each strand, from -1 to 1; there are more of them lower down."""
     period = 2.4 + 1.2 * hash2(which, 0, seed + 68)
-    bead = np.sin(TAU * y / period + 6.0 * which) * np.clip(2.0 * u - 0.6, 0.0, 1.0)
+    return np.sin(TAU * y / period + 6.0 * which) * np.clip(2.0 * u - 0.6, 0.0, 1.0)
+
+
+def skirt_shade(x: np.ndarray, y: np.ndarray, u: np.ndarray, which: np.ndarray, seed: int):
+    """How light each leaf of the curtain is: the measured light, and its strays from that."""
+    streak = value2(x * STREAK_RATE[0], y * STREAK_RATE[1], seed + 63) - 0.5
+    bead = strand_beads(y, u, which, seed) * (which >= 0)  # the skirt's own leaves hang loose
     own = hash2(np.floor(x), y, seed + 64) - 0.5
-    shade = lit(x, y) + SHADE_NOISE[0] * blotch + SHADE_NOISE[1] * bead + SHADE_NOISE[2] * own
-    depth, start, span = SHADE_GAP
-    shade = shade - depth * (which < 0) * np.clip((y - start) / span, 0.0, 1.0)
+    shade = skirt_light(x, y) + STRAY[0] * streak + STRAY[1] * bead + STRAY[2] * own
     shade = spread_shade(shade, y)
     amount, light, floor = FLECK
     fleck = amount * (hash2(np.floor(x), y, seed + 87) - 0.5)
@@ -356,10 +401,20 @@ def spread_shade(shade: np.ndarray, y: np.ndarray) -> np.ndarray:
     return out
 
 
+def cluster_shade(x: np.ndarray, y: np.ndarray, u: np.ndarray, which: np.ndarray, seed: int):
+    """How light each leaf of the cluster is: the light where it hangs, blotches, beads, noise."""
+    blotch = value2(x * CLUSTER_BLOTCH[0], y * CLUSTER_BLOTCH[1], seed + 63) - 0.5
+    own = hash2(np.floor(x), np.floor((y + which) / 2.0), seed + 64) - 0.5  # pairs of rows
+    beads = strand_beads(y, u, which, seed)
+    shade = cluster_light(y) + CLUSTER_SHADE[0] * blotch + CLUSTER_SHADE[1] * beads
+    shade = shade + CLUSTER_SHADE[2] * own
+    return np.clip(0.5 + CLUSTER_CONTRAST * (shade - 0.5), 0.0, 1.0)
+
+
 def leaf_tint(x: np.ndarray, y: np.ndarray, u: np.ndarray, shade: np.ndarray, seed: int):
     """Each leaf's own hue, off the colour ramp, and how much of the sky or lake shows through.
 
-    Leaves in the dark stray less from the ramp, and are not the thin ones.
+    Leaves in the dark stray less from the ramp; the tips of the strands let the background through.
     """
     cell = np.floor(x)
     tint = np.stack([hash2(cell, y, seed + 80 + c) - 0.5 for c in range(3)], axis=1)
@@ -367,12 +422,29 @@ def leaf_tint(x: np.ndarray, y: np.ndarray, u: np.ndarray, shade: np.ndarray, se
     tint = tint * (least + (1.0 - least) * np.clip(shade / below, 0.0, 1.0))[:, None]
     clear = np.clip((u - TIP_FROM) / (1.0 - TIP_FROM), 0.0, 1.0)
     clear = clear * TIP_CLEAR * (0.5 + hash2(cell, y, seed + 83))
-    most, start, span = VEIL  # lower down, some of the lighter leaves are thin
-    patch = value2(x * VEIL_PATCH[0], y * VEIL_PATCH[1], seed + 86)
-    light = np.clip((shade - VEIL_LIGHT[0]) / VEIL_LIGHT[1], 0.0, 1.0)
-    veil = most * np.clip((y - start) / span, 0.0, 1.0) * light
-    veil = veil * (0.4 * hash2(cell, y, seed + 84) + 0.6 * patch)
-    return tint.astype(F32), (1.0 - np.maximum(clear, veil)).astype(F32)
+    return tint.astype(F32), (1.0 - clear).astype(F32)
+
+
+def veiled_leaves(
+    x: np.ndarray, y: np.ndarray, shade: np.ndarray, across: np.ndarray, seed: int
+) -> np.ndarray:
+    """How much haze shows through each leaf, from 0 to 1.
+
+    The darker the leaf, the likelier; so is a leaf far `across` from the middle of its tail.
+    Only the curtain's leaves are veiled.
+    """
+    scale = np.interp(y, VEIL_ROWS, VEIL_SCALE)
+    chance = VEIL[0] * np.clip(1.0 - shade / VEIL[1], 0.0, 1.0) * scale
+    outer = np.clip(across - HALO[1], 0.0, 1.0)
+    dice = hash2(np.floor(x), y, seed + 85)
+    haze = np.maximum(VEIL[2] * (dice < chance), HALO[0] * (dice < outer))
+    return (haze * (x < CURTAIN_END)).astype(F32)
+
+
+def veil_colour(leaf: np.ndarray, veil: np.ndarray, turn: float) -> np.ndarray:
+    """Each leaf's colour once the haze shows through it: in summer only, gone by autumn."""
+    haze = np.array(HAZE, F32) / 255.0
+    return leaf + (haze - leaf) * (veil * (1.0 - turn))[:, None]
 
 
 def tint_scale(turn: float) -> np.ndarray:
@@ -396,7 +468,8 @@ def fall_order(x: np.ndarray, y: np.ndarray, u: np.ndarray, seed: int) -> np.nda
 
 def hang_curtain(s: Strands, crown: np.ndarray, seed: int) -> dict[str, np.ndarray]:
     """The leaves of the curtain: which ribbon holds each (-1: the skirt's own), where, how far
-    down its strand it hangs (0 to 1), how far it swings and the row it swings about."""
+    down its strand it hangs (0 to 1), how far it swings and the row it swings about, how light
+    it is, and how far across a tail it lies from the tail's middle (0 for all but a tail's)."""
     own, y, x, edge = curtain_dots(s, crown, seed)
     held = own >= 0
     k = np.maximum(own, 0)
@@ -408,7 +481,19 @@ def hang_curtain(s: Strands, crown: np.ndarray, seed: int) -> dict[str, np.ndarr
     u = 0.5 * np.where(y <= SKIRT_ROW, above, below)
     ease = np.clip((y - edge) / SWAY_EASE, 0.0, 1.0)  # below the skirt each strand swings alone
     gain = 1.0 + (s.swing[k] - 1.0) * ease * held
-    return {"which": own, "x": x, "y": y, "u": u, "gain": gain, "top": np.full(len(y), SWAY_FROM)}
+    shade = skirt_shade(x, y, u, own, seed)
+    tail = held & (y > SKIRT_ROW)  # only the tails have outer dots
+    across = np.abs(x - spine(s, k, y, seed)) * tail
+    return {
+        "which": own,
+        "x": x,
+        "y": y,
+        "u": u,
+        "gain": gain,
+        "shade": shade,
+        "across": across,
+        "top": np.full(len(y), SWAY_FROM),
+    }
 
 
 def hang_cluster(s: Strands, seed: int) -> dict[str, np.ndarray]:
@@ -416,20 +501,31 @@ def hang_cluster(s: Strands, seed: int) -> dict[str, np.ndarray]:
     which, y = rows_of(s, np.where(s.leafy & ~s.ribbon, s.lead, s.tip + 1.0))
     u = (y - s.lead[which]) / np.maximum(s.tip - s.lead, 1.0)[which]
     which, y, u, x = leaf_band(s, which, y, u, seed)
-    return {"which": which, "x": x, "y": y, "u": u, "gain": np.ones(len(y)), "top": s.top[which]}
+    shade = cluster_shade(x, y, u, which, seed)
+    return {
+        "which": which,
+        "x": x,
+        "y": y,
+        "u": u,
+        "gain": np.ones(len(y)),
+        "shade": shade,
+        "across": np.zeros(len(y)),
+        "top": s.top[which],
+    }
 
 
 def grow_strands(seed: int, crown: np.ndarray, lower: np.ndarray):
     """Every leaf of every strand: {"x", "y", "fall", ...}, how light it is, where it hangs from.
 
-    Each leaf also says how far its strand swings (`gain`). The last of the three results is the
-    row each leaf hangs from, which the wind swings it about.
+    Each leaf also says how far its strand swings (`gain`) and how much haze shows through it
+    (`veil`). The last of the three results is the row each leaf hangs from, which the wind
+    swings it about.
     """
     s = all_strands(seed, crown, lower)
     parts = [hang_curtain(s, crown, seed), hang_cluster(s, seed)]
     a = {k: np.concatenate([p[k] for p in parts]) for k in parts[0]}
     x, y, u = a["x"].astype(F32), a["y"], a["u"]
-    shade = leaf_shade(x, y, u, a["which"], seed).astype(F32)
+    shade = a["shade"].astype(F32)
     tint, alpha = leaf_tint(x, y, u, shade, seed)
     dots = {
         "x": x,
@@ -437,6 +533,7 @@ def grow_strands(seed: int, crown: np.ndarray, lower: np.ndarray):
         "fall": fall_order(x, y, u, seed),
         "tint": tint,
         "alpha": alpha,
+        "veil": veiled_leaves(x, y, shade, a["across"], seed),
         "gain": a["gain"].astype(F32),
     }
     return dots, shade, a["top"].astype(F32)
