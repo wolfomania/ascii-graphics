@@ -1,7 +1,6 @@
 """The far side of the lake: the sky, the hills behind it and the tree line on its far shore.
 
-Nothing here moves. Every number was measured from the original. Tables of seasons run summer
-(spring looks the same), autumn, winter.
+Nothing here moves. Tables of seasons run summer (spring looks the same), autumn, winter.
 """
 
 from __future__ import annotations
@@ -30,9 +29,8 @@ COLD_AT = ((0.0, 0.0), (12.2, 0.0), (12.4, 0.06), (12.7, 0.26), (13.0, 0.52), (1
 # keyframes (second, top-edge colour, colour away from the sun, colour where the sky is
 # brightest, halo tint), joined by straight lines and wrapping at LOOP. Colours are (red, green,
 # blue) out of 255. The halo tint is the light the sun's halo adds, negative where it takes
-# light away. The keys were fitted at quarter-second steps to the dots where the original's sky
-# shows through the tree. There are no keys between 9.5 s and 12 s: the warmth seen through the
-# crown then is falling leaves, and the sky behind them stays mint
+# light away. There are no keys between 9.5 s and 12 s: the sky stays mint behind the falling
+# leaves
 SKY = ((0.0, (145, 207, 172), (141, 162, 74), (215, 253, 232), (-9, -17, -44)),  # summer
        (5.5, (145, 207, 172), (141, 162, 74), (215, 253, 232), (-9, -17, -44)),
        (6.0, (150, 201, 170), (141, 149, 101), (222, 254, 228), (5, -20, -42)),

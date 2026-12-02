@@ -1,4 +1,4 @@
-"""The willow's bare strands hang where the original's do, as measured in its winter frames."""
+"""The willow's bare strands hang in their expected columns in winter."""
 
 import numpy as np
 import pytest
@@ -43,11 +43,11 @@ def near(columns, others):
         (75, {6, 10, 11, 25, 32, 44, 45, 46, 48}),
     ],
 )
-def test_the_bare_strands_cross_each_row_in_the_originals_columns_in_winter(winter, row, measured):
+def test_the_bare_strands_cross_each_row_in_the_expected_columns_in_winter(winter, row, measured):
     # Act
     found = strand_columns(winter, row, 0, 60)
 
-    # Assert: within a dot of each of the original's, which sway as much, and none elsewhere
+    # Assert: within a dot of each expected column, and none elsewhere
     assert near(measured, found)
     assert near(found, measured)
 

@@ -145,7 +145,7 @@ def test_a_dot_of_grass_takes_its_bare_light_once_it_has_turned(grass):
 
 
 def test_a_dot_of_grass_fades_to_its_bare_light_over_a_second_half_way_at_its_moment(grass):
-    # the original's shade leaves each patch of grass over about a second, not at once
+    # the shade leaves each patch of grass over about a second, not at once
     assert 0.5 <= GRASS_FADE <= 2.0
     change = grass.measured & (np.abs(grass.bare - grass.summer) > 0.1)
     some = change & (grass.turns > 9.0) & (grass.turns < 11.0)
@@ -232,6 +232,6 @@ def test_the_tufts_on_the_bank_stand_white_with_snow_in_deep_winter():
     # Act
     colour = scene.draw(16.0)[tufts].mean(axis=0) * 255
 
-    # Assert: measured about (207, 215, 226) in the original
+    # Assert: the target is about (207, 215, 226)
     assert colour @ np.array([0.299, 0.587, 0.114]) > 195
     assert colour[2] > colour[0] + 10  # snow in the water's shadow is a little blue

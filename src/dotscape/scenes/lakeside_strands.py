@@ -96,7 +96,7 @@ SWAY_SPAN = 14.0  # rows below SWAY_FROM at which it swings furthest
 SWAY_EASE = 12.0  # rows below the skirt over which each tail takes up its own swing
 
 # when leaves wither, fall and grow back
-TICK = 0.1  # seconds between the original's frames that the moments were read from
+TICK = 0.1  # seconds per step of the maps' moments
 SPRING_FROM = 17.0  # second of the year after which leaves grow back instead of falling
 LEAF_LAST = 20.9  # the last second of the year at which a leaf grows back
 # rows in [FOOT[0], FOOT[1]) from which a tail leaf picks its moment at random
@@ -110,7 +110,7 @@ BARE_SHOWS = (0.1, 0.95)
 WILT = (2.0, 0.85, 0.7, 0.55, 0.7)
 SKY_WILT = 0.7  # the latest a leaf wilts, in seconds before the sky shows at its dot
 
-# ---- as measured in the original ---------------------------------------------------
+# ---- the strands' shapes, colours and light ----------------------------------------
 # fmt: off
 # the stalks, bare strands in winter: (x at the top, top row, x at the tip, lowest row, bow)
 STALKS = (
@@ -162,8 +162,7 @@ GUST = (
     (12.5, 0.0),
 )
 # the skirt's light: one digit, 0 (darkest) to 9 (lightest), per patch of dots one wide and two
-# high, from row SKIRT_LIGHT_ROW and column 0; measured from the original's summer and autumn
-# frames, each turned to a shade by its colour ramp
+# high, from row SKIRT_LIGHT_ROW and column 0
 SKIRT_LIGHT_ROW = 36
 SKIRT_LIGHT = (
     "8653322111111101000110000000100000000000000000000001112224",
@@ -253,8 +252,8 @@ def moments(
 
 
 def sky_from(x: np.ndarray, y: np.ndarray) -> np.ndarray:
-    """The second from which the original shows the sky at each leaf's dot for good, infinite
-    where it never does."""
+    """The second from which the sky shows at each leaf's dot for good, infinite where it
+    never does."""
     tenths = decode(STRANDS_SKY)
     high, wide = tenths.shape
     row = np.floor(y).astype(int) - STRANDS_SKY_ROW

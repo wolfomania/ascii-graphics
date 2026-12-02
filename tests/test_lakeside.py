@@ -69,7 +69,7 @@ def test_draw_returns_float32_all_year_round(lakeside, t):
 
 
 def test_the_dot_texture_shifts_dark_and_bright_dots_alike(lakeside):
-    # the original's 2x2 pattern adds a fixed light to each dot, not a share of its colour
+    # the 2x2 pattern adds a fixed light to each dot, not a share of its colour
     dark = lakeside.textured(np.full((162, 135, 3), 0.2, np.float32)) - 0.2
     bright = lakeside.textured(np.full((162, 135, 3), 0.8, np.float32)) - 0.8
     assert np.allclose(dark, bright, atol=1e-6)
@@ -223,7 +223,7 @@ def test_the_seat_casts_a_three_row_shadow_that_follows_it(lakeside, t):
     under = band[cx - 6 : cx + 3]
     beside = np.r_[band[cx - 16 : cx - 12], band[cx + 13 : cx + 17]]
     assert np.median(under) < 0.7
-    # beside the seat only the meadow's own dappling: 0.86 in the original at 3.15 s
+    # beside the seat only the meadow's own dappling: the target is 0.86 at 3.15 s
     assert np.median(beside) > 0.8
 
 
@@ -236,7 +236,7 @@ def crown_detail(lakeside, t):
     return (lum - box_blur(lum, 3))[leafy]
 
 
-def test_the_crowns_leaves_shift_in_the_light_over_seconds_as_in_the_original(lakeside):
+def test_the_crowns_leaves_shift_in_the_light_over_seconds(lakeside):
     # Act: how alike the crown's detail stays after a tenth of a second and after two seconds
     starts = (0.5, 2.0, 3.5)
     soon = [
@@ -248,13 +248,13 @@ def test_the_crowns_leaves_shift_in_the_light_over_seconds_as_in_the_original(la
         for t in starts
     ]
 
-    # Assert: in the original 0.89 and 0.53; a crown that only flickers about one fixed light
+    # Assert: the targets are 0.89 and 0.53; a crown that only flickers about one fixed light
     # stays at 0.79 after two seconds
     assert np.mean(soon) > 0.84
     assert np.mean(later) < 0.65
 
 
-def test_the_autumn_crown_holds_its_pattern_as_long_as_the_originals(lakeside):
+def test_the_autumn_crown_holds_its_pattern_for_half_a_second(lakeside):
     # Act: how alike the crown's detail stays after half a second, from four moments
     starts = (8.0, 8.8, 9.6, 10.4)
     kept = [
@@ -262,7 +262,7 @@ def test_the_autumn_crown_holds_its_pattern_as_long_as_the_originals(lakeside):
         for t in starts
     ]
 
-    # Assert: the original keeps 0.65 of it, on average from the same moments
+    # Assert: the target is 0.65, on average from the same moments
     assert np.mean(kept) > 0.64
 
 
@@ -281,9 +281,9 @@ def test_at_rest_the_ropes_hang_one_dot_wide_straight_down_from_their_knots(lake
     assert rope_columns(img, row, 84, 100) == [92]
 
 
-def test_the_ropes_swing_about_their_knots_as_in_the_original(lakeside):
-    # at the far end of the swing the original's left rope crosses row 61 at column 72 and row
-    # 91 at column 74, and its right rope row 61 at column 93 (rows off the darker twists)
+def test_the_ropes_swing_about_their_knots(lakeside):
+    # at the far end of the swing the left rope crosses row 61 at column 72 and row
+    # 91 at column 74, and the right rope row 61 at column 93 (rows off the darker twists)
     img = lakeside.draw(1.0)
     assert rope_columns(img, 61, 60, 80) == [72]
     assert rope_columns(img, 91, 60, 80) == [74]
@@ -358,7 +358,7 @@ def test_the_shade_grows_back_under_the_spring_leaves_on_the_measured_schedule(
     # Act: the share of it in deep shade
     shaded = (lakeside.draw(t) @ LUMA < 80 / 255)[meadow].mean()
 
-    # Assert: measured 0.32 and 0.46 in the original
+    # Assert: the targets are 0.32 and 0.46
     assert low <= shaded <= high
 
 
@@ -369,7 +369,7 @@ def test_the_sunny_patch_by_the_trunk_is_crossed_by_branch_shadows(lakeside):
     # Act: its bright upper lobe, and the striped stretch below it
     lobe, striped = lum[136:144, 112:128].mean(), lum[147:157, 100:118].mean()
 
-    # Assert: measured 0.70 in the original; a plain patch of sun gives 1.15
+    # Assert: the target is 0.70; a plain patch of sun gives 1.15
     assert striped / lobe < 0.85
 
 
@@ -383,7 +383,7 @@ def leaf_roughness(img):
 
 @pytest.mark.parametrize("t", [10.5, 12.5])
 def test_the_crowns_leaves_speckle_as_they_wither(lakeside, t):
-    # measured in the original: 17.6 at 8 s, 28.5 at 10.5 s and still 25.2 at 12.5 s
+    # targets: 17.6 at 8 s, 28.5 at 10.5 s and still 25.2 at 12.5 s
     assert leaf_roughness(lakeside.draw(t)) > 1.3 * leaf_roughness(lakeside.draw(8.0))
 
 
@@ -393,8 +393,8 @@ def test_the_crown_does_not_ripen_outside_late_autumn(t):
 
 
 def test_the_last_leaves_fade_pale_and_grey(lakeside):
-    # Arrange: the shaded half of the leaves still on at 13 s, measured in the original
-    # as about (95, 80, 77)
+    # Arrange: the shaded half of the leaves still on at 13 s, with a target of about
+    # (95, 80, 77)
     t = 13.0
     blank = np.zeros((162, 135, 3), np.float32)
 
@@ -426,7 +426,7 @@ def spring_leaves(lakeside, t):
     ("t", "cover", "tint"), [(19.6, 0.69, 0.53), (20.0, 0.79, 0.27), (20.4, 0.89, 0.07)]
 )
 def test_young_leaves_thicken_and_lose_their_bud_tint_as_measured(t, cover, tint):
-    # fitted dot by dot to the original's young leaves: how much of what lies behind them
+    # the young leaves' targets: how much of what lies behind them
     # they hide, and how far their colour leans to the bud's
     assert curve(t, YOUNG) == pytest.approx(cover, abs=0.01)
     assert curve(t, CHILL) == pytest.approx(tint, abs=0.01)
@@ -455,7 +455,7 @@ def test_autumn_leaves_fall_one_by_one_all_over_the_crown(lakeside):
     # Act
     _, on = lakeside.crown_leaves(blank, 10.5, foliage, 1.0)
 
-    # Assert: in the original a bare dot is hardly likelier beside another than anywhere
+    # Assert: a bare dot is hardly likelier beside another than anywhere
     assert clumping(lakeside.crown & ~on, lakeside.crown) < 1.5
 
 
@@ -475,7 +475,7 @@ def test_limbs_seen_through_the_thinning_leaves_keep_their_bark_shading(lakeside
     # Act
     low, middle = np.percentile(lum[limbs], (10, 50))
 
-    # Assert: measured 36 and 55 in the original; one flat brown gives 36 and 40
+    # Assert: the targets are 36 and 55; one flat brown gives 36 and 40
     assert middle - low > 8
 
 
@@ -488,7 +488,7 @@ def test_the_crowns_leaves_flicker_in_the_wind_from_frame_to_frame(lakeside, t):
     # Act: the change in a tenth of a second
     step = np.abs(lakeside.draw(t + 0.1) @ LUMA - lakeside.draw(t) @ LUMA)[crown].mean() * 255
 
-    # Assert: measured 2.8 grey levels in summer and 3.4 in autumn in the original
+    # Assert: the targets are 2.8 grey levels in summer and 3.4 in autumn
     assert 1.5 < step < 5.0
 
 
@@ -511,7 +511,7 @@ def test_leaves_round_a_sky_hole_glow_with_its_light(lakeside, t):
     # Act
     rim, deep = band(-1, 0).mean(), band(-6, -4).mean()
 
-    # Assert: in the original, the leaves just outside a hole are 70-80 levels brighter
+    # Assert: the target has the leaves just outside a hole 70-80 levels brighter
     assert rim - deep > 55
 
 
@@ -523,7 +523,7 @@ def test_sky_holes_fade_into_the_leaves_instead_of_breaking_into_specks(lakeside
     # Act
     spread = band(1, 2).std()
 
-    # Assert: measured 26-28 in the original; sky and dark leaf side by side give 40
+    # Assert: the target is 26-28; sky and dark leaf side by side give 40
     assert spread < 32
 
 
@@ -591,7 +591,7 @@ def crown_leaf_share(lakeside, t):
     ("t", "measured"), [(10.0, 0.79), (11.0, 0.57), (12.0, 0.38), (13.0, 0.19)]
 )
 def test_the_crown_thins_on_the_measured_schedule(lakeside, t, measured):
-    # measured in the original as the share of the crown's dots that look more like a leaf
+    # the share of the crown's dots that look more like a leaf
     # than like the bare tree
     assert crown_leaf_share(lakeside, t) == pytest.approx(measured, abs=0.04)
 
@@ -627,7 +627,7 @@ def test_a_leaf_of_the_crown_is_back_from_its_moment_to_return(lakeside, t):
 
 @pytest.mark.parametrize(("t", "measured"), [(19.5, 0.21), (20.0, 0.565), (20.5, 0.87)])
 def test_the_crown_leafs_out_dot_by_dot_as_measured(lakeside, t, measured):
-    # measured in the original as the share of the crown's dots that look more like a leaf
+    # the share of the crown's dots that look more like a leaf
     # than like the bare tree, counting back from the end of the year
     assert crown_leaf_share(lakeside, t) == pytest.approx(measured, abs=0.04)
 
@@ -644,12 +644,12 @@ def twig_share(lakeside, t):
 
 
 def test_the_bare_crown_shows_its_fine_twigs_before_the_snow(lakeside):
-    # measured 0.22 in the original at 13.5 s
+    # the target is 0.22 at 13.5 s
     assert twig_share(lakeside, 13.5) > 0.19
 
 
 def test_the_fine_twigs_all_but_vanish_under_the_winter_snow(lakeside):
-    # measured 0.09 in the original at 17 s
+    # the target is 0.09 at 17 s
     assert twig_share(lakeside, 17.0) < 0.12
 
 
@@ -668,7 +668,7 @@ def test_the_summer_grass_in_the_sun_is_as_bright_as_measured(lakeside):
     # Act
     lum = np.median(lakeside.draw(3.0)[sun] @ LUMA)
 
-    # Assert: measured 179 in the original
+    # Assert: the target is 179
     assert abs(lum - 179 / 255) < 8 / 255
 
 
@@ -681,7 +681,7 @@ def test_the_grass_ripens_to_a_deeper_gold_as_the_leaves_come_down(lakeside):
     # Act
     ripe = np.median(warmth[grass])
 
-    # Assert: red stands 27 grey levels over green in the original, against 1 at 8 s
+    # Assert: the target has red 27 grey levels over green, against 1 at 8 s
     assert ripe > 22 / 255
 
 
@@ -694,7 +694,7 @@ def test_the_grass_stays_gold_until_the_snow_covers_it(lakeside):
     # Act
     r, g, _ = np.median(img[bare], axis=0)
 
-    # Assert: in the original, red stands 14 grey levels over green
+    # Assert: the target has red 14 grey levels over green
     assert r - g > 5 / 255
 
 
@@ -707,7 +707,7 @@ def test_the_bank_is_golden_brown_before_the_snow_comes(lakeside):
     # Act
     r, _, b = np.median(img[bank], axis=0)
 
-    # Assert: measured (132, 118, 70) in the original
+    # Assert: the target is (132, 118, 70)
     assert b < 85 / 255
     assert r - b > 50 / 255
 
@@ -724,7 +724,7 @@ def test_the_bank_is_golden_brown_before_the_snow_comes(lakeside):
     ],
 )
 def test_snow_settles_and_melts_on_the_measured_schedule(lakeside, t, low, high):
-    # in the original half the meadow is white at 14.5 s, and half has melted at 20 s
+    # half the meadow is white at 14.5 s, and half has melted at 20 s
     assert low <= snow_share(lakeside, t) <= high
 
 
@@ -736,8 +736,7 @@ def test_fresh_snow_comes_as_a_thickening_veil(lakeside):
 
 @pytest.mark.parametrize(("t", "low", "high"), [(14.0, 0.42, 0.62), (14.2, 0.74, 0.92)])
 def test_the_first_snow_whitens_the_open_meadow_at_the_measured_pace(lakeside, t, low, high):
-    # the open meadow left of the tree's shade: measured half white at 14.0 s in the
-    # original, and 0.82 white at 14.2 s
+    # the open meadow left of the tree's shade: half white at 14.0 s and 0.82 white at 14.2 s
     cover = lakeside.grass.snow_cover(t)[122:136, 10:60][lakeside.land[122:136, 10:60]]
     assert low < cover.mean() < high
 

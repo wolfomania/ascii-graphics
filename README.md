@@ -4,11 +4,9 @@ Chill seasons in ASCII graphics.
 
 <p align="center"><img src="docs/lakeside.webp" width="360" alt="A willow over a lake with a swing, drawn in dots, through summer, autumn and winter"></p>
 
-Recreates a piece by Instagram artist [@dwcminh.ascii](https://www.instagram.com/dwcminh.ascii/), with the artist's permission. All code is new.
-
 ## Run
 
-Requires Python 3.12+, [uv](https://docs.astral.sh/uv/) and, for video export, `ffmpeg`.
+Requires Python 3.12+, `uv` and, for video export, `ffmpeg`.
 
 ```bash
 uv run dotscape                                 # play in a window

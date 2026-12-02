@@ -48,7 +48,7 @@ def test_season_mix_is_one_season_alone_between_the_changes(t, season):
 
 
 def test_winter_comes_in_slower_than_the_water_turns_grey():
-    # the original's sky is still mostly autumn a second after the water has gone grey
+    # the sky is still mostly autumn a second after the water has gone grey
     assert 0.2 < sky.season_mix(12.7)[sky.WINTER] < 0.35
     assert sky.season_mix(13.6)[sky.WINTER] < 0.9
     assert sky.season_mix(15.0)[sky.WINTER] == pytest.approx(1.0)
@@ -167,7 +167,7 @@ def test_the_sky_is_warm_around_the_sun_in_early_autumn_and_cool_at_the_crowns_e
 
 @pytest.mark.parametrize("t", [10.0, 10.5, 11.0, 11.5])
 def test_the_sky_at_the_crowns_big_hole_holds_its_colour_while_the_leaves_come_down(far, t):
-    # the original's big hole at the crown's left edge keeps the same mint sky from 9 s until
+    # the big hole at the crown's left edge keeps the same mint sky from 9 s until
     # the last leaves are down: any warmth seen through the crown then is the leaves', not the
     # sky's
     def hole(second):

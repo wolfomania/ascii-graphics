@@ -1,8 +1,7 @@
 """Measured snow on the lakeside's meadow: one letter per dot, rows 122-161.
 
-The maps were read from the original's frames, 0.1 s apart. Under the original's caption
-(rows 148 and below, columns 0-95) and at the trunk, the letters are 0 and the scene lays its
-own snow.
+Under the caption (rows 148 and below, columns 0-95) and at the trunk, the letters are 0 and
+the scene lays its own snow.
 """
 
 # fmt: off

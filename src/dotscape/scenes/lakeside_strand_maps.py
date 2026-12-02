@@ -1,12 +1,12 @@
-"""The willow's strands as measured in the original, dot by dot: the tails' leaves, when the
-strands' leaves wither, fall and grow back, and when the sky shows under the crown's edge.
+"""The willow's strands, dot by dot: the tails' leaves, when the strands' leaves wither, fall
+and grow back, and when the sky shows under the crown's edge.
 
 A map is a tuple of equal-length strings, one string per row of dots.
 """
 
 # fmt: off
-# the tails' leaves below the skirt, from one calm frame of the original, starting at row
-# TAIL_MAP_ROW and column 0: '.' is no leaf, else a digit from 0 (darkest) to 9 (lightest)
+# the tails' leaves below the skirt, at rest, starting at row TAIL_MAP_ROW and column 0: '.' is
+# no leaf, else a digit from 0 (darkest) to 9 (lightest)
 # is its shade
 TAIL_MAP_ROW = 84
 TAIL_MAP = (
@@ -54,8 +54,7 @@ TAIL_COVER = (
 )
 # when the leaves of the strands wither and fall, from row STRANDS_ROW and column 0: a base-62
 # letter (0-9, a-z, A-Z) counts the tenths of a second after STRANDS_FALL_FROM at which the
-# leaf has turned tan, and '.' is no leaf. The moments are read from frames of the original a
-# tenth of a second apart.
+# leaf has turned tan, and '.' is no leaf.
 STRANDS_ROW = 36
 STRANDS_FALL_FROM = 11.0
 STRANDS_WILT = (

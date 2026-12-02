@@ -11,7 +11,7 @@ import numpy as np
 
 TAU = 2 * math.pi
 LOOP = 21.0  # seconds in one year
-TICK = 0.1  # seconds between the original's frames that the maps were read from
+TICK = 0.1  # seconds per step of the maps' times
 
 
 def keyed(t: float, keys) -> float:

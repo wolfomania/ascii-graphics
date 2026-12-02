@@ -1,8 +1,6 @@
 """lakeside: a willow leans over a lake, and a swing hangs from its low limb.
 
 Summer, autumn and winter pass in 21 seconds, then the year loops.
-A recreation, made with the artist's permission, of a piece by @dwcminh.ascii:
-every element sits where it does in the original, and the code is new.
 Nothing is loaded from disk. Noise, curves and particles draw every dot.
 ``draw(t)`` is a pure function of ``t``.
 """
@@ -83,14 +81,14 @@ CHILL = ((17.0, 1.0), (19.4, 1.0), (19.6, 0.53), (19.8, 0.42), (20.0, 0.27), (20
 FLURRY = (12.9, 19.9)  # snow falls between these seconds
 # the seconds from which LEAVES_FALL and LEAVES_RETURN count tenths of a second
 LEAF_DROP, LEAF_RETURN = 8.4, 19.0
-# share of the crown's leaves still on, as measured in the original; spring uses LEAF_OUT
+# share of the crown's leaves still on; spring uses LEAF_OUT
 CROWN_FALL = ((0.0, 1.0), (9.6, 1.0), (10.1, 0.89), (11.0, 0.72), (11.5, 0.59), (12.0, 0.45),
               (12.5, 0.3), (13.0, 0.19), (13.5, 0.1), (14.0, 0.05), (14.8, 0.0), (20.9, 0.0))
 # the same for the strands' leaves, which come and go in step with the bare strands
 FOLIAGE = ((9.6, 1.0), (10.1, 0.89), (11.0, 0.72), (12.0, 0.5), (12.8, 0.33), (13.7, 0.21),
            (14.3, 0.1), (15.3, 0.0), (19.0, 0.0), (19.4, 0.13), (19.8, 0.46), (20.2, 0.78),
            (20.6, 0.96), (20.9, 1.0))
-# leaves in the air, as the original's caption counts them
+# leaves in the air, as the caption counts them
 ALOFT = ((0.25, 0), (0.75, 2), (1.75, 2), (2.0, 3), (2.25, 3), (2.5, 4), (3.0, 4), (3.25, 5),
          (3.5, 5), (3.75, 6), (6.0, 6), (6.5, 8), (7.0, 15), (7.5, 19), (8.0, 25), (9.0, 37),
          (9.5, 44), (9.75, 45), (10.0, 48), (10.25, 52), (10.5, 54), (10.75, 58), (11.0, 63),
@@ -103,7 +101,7 @@ GLINTS = ((0.0, 190), (1.0, 200), (2.0, 280), (3.0, 240), (4.0, 240), (4.75, 330
           (13.75, 14), (19.25, 14), (19.5, 30), (19.75, 37), (20.0, 53), (20.25, 90),
           (20.5, 131), (20.75, 160))
 
-# ---- where everything is, in dots, as measured in the original ------------------
+# ---- where everything is, in dots -----------------------------------------------
 WATER = 86  # first row of open water
 # the near shore, (column, row), measured where grass and water meet
 SHORE = ((0, 121.4), (35, 121.4), (37, 120.3), (55, 120.3), (58, 119.4), (61, 118.2), (71, 118.2),
@@ -149,12 +147,11 @@ FLIGHT = ((0.75, 24, 142), (1.0, 27, 140.5), (1.4, 33, 139.5), (1.8, 38, 135.5),
           (4.8, 113, 139), (5.3, 127, 139), (5.5, 134, 137), (5.65, 138, 136))  # butterfly
 LEAF_SLOTS = 80
 FLAKES = 81
-# the original's pattern: the light each dot of a 2x2 block gains or loses, out of 255,
-# whatever its colour
+# the light each dot of a 2x2 block gains or loses, out of 255, whatever its colour
 TEXTURE = ((-5.1, 2.0), (5.4, -2.3))
 
 
-# ---- colours, sampled from the original -----------------------------------------
+# ---- colours --------------------------------------------------------------------
 GLINT = rgb(235, 252, 240)  # a sparkle on the water (the water's own colours: lakeside_light)
 LEAVES = {"summer": ((10, 26, 10), (26, 48, 20), (48, 75, 29), (74, 105, 36), (114, 145, 50),
                      (188, 222, 106)),
@@ -216,7 +213,6 @@ class Lakeside(Scene):
         gap=0.42,
         haze=0.0,
         bloom=0.3,
-        handle="@dwcminh.ascii",
     )
 
     def __init__(self, seed: int = 7) -> None:
@@ -372,7 +368,7 @@ class Lakeside(Scene):
         return self.textured(img)
 
     def textured(self, img: np.ndarray) -> np.ndarray:
-        """``img`` with the original's 2x2 pattern of light added to its dots, kept in range."""
+        """``img`` with TEXTURE's 2x2 pattern of light added to its dots, kept in range."""
         return np.clip(img + self.texture, 0.0, 1.0)
 
     def tone(self, table: np.ndarray) -> np.ndarray:

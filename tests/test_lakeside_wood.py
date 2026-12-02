@@ -257,19 +257,19 @@ def woody(colour):
 
 
 @pytest.mark.parametrize("t", [2.0, 8.0])
-def test_the_low_limb_shows_in_front_of_the_leaves_as_in_the_original(lakeside, t):
+def test_the_low_limb_shows_in_front_of_the_leaves(lakeside, t):
     # Arrange: dots on the low limb by the right rope and where it meets the trunk
     img = lakeside.draw(t)
 
     # Act
     seen = [woody(img[y, x]) for y, x in ((38, 93), (43, 100), (51, 113))]
 
-    # Assert: the original shows wood there in nearly every summer and autumn frame
+    # Assert: wood shows there in summer and autumn
     assert all(seen)
 
 
 def test_branches_show_in_front_only_where_they_were_measured(lakeside):
-    # the leaves still hide the low limb further left, as in the original
+    # the leaves still hide the low limb further left
     img = lakeside.draw(2.0)
     assert not woody(img[34, 30]) and not woody(img[32, 50])
 
@@ -296,7 +296,7 @@ def test_in_winter_thin_limbs_show_paler_than_thick_ones(lakeside):
     # Act
     thin, thick = run_middles(limbs, 3, 3), run_middles(limbs, 6, 99)
 
-    # Assert: in the original they differ by about 30 grey levels
+    # Assert: the target difference is about 30 grey levels
     assert np.median(img[thin]) > np.median(img[thick]) + 12 / 255
 
 

@@ -22,7 +22,7 @@ VALUE_SPREAD = 0.215  # standard deviation of value2 on lattice steps far wider 
 # fmt: off
 # ---- the year: looping tracks of (second, amount) keys, see ``track`` ---------------
 # *_COLD is the share of winter and *_TURN the share of autumn in the rest, each from 0 to 1
-# (``season_mix``). The water, the shafts and the sun turn at their own seconds in the original.
+# (``season_mix``). The water, the shafts and the sun turn at their own seconds.
 WATER_TURN = ((5.5, 0.0), (5.9, 0.17), (6.3, 0.6), (7.3, 0.68), (7.7, 1.0), (14.0, 1.0),
               (15.0, 0.0), (26.5, 0.0))
 WATER_COLD = ((12.5, 0.0), (12.8, 0.28), (13.0, 0.49), (13.2, 0.69), (13.4, 1.0), (19.6, 1.0),
@@ -95,7 +95,7 @@ SHINES = ((214, 255, 229), (212, 255, 221), (150, 165, 185))  # the sun's colour
 
 # ---- sparkles ----------------------------------------------------------------------
 # where they fall, per season: (peak, x, row, half width, half height, floor); peak and floor are
-# shares of the dots in a frame, fitted to the original
+# shares of the dots in a frame
 SPOTS = ((0.1566, 44.6, 107.3, 21.5, 12.5, 0.0127),
          (0.1044, 45.1, 105.0, 20.3, 10.9, 0.0133),
          (0.0121, 39.3, 100.2, 11.0, 9.5, 0.0079))

@@ -3,7 +3,7 @@
 Grass light comes from three measured maps: summer, the bare tree, and winter's first grey
 light. As the leaves fall, each dot turns from its summer light to its bare light at its own
 measured moment. In spring the shade returns in the order it left. Snow settles, melts and
-whitens dot by dot as measured. Under the original's caption, the scene draws its own grass
+whitens dot by dot as measured. Under the caption, the scene draws its own grass
 and snow: summer sun and snow times from 2x2-dot patch maps, with noise for blades and drifts.
 """
 
@@ -36,7 +36,7 @@ from .lakeside_time import LOOP, TICK, curve, keyed
 
 F32 = np.float32
 TOP = 122  # first row of the meadow below the near bank, and of the measured snow
-CAPTION = (148, 95)  # the original's caption hides rows 148 and below, columns 0-95
+CAPTION = (148, 95)  # under the caption: rows 148 and below, columns 0-95
 
 # fmt: off
 GOLDEN = ((9.0, 0), (12.4, 1), (15.1, 1), (15.3, 0))  # weight of the deeper gold as leaves fall

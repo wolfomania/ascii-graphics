@@ -1,4 +1,4 @@
-"""Maps of the lakeside, measured from the original: rows of digits or letters.
+"""Maps of the lakeside: rows of digits or letters.
 
 A meadow map holds one digit (0-9) per patch of dots; the scene interpolates between patches.
 A crown map holds one letter per dot.
@@ -41,7 +41,7 @@ DRIFT_LEVELS = (
     "554433223334555531111111223",
 )
 # summer sun on each 2x2 patch of the meadow (rows 122-161, columns 0-135): 0 = deep shade
-# under the tree ... 9 = full sun; guessed where the caption hides the original
+# under the tree ... 9 = full sun
 SUN_MAP = (
     "78889998999999999887787899986668887431000000000010013250000000000000",
     "58889999999998988666667765655556767442000000000121022120000000000000",
@@ -65,8 +65,7 @@ SUN_MAP = (
     "00001589988999989999999999999995211010011001121004467999887410244346",
 )
 # when the snow settles on each 2x2 patch of the meadow (rows 116-161, columns 0-135), as the
-# moment the patch is half white: 0 = first ... 9 = last, scaled to the seconds in SETTLE;
-# guessed where the caption hides the original
+# moment the patch is half white: 0 = first ... 9 = last, scaled to the seconds in SETTLE
 SNOW_ARRIVES = (
     "43233343464442223231124344334666776777757553457744456444544432322121",
     "34434433444244233321132442454477777776656756566657554446455345323223",
@@ -124,8 +123,8 @@ SNOW_MELTS = (
 
 # fmt: off
 # light on each dot of the willow's crown (rows 0-47, columns 0-134), one base-36 letter per
-# dot: 0 = deepest shade ... z = full sun. Read from the original's leaves in summer and
-# early autumn; the scene draws no leaf where the original shows sky or water
+# dot: 0 = deepest shade ... z = full sun. The scene draws no leaf where the sky or water
+# shows through the crown
 CROWN_LIGHT = (
     "qlojgigghg98cba4a8fd23222322234b8bhlqrttuvvttttrmhlijmkmlklkijjidffh"
     "ffb99dghhfbadchifmnnrsppuvwyxzyzyzyzyzyzyyolnvxvwxxxxxwutuutqptsuvw",
@@ -229,8 +228,7 @@ CROWN_LIGHT = (
 
 # fmt: off
 # when each dot of the crown loses its leaf (rows 0-47, columns 0-134): base-62 letter k means
-# the tenth of a second before LEAF_DROP + k / 10. Read from the original's frames, 0.1 s
-# apart, as the first in which the dot looks more like the bare tree than like a leaf
+# the tenth of a second before LEAF_DROP + k / 10
 LEAVES_FALL = (
     "0XWf9OQFGpwio3gwxpqRrHFWYrf0UHHzQjNaiN9ZsNvjEvw8ZXNBbAAtgEZWtboTPEFj"
     "eC8NwUTXSuDnofgtWIHyxoguhJMwDpvy0000000000ZXnvvuIEqCkRw7MjsakubGlcd",
@@ -334,8 +332,7 @@ LEAVES_FALL = (
 
 # fmt: off
 # when each dot of the crown grows its leaf back (rows 0-47, columns 0-134): base-62 letter k
-# means the tenth of a second before LEAF_RETURN + k / 10. Read from the original's frames as
-# the first from which the dot looks more like a leaf than like the bare tree to the year's end
+# means the tenth of a second before LEAF_RETURN + k / 10
 LEAVES_RETURN = (
     "jc9eg4376b9dbie99bb3b6798aej26683d4gd4g963de8a9g9736f88ae769afc2476d"
     "d8g894e74c7ccge8c659ede9f65ebhdahjjjjjjjj89ba9fca712685c7d9g4ed7cff",

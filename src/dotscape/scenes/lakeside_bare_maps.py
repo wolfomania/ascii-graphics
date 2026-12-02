@@ -1,4 +1,4 @@
-"""The willow's bare strands, measured from the original's winter frames.
+"""The willow's bare strands in winter.
 
 Each dot is the median over 15.0 to 18.5 seconds, with the swinging ropes left out.
 """

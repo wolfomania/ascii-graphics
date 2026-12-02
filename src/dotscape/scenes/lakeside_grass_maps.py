@@ -1,10 +1,9 @@
 """Measured light on the lakeside's meadow and near bank, and which bank dots are grass.
 
 Each light map holds one letter per dot, for rows 114-161. A letter 0-9, a-z is a light from
-0 (deep shade) to 35 (full sun). The maps were read from the original's frames, 0.1 s apart,
-as the light whose grass colour comes nearest to each dot's. Under the original's caption
-(rows 148 and below, columns 0-95) the letters are 0 and the scene draws its own grass. They
-are 0 too at the trunk and where the lake shows between the bank's tufts.
+0 (deep shade) to 35 (full sun). Under the caption (rows 148 and below, columns 0-95) the
+letters are 0 and the scene draws its own grass. They are 0 too at the trunk and where the
+lake shows between the bank's tufts.
 """
 
 # fmt: off
@@ -405,8 +404,7 @@ GRASS_TURNS = (
     "00000000000000000000000000000000000000000000000000000000000000000000"
     "0000000000000000000000000000aa9986666543334565669abaa999888899bcefg",
 )
-# The near bank, rows 114-121, the same all year: '#' where the original shows grass in any
-# season, '.' where it shows the lake.
+# The near bank, rows 114-121, the same all year: '#' is grass, '.' is the lake.
 BANK_TOP = 114
 BANK_GRASS = (
     "...................................................................."

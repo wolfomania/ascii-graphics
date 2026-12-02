@@ -286,7 +286,7 @@ def test_flicker_glitters_anew_with_each_tenth_of_a_second_yet_moves_smoothly_be
     soon = flicker(X, Y, 7.04, 5).ravel()
     next_frame = flicker(X, Y, 7.13, 5).ravel()
 
-    # Assert: the original's glare keeps 0.54 of its grain from one tenth of a second to the next
+    # Assert: the target glare keeps 0.54 of its grain from one tenth of a second to the next
     assert np.corrcoef(now, soon)[0, 1] > 0.9
     assert np.corrcoef(now, next_frame)[0, 1] < 0.8
 

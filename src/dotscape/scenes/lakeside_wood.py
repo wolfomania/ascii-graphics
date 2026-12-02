@@ -1,8 +1,7 @@
 """The willow's branches as tapered Bézier strokes, and the light on its wood and trunk.
 
 Each branch is a cubic Bézier curve with a half thickness at its base and at its tip. A stroke
-is rasterised by sampling soft discs along the curve; each dot keeps the strongest disc. The
-curves follow the branches of the original dot by dot.
+is rasterised by sampling soft discs along the curve; each dot keeps the strongest disc.
 """
 
 from __future__ import annotations
@@ -227,8 +226,7 @@ def paint(x, y, branches, width: np.ndarray | None = None) -> np.ndarray:
 
 # ---- branches in front of the leaves ---------------------------------------------------
 # fmt: off
-# dots where a branch passes in front of the leaves: those that show wood in over half of the
-# original's summer frames, as runs of (row, first column, last column)
+# dots where a branch passes in front of the leaves, as runs of (row, first column, last column)
 FRONT_WOOD = (
     (2, 24, 26), (4, 22, 22), (9, 109, 109), (10, 108, 108), (11, 108, 108), (12, 105, 106),
     (12, 108, 109), (13, 105, 107), (13, 109, 109), (14, 105, 109), (15, 103, 105),
@@ -287,7 +285,7 @@ def bark_light(x: np.ndarray, y: np.ndarray, edge: np.ndarray, seed: int) -> np.
 def wood_alpha(wood: np.ndarray, width: np.ndarray) -> np.ndarray:
     """Share of each dot that is wood, from the half thickness of the branch there.
 
-    In the original only the thick limbs are solid. Thinner branches and twigs let some sky
+    Only the thick limbs are solid. Thinner branches and twigs let some sky
     through, and a dot lets a little more through the fewer wooden dots touch it.
     """
     solid = wood > 0.5
