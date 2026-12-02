@@ -89,6 +89,7 @@ SHADE = ((8.0, 1.2), (8.3, 0.84), (8.6, 0.63), (9.0, 0.56), (9.5, 0.5), (10.0, 0
 SETTLE = (13.0, 15.0)  # the snow settles on the meadow between these seconds...
 THAW = (19.0, 20.7)  # ...and melts between these, patch by patch as the maps say
 SNOW_EDGE = (0.7, 0.2)  # seconds by which fresh snow comes early or late, by patch and by dot
+VEIL = (0.5, 0.42)  # fresh snow starts to whiten a dot this long before its time, over this long
 # leaves in the air, second by second, as the original's caption counts them
 ALOFT = ((0.25, 0), (0.75, 2), (1.75, 2), (2.0, 3), (2.25, 3), (2.5, 4), (3.0, 4), (3.25, 5),
          (3.5, 5), (3.75, 6), (6.0, 6), (6.5, 8), (7.0, 15), (7.5, 19), (8.0, 25), (9.0, 37),
@@ -405,12 +406,16 @@ class Lakeside(Scene):
         return (start + (end - start) * level).astype(F32)
 
     def snow_cover(self, t: float) -> np.ndarray | None:
-        """Where snow lies at ``t``; None when the ground is bare."""
+        """How thick the snow lies at ``t``, 0 to 1 at each dot; None when the ground is bare.
+
+        Fresh snow comes as a veil that thickens over a few tenths of a second.
+        """
         t %= LOOP
-        if SETTLE[0] <= t < 17.0:
-            return self.settles <= t
+        early, span = VEIL
+        if SETTLE[0] - early <= t < 17.0:
+            return np.clip((t - self.settles + early) / span, 0.0, 1.0) ** 2
         if 17.0 <= t < THAW[1]:
-            return t < self.melts
+            return (t < self.melts).astype(F32)
         return None
 
     def leaf_start_times(self) -> np.ndarray:
@@ -537,8 +542,8 @@ class Lakeside(Scene):
         cover = self.snow_cover(t)
         if cover is not None:
             snow = self.snowfield + (SNOW_SHADE - self.snowfield) * (1.0 - sunlit)[..., None]
-            img = np.where((self.land & cover)[..., None], snow, img)
-            img = np.where((land & ~self.land & cover)[..., None], SNOW_BANK, img)
+            img = img + (snow - img) * (self.land * cover)[..., None]
+            img = img + (SNOW_BANK - img) * ((land & ~self.land) * cover)[..., None]
         return img
 
     def tree(self, img: np.ndarray, t: float) -> np.ndarray:
@@ -644,7 +649,8 @@ class Lakeside(Scene):
         across = across * np.clip((cx + end - x) / (end - fade), 0.0, 1.0)
         shadow = across * ((y >= top) & (y <= bottom) & self.land)
         cover = self.snow_cover(t)
-        dim = SEAT_DIM[0] if cover is None else np.where(cover[..., None], SEAT_DIM[1], SEAT_DIM[0])
+        snowy = 0.0 if cover is None else cover[..., None]
+        dim = SEAT_DIM[0] + (SEAT_DIM[1] - SEAT_DIM[0]) * snowy
         img = img * (1.0 - (1.0 - dim) * shadow[..., None])
         snow = keyed(t, SNOW)
         if snow > 0:
