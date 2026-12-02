@@ -2,7 +2,15 @@ import numpy as np
 import pytest
 
 from dotscape.scenes.lakeside import Lakeside
-from dotscape.scenes.lakeside_grass import CAPTION, TOP, WINTER_LIGHT
+from dotscape.scenes.lakeside_colour import ramp
+from dotscape.scenes.lakeside_grass import (
+    CAPTION,
+    SNOW_FROM,
+    SNOW_STEP,
+    SNOWFIELD,
+    TOP,
+    WINTER_LIGHT,
+)
 from dotscape.scenes.lakeside_grass_maps import (
     GRASS_BARE,
     GRASS_SUMMER,
@@ -10,9 +18,11 @@ from dotscape.scenes.lakeside_grass_maps import (
     GRASS_WINTER,
 )
 from dotscape.scenes.lakeside_maps import letters
+from dotscape.scenes.lakeside_snow_maps import SNOW_LIGHT, SNOW_SETTLES, SNOW_THAWS
 from dotscape.scenes.lakeside_time import TICK
 
-LIGHTS = (GRASS_SUMMER, GRASS_BARE, GRASS_WINTER)
+LIGHTS = (GRASS_SUMMER, GRASS_BARE, GRASS_WINTER, SNOW_LIGHT)
+TIMES = (GRASS_TURNS, SNOW_SETTLES, SNOW_THAWS)
 
 
 @pytest.fixture(scope="module")
@@ -25,7 +35,7 @@ def light_at(grass, t, keep):
     return grass.light(t, keep, 1.0 - (1.0 - grass.sunlit) * keep)
 
 
-@pytest.mark.parametrize("rows", [*LIGHTS, GRASS_TURNS])
+@pytest.mark.parametrize("rows", [*LIGHTS, *TIMES])
 def test_each_grass_map_covers_the_meadow_from_row_122_down_dot_by_dot(rows):
     assert letters(rows).shape == (162 - TOP, 135)
 
@@ -37,7 +47,7 @@ def test_the_grass_light_maps_hold_lights_from_0_to_35(rows):
     assert table.max() <= 35
 
 
-@pytest.mark.parametrize("rows", [*LIGHTS, GRASS_TURNS])
+@pytest.mark.parametrize("rows", [*LIGHTS, *TIMES])
 def test_the_maps_hold_nothing_under_the_caption_or_the_trunk(grass, rows):
     hidden = ~grass.measured[TOP:]
     assert (letters(rows)[hidden] == 0).all()
@@ -98,3 +108,42 @@ def test_in_spring_the_shade_comes_back_where_it_was(grass):
     back = light_at(grass, 20.9, keep=1.0)
     assert np.allclose(gone[shaded], grass.winter[shaded])
     assert np.allclose(back[shaded], grass.summer[shaded])
+
+
+def test_each_measured_dot_whitens_and_melts_at_its_own_measured_time(grass):
+    m = grass.measured
+    settle, thaw = SNOW_FROM
+    assert np.allclose(grass.settles[m], settle + grass.rows(SNOW_SETTLES)[m] * SNOW_STEP)
+    assert np.allclose(grass.melts[m], thaw + grass.rows(SNOW_THAWS)[m] * SNOW_STEP)
+
+
+def test_the_snow_comes_between_13_and_15_and_a_half_seconds_and_goes_before_the_year_ends(grass):
+    m = grass.measured
+    assert 13.3 <= grass.settles[m].min() <= grass.settles[m].max() <= 15.3
+    assert 19.4 <= grass.melts[m].min() <= grass.melts[m].max() <= 20.8
+
+
+def test_a_dot_is_bare_just_before_its_snow_and_white_just_after(grass):
+    m = grass.measured
+    for t in (13.8, 14.2, 14.6):
+        cover = grass.snow_cover(t)
+        assert (cover[m & (grass.settles > t + 0.35)] < 0.01).all()
+        assert (cover[m & (grass.settles < t - 0.15)] > 0.99).all()
+
+
+def test_a_dot_keeps_its_snow_until_just_before_it_melts(grass):
+    m = grass.measured
+    for t in (19.8, 20.0, 20.2):
+        cover = grass.snow_cover(t)
+        assert (cover[m & (grass.melts > t + 0.2)] > 0.99).all()
+        assert (cover[m & (grass.melts < t - 0.45)] < 0.01).all()
+
+
+def test_the_snow_lies_as_white_as_measured(grass):
+    m = grass.measured
+    level = grass.rows(SNOW_LIGHT)[m] / 35
+    assert np.allclose(grass.snowfield[m], ramp(SNOWFIELD, level))
+
+
+def test_open_snow_is_brighter_than_white_until_the_dots_texture_dims_it():
+    assert max(SNOWFIELD[-1]) > 255

@@ -3,9 +3,9 @@
 The grass takes its light from three measured maps: summer's, the bare tree's and winter's
 first grey light. As the leaves fall, each dot turns from its summer light to its bare
 light at its own measured moment; in spring the shade comes back in the order it left.
-Snow settles and melts patch by patch, as measured. Where the original's caption hides
-the meadow, the grass is the scene's own: the summer sun as measured, with noise for its
-blades.
+Snow settles and melts dot by dot, and lies as white, as measured. Where the original's
+caption hides the meadow, the grass and the snow are the scene's own: the summer sun and
+the snow's times as measured patch by patch, with noise for the blades and the drifts.
 """
 
 from __future__ import annotations
@@ -25,6 +25,7 @@ from .lakeside_maps import (
     digits,
     letters,
 )
+from .lakeside_snow_maps import SNOW_LIGHT, SNOW_SETTLES, SNOW_THAWS
 from .lakeside_time import LOOP, TICK, curve, keyed
 
 F32 = np.float32
@@ -45,11 +46,13 @@ SHADE = ((8.0, 1.2), (8.3, 0.84), (8.6, 0.63), (9.0, 0.56), (9.5, 0.5), (10.0, 0
          (10.5, 0.34), (11.0, 0.27), (11.5, 0.2), (12.0, 0.12), (12.5, 0.03), (12.9, 0.02),
          (13.1, 0.0), (19.7, 0.0), (19.8, 0.25), (20.0, 0.33), (20.2, 0.42), (20.4, 0.52),
          (20.6, 0.6), (20.8, 0.85), (20.95, 1.2))  # how much of the meadow's shade is left
-SETTLE = (13.6, 15.05)  # each dot of the meadow is half white between these seconds...
+# where a dot's own snow times were not measured, it is half white between these seconds...
+SETTLE = (13.6, 15.05)
 THAW = (19.5, 20.65)  # ...and half melted between these, patch by patch as the maps say
 SNOW_EDGE = (0.45, 0.4)  # seconds by which a dot's snow comes, and goes, early or late at most
 VEIL = 0.42  # fresh snow whitens a dot over this many seconds...
 THIN = 0.59  # ...and melting snow thins away over this many
+SNOW_STEP, SNOW_FROM = 0.05, (13.3, 19.4)  # the snow maps count 1/20 s from these seconds
 # the strip of bank by the water beyond the tree's shadow, sharp edged: how much sun each
 # part of it gets, and its outline
 BANK_SUN = (
@@ -65,7 +68,7 @@ MEADOW = {"summer": ((13, 30, 13), (32, 59, 25), (45, 73, 29), (129, 159, 47), (
           "late": ((38, 36, 15), (60, 57, 27), (94, 84, 47), (164, 140, 47), (255, 227, 92)),
           "fallen": ((80, 52, 18), (130, 84, 26), (190, 128, 42), (235, 178, 62),
                      (252, 206, 82))}
-SNOWFIELD = ((175, 189, 221), (204, 218, 241), (224, 239, 252), (244, 250, 253), (249, 253, 254))
+SNOWFIELD = ((175, 189, 221), (204, 218, 241), (224, 239, 252), (244, 250, 253), (272, 274, 275))
 SNOW_BANK = rgb(150, 165, 182)  # snow on the grass along the shore, in the water's shadow
 SNOW_SHADE = rgb(160, 174, 202)  # snow where the tree's shade comes back to it in spring
 GRASS_COLD = np.array((0.75, 0.71, 0.92), np.float32)  # grass in winter's grey light, per channel
@@ -79,6 +82,9 @@ class Grass:
         self.x, self.y, self.shore, self.grain, self.seed = x, y, shore, grain, seed
         self.land = (y >= shore[None, :]) & ~trunk
         self.r2 = hash2(x, y, seed + 4)
+        # the dots of grass whose light and snow were measured
+        top, left = CAPTION
+        self.measured = self.land & (y >= TOP) & ~((y >= top) & (x <= left))
         self.sunlit = self.dapple()
         self.ground_fields(hash2(x, y, seed + 3))
         # tufts of grass stand up from the near bank
@@ -86,8 +92,6 @@ class Grass:
         self.tufts = (y >= shore[None, :] - blade[None, :]) & (y < shore[None, :] + 5)
         self.ground = self.land | (self.tufts & ~trunk & (y >= water))
         # the measured light on each dot of grass, and when it turns as the leaves fall
-        top, left = CAPTION
-        self.measured = self.land & (y >= TOP) & ~((y >= top) & (x <= left))
         self.summer, self.bare, self.winter = (
             self.rows(rows) / 35 for rows in (GRASS_SUMMER, GRASS_BARE, GRASS_WINTER)
         )
@@ -124,6 +128,12 @@ class Grass:
         early, late = SNOW_EDGE
         self.settles = self.patch_time(SNOW_ARRIVES, SETTLE) + early * (hash2(x, y, s + 48) - 0.5)
         self.melts = self.patch_time(SNOW_MELTS, THAW) + late * (hash2(x, y, s + 49) - 0.5)
+        # ...or, where it was measured, the dot's own
+        settle, thaw = SNOW_FROM
+        self.settles = np.where(
+            self.measured, settle + self.rows(SNOW_SETTLES) * SNOW_STEP, self.settles
+        )
+        self.melts = np.where(self.measured, thaw + self.rows(SNOW_THAWS) * SNOW_STEP, self.melts)
         offset = 3.0 * hash2(x[0], x[0] * 0 + 5, s + 43)[None, :]
         stroke = hash2(x, np.floor(y / 3.0 + offset), s + 44)
         tip = 0.5 - (y / 3.0 + offset) % 1.0  # each blade is lighter towards its tip
@@ -131,7 +141,8 @@ class Grass:
         # snow lies white on the open meadow and blue in the hollows, as measured
         level = lookup(digits(DRIFT_LEVELS) / 9, (x - 2) / 5, (y - 118) / 5)
         level = level + 0.2 * (self.grain - 0.5)
-        self.snowfield = ramp(SNOWFIELD, np.clip(level, 0.0, 1.0))
+        level = np.where(self.measured, self.rows(SNOW_LIGHT) / 35, np.clip(level, 0.0, 1.0))
+        self.snowfield = ramp(SNOWFIELD, level)
 
     def patch_time(self, rows: tuple[str, ...], span: tuple[float, float]) -> np.ndarray:
         """A measured map of times, one digit per 2x2 patch of meadow, read at every dot."""
