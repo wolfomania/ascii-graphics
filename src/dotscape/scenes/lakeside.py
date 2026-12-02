@@ -21,6 +21,7 @@ from .base import Look, Scene
 from .lakeside_maps import (
     CROWN_LIGHT,
     DRIFT_LEVELS,
+    LEAVES_FALL,
     SHADE_ORDER,
     SNOW_ARRIVES,
     SNOW_MELTS,
@@ -77,9 +78,8 @@ GOLDEN = ((9.0, 0), (12.4, 1), (15.1, 1), (15.3, 0))  # the grass turns deeper g
 FALLEN = ((9.0, 0), (12.6, 1), (13.0, 1), (14.0, 0.45), (14.6, 0.3), (15.2, 0))  # leaves in grass
 LEAF_LITTER = 0.1  # share of the meadow they cover once all are down
 # before they fall, the crown's leaves take the colours of a tree with only RIPEN's share
-# of its leaves left, and their shades drift apart dot by dot, by up to SPECKLE
+# of its leaves left
 RIPEN = ((8.3, 1.0), (10.5, 0.85), (15.3, 0.85), (15.4, 1.0))
-SPECKLE = ((8.3, 0.0), (10.5, 0.35), (12.5, 0.2), (15.3, 0.2), (15.4, 0.0))
 # in spring the crown leafs out at random dots, and its young leaves let some of the light
 # through at first: the share of its leaves out, and how much of the light they stop. The first
 # leaves are a cold dark grey, and green over CHILL
@@ -90,6 +90,7 @@ YOUNG = ((17.0, 0.55), (19.6, 0.6), (20.0, 0.7), (20.2, 0.78), (20.4, 0.86), (20
 BUD, CHILL = rgb(48, 60, 64), ((17.0, 1.0), (19.4, 1.0), (20.1, 0.0), (21.0, 0.0))
 FLURRY = (12.9, 19.9)  # snow falls between these seconds
 # the rest are joined by straight lines, not eased
+LEAF_DROP = (8.4, 14.8)  # the crown's first and last leaves fall at these seconds
 # share of the crown's leaves still on, as measured in the original (in spring they come back
 # along LEAF_OUT)...
 CROWN_FALL = ((0.0, 1.0), (9.6, 1.0), (10.1, 0.89), (11.0, 0.72), (11.5, 0.59), (12.0, 0.45),
@@ -137,7 +138,10 @@ CROWN = ((0, 44), (12, 40), (26, 37), (40, 40), (47, 45), (56, 45), (60, 37), (6
 # sky holes, as (x, row, half width, half height, share of dots open)
 GAPS = ((-0.8, 26.7, 13, 6.2, 1), (25.2, 17.7, 3, 3.1, 0.9), (28.8, 24.5, 4.2, 4, 1),
         (103.1, -0.4, 6.3, 3, 1), (93.4, 26, 2.8, 1.5, 0.7), (12.4, 28.4, 1.9, 2.7, 1))
-FLUTTER = (0.45, 0.85)  # leaves turning in the wind: how far along the shades at most, how rarely
+# leaves turning in the wind: how far along the shades at most, and how rarely; as they wilt
+# through autumn they turn twice as far and more often
+FLUTTER = {"fresh": (0.45, 0.85), "wilted": (0.9, 0.5)}
+WILT = ((8.3, 0.0), (10.5, 1.0), (15.3, 1.0), (15.4, 0.0))
 # the two limbs that arch left from the trunk: (x, y, half thickness); they are drawn from
 # the Bézier curves in lakeside_wood, and these centre lines are where the strands hang from
 UPPER = ((122, 23.1, 4.4), (117, 23.1, 4.1), (114, 20.9, 4.2), (108, 15.2, 3.4), (102, 14.0, 3.6),
@@ -183,8 +187,8 @@ GLINT = rgb(235, 252, 240)  # a sparkle on the water (the water's own colours: l
 BANK = seasons((182, 216, 88), (226, 205, 88), (135, 114, 69))
 LEAVES = {"summer": ((10, 26, 10), (26, 48, 20), (48, 75, 29), (74, 105, 36), (114, 145, 50),
                      (188, 222, 106)),
-          "autumn": ((39, 19, 9), (76, 29, 13), (121, 47, 20), (174, 70, 25), (229, 114, 47),
-                     (255, 198, 106))}
+          "autumn": ((41, 18, 10), (76, 26, 11), (121, 43, 17), (173, 63, 22),
+                     (234, 104, 32), (255, 192, 94))}
 STRANDS = {"summer": ((49, 78, 47), (107, 138, 67), (138, 167, 74), (171, 197, 90),
                       (234, 249, 118)),
            "autumn": ((140, 72, 28), (187, 115, 47), (232, 133, 47), (246, 161, 62),
@@ -263,7 +267,6 @@ class Lakeside(Scene):
         # a few tables of fixed random numbers, one value per dot or per particle
         self.r1 = hash2(x, y, seed + 3)
         self.r2 = hash2(x, y, seed + 4)
-        self.drift = hash2(x, y, seed + 9)  # which way each leaf's shade drifts as it ages
         self.rand = hash2(np.arange(256)[None, :], np.arange(16)[:, None], seed + 5)
         self.grain = fbm(x * 0.3, y * 0.6, seed + 6)
         self.crown, self.crown_shade, self.opening = self.grow_crown()
@@ -304,11 +307,16 @@ class Lakeside(Scene):
         crown = leaves.crown_mask(x, y, along(CROWN, x[0])[None, :], opening, s + 120)
         shade = np.zeros(x.shape, F32)  # the light on each leaf, dot by dot, as measured
         shade[: len(CROWN_LIGHT)] = letters(CROWN_LIGHT) / 35
-        # the order in which dots lose their leaf: one by one all over the crown, the shaded
-        # ones a little sooner; ``front`` says which clumps hide the wood behind them
-        self.fall = leaves.fall_order(x, y, crown, s + 150, clumpy=0.2, shade=shade, lead=0.45)
+        # when each dot loses its leaf, as measured; a hash spreads the dots that share a
+        # letter over its step
+        first, last = LEAF_DROP
+        self.falls = np.full(x.shape, np.inf, F32)
+        rows = len(LEAVES_FALL)
+        luck = hash2(x[:rows], y[:rows], s + 150)
+        self.falls[:rows] = first + (letters(LEAVES_FALL) + luck) * (last - first) / 35
         self.sprout = hash2(x, y, s + 170)  # in spring they come back at random dots
         self.rhythm = leaves.flutter_rhythm(x, y, s + 180)  # how each leaf turns in the wind
+        # ``front`` says which clumps hide the wood behind them
         self.front = leaves.fall_order(x, y, np.ones(x.shape, bool), s + 160)
         return crown, shade, opening
 
@@ -579,15 +587,16 @@ class Lakeside(Scene):
         return img.astype(F32)
 
     def crown_leaves(self, img: np.ndarray, t: float, foliage: float, turn: float):
-        # each dot has its moment to fall; leaves in front of the trunk go first, so it shows
-        # early
+        # each dot drops its leaf at its own measured moment; in spring the leaves come back
+        # at random dots
         spring = t % LOOP > SPRING_FROM
-        order = self.sprout if spring else self.fall
-        on = self.crown & (order < np.where(self.trunk, foliage**2, foliage))
-        speckle = float(curve(t, SPECKLE))
-        reach, rare = FLUTTER  # now and then a leaf turns, into the light or into shade
+        on = self.crown & ((self.sprout < foliage) if spring else (t % LOOP < self.falls))
+        # now and then a leaf turns, into the light or into shade
+        wilt = float(curve(t, WILT))
+        (reach, rare), (far, often) = FLUTTER["fresh"], FLUTTER["wilted"]
+        reach, rare = reach + (far - reach) * wilt, rare + (often - rare) * wilt
         turned = reach * leaves.flutter(self.rhythm[:, on], t % LOOP / LOOP, rare)
-        shade = self.crown_shade[on] + speckle * (self.drift[on] - 0.5) + turned
+        shade = self.crown_shade[on] + turned
         shade = np.clip(shade, 0.0, 1.0)
         aged = min(foliage, float(curve(t, RIPEN)))
         autumn = ramp(leaves.withered(LEAVES["autumn"], aged), shade)

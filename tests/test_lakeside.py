@@ -12,21 +12,22 @@ import pytest
 from dotscape.scenes import SCENES
 from dotscape.scenes.lakeside import (
     ALOFT,
+    CROWN_FALL,
     FOLIAGE,
     GAPS,
     GLINTS,
+    LEAF_DROP,
     LOOP,
     RIPEN,
     ROPES,
     SEAT,
-    SPECKLE,
     Lakeside,
     curve,
     leaf_turn,
     season_of,
     swing_angle,
 )
-from dotscape.scenes.lakeside_maps import CROWN_LIGHT, letters
+from dotscape.scenes.lakeside_maps import CROWN_LIGHT, LEAVES_FALL, letters
 
 # one moment every three seconds, so each season and the end of the year are drawn
 YEAR = [0.5, 3.5, 6.5, 9.5, 12.5, 14.5, 17.5, 20.5]
@@ -253,9 +254,24 @@ def test_the_crowns_leaves_speckle_as_they_wither(lakeside):
 
 
 @pytest.mark.parametrize("t", [3.0, 8.0, 16.0, 20.5])
-def test_the_crown_neither_ripens_nor_speckles_outside_late_autumn(t):
-    assert curve(t, SPECKLE) == 0.0
+def test_the_crown_does_not_ripen_outside_late_autumn(t):
     assert curve(t, RIPEN) == 1.0
+
+
+def test_the_last_leaves_fade_pale_and_grey(lakeside):
+    # Arrange: the shaded half of the leaves still on at 13 s, measured in the original
+    # as about (95, 80, 77)
+    t = 13.0
+    blank = np.zeros((162, 135, 3), np.float32)
+
+    # Act
+    img, on = lakeside.crown_leaves(blank, t, float(curve(t, CROWN_FALL)), 1.0)
+
+    # Assert
+    dark = on & (lakeside.crown_shade < 0.4) & (lakeside.opening < 0.05)
+    r, _, b = np.median(img[dark], axis=0) * 255
+    assert r > 85
+    assert r - b < 30
 
 
 def spring_leaves(lakeside, t):
@@ -390,18 +406,54 @@ def test_each_leaf_of_the_crown_catches_the_measured_light(lakeside):
     assert np.allclose(lakeside.crown_shade[: len(CROWN_LIGHT)][crown], measured[crown])
 
 
+def test_each_leaf_of_the_crown_falls_within_its_measured_step(lakeside):
+    # Arrange
+    first, last = LEAF_DROP
+    step = (last - first) / 35
+    times = first + letters(LEAVES_FALL) * step
+    falls = lakeside.falls[: len(LEAVES_FALL)]
+
+    # Assert
+    assert ((falls >= times) & (falls < times + step)).all()
+
+
+@pytest.mark.parametrize("t", [9.0, 11.0, 13.0])
+def test_a_leaf_of_the_crown_is_on_until_its_moment_to_fall(lakeside, t):
+    # Arrange
+    rows = len(LEAVES_FALL)
+    crown = lakeside.crown[:rows] & (lakeside.opening[:rows] < 0.05)
+    before = crown & (lakeside.falls[:rows] > t + 0.05)
+    after = crown & (lakeside.falls[:rows] < t - 0.05)
+
+    # Act
+    _, on = lakeside.crown_leaves(np.zeros((162, 135, 3), np.float32), t, 0.5, 1.0)
+
+    # Assert
+    assert on[:rows][before].all()
+    assert not on[:rows][after].any()
+
+
+def test_the_leaves_in_front_of_the_trunk_fall_first(lakeside):
+    # measured: their letters average 12.6 against 16.8 over the rest of the crown
+    crown = lakeside.crown & np.isfinite(lakeside.falls)
+    trunk = crown & lakeside.trunk
+    assert lakeside.falls[trunk].mean() < lakeside.falls[crown & ~trunk].mean() - 0.5
+
+
 def crown_leaf_share(lakeside, t):
-    """Share of the crown above the strands still in leaf at ``t``: warm-coloured dots."""
-    y, x = np.mgrid[0:162, 0:135]
-    crown = (y < 36) & (x < 112) & ~((lakeside.wood_mix > 0.3) | lakeside.trunk)
-    img = lakeside.draw(t)
-    return ((img[..., 0] - img[..., 2] > 40 / 255) & crown).sum() / crown.sum()
+    """Share of the crown's dots still holding a leaf at ``t``."""
+    blank = np.zeros((162, 135, 3), np.float32)
+    _, on = lakeside.crown_leaves(blank, t, float(curve(t, CROWN_FALL)), 1.0)
+    return on[lakeside.crown].mean()
 
 
-@pytest.mark.parametrize(("t", "low", "high"), [(12.0, 0.3, 0.46), (13.0, 0.05, 0.15)])
-def test_the_crown_thins_on_the_measured_schedule(lakeside, t, low, high):
-    # measured 0.39 at 12 s in the original, and 0.10 at 13 s
-    assert low < crown_leaf_share(lakeside, t) < high
+@pytest.mark.parametrize(
+    ("t", "measured"), [(10.0, 0.79), (11.0, 0.57), (12.0, 0.38), (13.0, 0.19)]
+)
+def test_the_crown_thins_on_the_measured_schedule(lakeside, t, measured):
+    # measured in the original as the share of the crown's dots that look more like a leaf
+    # than like the bare tree
+    assert crown_leaf_share(lakeside, t) == pytest.approx(measured, abs=0.04)
 
 
 def twig_share(lakeside, t):

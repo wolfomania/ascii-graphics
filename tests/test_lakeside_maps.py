@@ -6,6 +6,7 @@ import pytest
 from dotscape.scenes.lakeside_maps import (
     CROWN_LIGHT,
     DRIFT_LEVELS,
+    LEAVES_FALL,
     SHADE_ORDER,
     SNOW_ARRIVES,
     SNOW_MELTS,
@@ -74,3 +75,13 @@ def test_the_crown_is_lit_round_its_sky_holes_and_dark_over_the_trunk():
     assert table[8:22, 18:36].mean() > 0.6  # round the sky holes, left of centre: 0.71
     assert table[18:30, 55:75].mean() < 0.5  # the band of shade in the middle: 0.41
     assert table[5:20, 95:110].mean() < 0.3  # over the trunk: 0.19
+
+
+def test_the_leaf_fall_holds_a_letter_for_every_dot_of_the_crown():
+    assert letters(LEAVES_FALL).shape == (48, 135)
+
+
+def test_the_crown_drops_its_leaves_all_over_at_once_not_side_by_side():
+    table = letters(LEAVES_FALL)
+    thirds = [table[:30, a:b].mean() for a, b in ((0, 40), (40, 80), (80, 112))]
+    assert max(thirds) - min(thirds) < 3  # measured 14.9, 16.8 and 15.6

@@ -14,15 +14,22 @@ from ..noise import hash2, value2
 F32 = np.float32
 
 # fmt: off
-# the autumn leaves fade as the tree empties: their colours, as measured, with a twentieth,
-# three tenths and half of the leaves left (ramps like LEAVES in the scene, deepest shade first),
-# refitted with the limbs and twigs drawn apart from the leaves
-WITHER = ((0.05, ((53, 42, 38), (65, 52, 47), (78, 61, 54), (95, 74, 66),
-                  (119, 100, 92), (173, 151, 134))),
-          (0.3, ((58, 46, 37), (77, 61, 50), (103, 79, 62), (136, 102, 88),
-                 (185, 140, 114), (255, 210, 140))),
-          (0.5, ((73, 66, 47), (96, 84, 58), (116, 89, 55), (151, 110, 65),
-                 (214, 151, 91), (255, 235, 133))))
+# the autumn leaves fade as the tree empties: their colours, as measured dot by dot, at
+# each share of the leaves left (ramps like LEAVES in the scene, deepest shade first)
+WITHER = (
+    (0.05, ((89, 81, 80), (103, 92, 90), (104, 91, 86),
+            (117, 102, 92), (120, 106, 96), (158, 163, 160))),
+    (0.19, ((77, 68, 64), (98, 85, 81), (112, 86, 76),
+            (141, 106, 88), (157, 125, 95), (183, 178, 136))),
+    (0.45, ((76, 67, 48), (94, 81, 57), (125, 91, 58),
+            (164, 112, 68), (193, 132, 73), (237, 197, 119))),
+    (0.72, ((63, 49, 34), (92, 64, 42), (127, 73, 42),
+            (170, 98, 53), (214, 126, 61), (244, 192, 109))),
+    (0.884, ((51, 30, 17), (82, 42, 24), (124, 57, 28),
+             (177, 83, 37), (231, 121, 49), (251, 186, 95))),
+    (0.952, ((46, 21, 11), (84, 33, 16), (126, 49, 20),
+             (176, 69, 25), (233, 109, 38), (253, 177, 80))),
+)
 # fmt: on
 
 
@@ -73,19 +80,15 @@ def crown_mask(x, y, edge, opening, seed, reach=7.0, solid=0.97):
     return (y < edge + reach * (hang - 0.5) * 2) & (opening < solid)
 
 
-def fall_order(x, y, mask, seed, clumpy=0.7, shade=None, lead=1.0):
-    """Where each dot stands in the queue to lose its leaf, spread evenly over [0, 1].
+def fall_order(x, y, mask, seed, clumpy=0.7):
+    """Where each dot stands in a queue, spread evenly over [0, 1].
 
     Each dot has its own luck, and clumps a few dots across add to it, so that a patch of
-    leaves thins out together while its dots still fall one by one. Given ``shade`` (each
-    dot's place on the ramp of leaf colours), leaves in deep shade go first, by ``lead``.
+    leaves goes together while its dots still go one by one.
     """
     clumps = zscore(layered(x, y, seed, 6.0, 1.0, 0.3, 3), mask)
     dots = zscore(hash2(x, y, seed + 1), mask)
-    order = clumpy * clumps + dots
-    if shade is not None:
-        order = order - lead * zscore(shade, mask)
-    return rank(order, mask)
+    return rank(clumpy * clumps + dots, mask)
 
 
 def flutter_rhythm(x, y, seed, rates=(8, 16), power=2.0):
