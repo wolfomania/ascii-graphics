@@ -94,7 +94,9 @@ GLINTS = ((0.0, 190), (1.0, 200), (2.0, 280), (3.0, 240), (4.0, 240), (4.75, 330
 
 # ---- where everything is, in dots, as measured in the original ------------------
 WATER = 86  # first row of open water
-SHORE = ((0, 119.5), (61, 119.5), (65, 116.2), (135, 115.6))  # near shore: (x, row)
+# the near shore, (column, row), measured where grass and water meet
+SHORE = ((0, 121.4), (35, 121.4), (37, 120.3), (55, 120.3), (58, 119.4), (61, 118.2), (71, 118.2),
+         (73, 118.9), (83, 118.9), (85, 117.8), (99, 117.8), (101, 116.6), (135, 116.6))
 TRUNK = ((0, 119), (22, 119), (23, 118), (42, 118), (43, 117), (52, 117), (53, 116), (65, 116),
          (66, 115), (92, 115), (93, 116), (110, 116), (111, 115), (112, 115), (113, 114),
          (114, 114), (115, 113), (116, 113), (117, 112), (118, 112), (119, 111), (121, 111),
@@ -130,6 +132,15 @@ SUNLIT = (  # patches of sun on the meadow
     ((12, 157), (22, 155), (45, 156), (62, 158), (64, 162), (10, 162)),
     ((110, 134), (123, 134), (127, 140), (124, 146), (119, 148), (124, 152), (121, 162),
      (102, 162), (99, 153), (93, 149), (103, 145), (107, 139)),
+)
+# the strip of bank by the water beyond the tree's shadow, sharp edged: how much sun each
+# part of it gets, and its outline
+BANK_SUN = (
+    (1.0, ((56, 100), (77, 100), (77, 121), (72, 121), (70, 123), (56, 124.5))),
+    (0.5, ((77, 100), (93, 100), (93, 120), (86, 120), (86, 121), (77, 121))),
+    (0.65, ((93, 100), (101, 100), (101, 120), (93, 120))),
+    (0.6, ((101, 100), (112, 100), (112, 120), (101, 120))),
+    (1.0, ((101, 100), (112, 100), (112, 119), (101, 119))),
 )
 # shafts of sunlight below the leaves: where each starts (x, row), its slope in columns
 # per row, its half width and how much light it adds
@@ -182,7 +193,8 @@ SNOW_BANK = rgb(150, 165, 182)  # snow on the grass along the shore, in the wate
 SNOW_SHADE = rgb(160, 174, 202)  # snow where the tree's shade comes back to it in spring
 GRASS_COLD = np.array((0.74, 0.73, 1.0), np.float32)  # grass in winter's grey light, per channel
 FISH = rgb(26, 44, 48)
-SHADOW = rgb(8, 20, 6)
+SEAT_SHADOW = (126, 128, -10.5, 7.0, 11.0)  # rows it covers; where it starts, fades, ends
+SEAT_DIM = np.array(((0.56, 0.56, 0.62), (0.86, 0.91, 0.95)), np.float32)  # on grass, on snow
 GREEN_LEAF = np.stack([rgb(150, 186, 70), rgb(196, 222, 98), rgb(122, 160, 58)])
 GOLD_LEAF = np.stack([rgb(232, 112, 36), rgb(250, 170, 60), rgb(206, 170, 110)])
 WINGS = rgb(246, 242, 224)
@@ -330,7 +342,13 @@ class Lakeside(Scene):
         # ragged, soft edges, and flecks of light that reach the shade through the leaves
         soft = box_blur(lit.astype(F32), 2) + 0.45 * (fbm(x * 0.35, y * 0.6, s + 16) - 0.5)
         flecks = np.clip((fbm(x * 0.3, y * 0.6, s + 17) - 0.6) * 3.0, 0.0, 0.5)
-        return np.clip(np.maximum(soft, flecks), 0.0, 1.0)
+        bank = np.zeros(x.shape, F32)
+        for share, pts in BANK_SUN:
+            bank = np.maximum(bank, share * polygon(x, y, pts).astype(F32))
+        # its light changes over a few columns, not from one to the next
+        wide = np.pad(bank, ((0, 0), (3, 3)), mode="edge")
+        bank = sum(wide[:, i : i + W] for i in range(7)) / 7.0
+        return np.clip(np.maximum(np.maximum(soft, flecks), bank), 0.0, 1.0)
 
     def glint_cells(self) -> dict[str, np.ndarray]:
         # every dot of water twinkles a whole number of times a year, so the loop is seamless
@@ -498,7 +516,7 @@ class Lakeside(Scene):
         blade = 1.0 + 3.0 * hash2(x[0], x[0] * 0 + 4, self.seed + 20) ** 2
         tufts = (y >= self.shore[None, :] - blade[None, :]) & (y < self.shore[None, :] + 5)
         bank = self.tone(BANK) * (0.82 + 0.3 * self.grain[..., None])
-        bank = bank * (0.4 + 0.6 * sunlit[..., None])  # the bank lies in the shade too
+        bank = bank * (0.25 + 0.75 * sunlit[..., None])  # the bank lies in the shade too
         ground = np.where(tufts[..., None], bank, grass)
         ground = ground * (1.0 + (GRASS_COLD - 1.0) * self.weights[2])  # dimmed as winter comes
         land = self.land | (tufts & ~self.trunk & (y >= WATER))
@@ -601,11 +619,16 @@ class Lakeside(Scene):
         face = np.select([y == cy, y == cy + 1], [0, 1], 2)
         colours = np.stack(PLANK)[face]
         img = np.where(seat[..., None], colours, img)
-        # the seat's shadow on the grass, blue on snow
+        # the seat's shadow on the meadow: three rows, sharp on the left and fading out on
+        # the right, from the seat's middle; it dims the grass by nearly half, the snow less
+        top, bottom, start, fade, end = SEAT_SHADOW
+        across = np.clip(x - (cx + start), 0.0, 1.0)
+        across = across * np.clip((cx + end - x) / (end - fade), 0.0, 1.0)
+        shadow = across * ((y >= top) & (y <= bottom) & self.land)
+        cover = self.snow_cover(t)
+        dim = SEAT_DIM[0] if cover is None else np.where(cover[..., None], SEAT_DIM[1], SEAT_DIM[0])
+        img = img * (1.0 - (1.0 - dim) * shadow[..., None])
         snow = keyed(t, SNOW)
-        shadow = np.exp(-(((x - cx - 5) / 9) ** 2) - ((y - 127.5) / 1.2) ** 2) * self.land
-        shade = SHADOW + (rgb(178, 196, 232) - SHADOW) * snow
-        img = img + (shade - img) * (shadow * (0.45 + 0.1 * snow))[..., None]
         if snow > 0:
             cap = ((np.abs(x - cx) <= half - 0.5) & (y == cy - 1)).astype(F32)
             img = img + (SNOWY - img) * (cap * snow)[..., None]

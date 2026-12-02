@@ -15,6 +15,8 @@ from dotscape.scenes.lakeside import (
     FOLIAGE,
     GLINTS,
     LOOP,
+    ROPES,
+    SEAT,
     Lakeside,
     curve,
     leaf_turn,
@@ -185,6 +187,26 @@ def test_the_last_leaves_of_autumn_stay_brown_until_they_fall(t):
 @pytest.mark.parametrize("t", [19.6, 20.0, 20.95])
 def test_the_leaves_come_back_green_in_spring(t):
     assert leaf_turn(t, float(curve(t, FOLIAGE))) == 0.0
+
+
+LUMA = np.array([0.299, 0.587, 0.114], np.float32)
+
+
+@pytest.mark.parametrize("t", [1.05, 3.15])  # the swing at either end of its arc
+def test_the_seat_casts_a_three_row_shadow_that_follows_it(lakeside, t):
+    reach = SEAT[1] - (ROPES[0][1] + ROPES[1][1]) / 2
+    cx = int(SEAT[0] + reach * math.sin(math.radians(swing_angle(t))))
+    lum = lakeside.draw(t) @ LUMA
+    band = lum[126:129].mean(0) / np.concatenate([lum[124:126], lum[129:131]]).mean(0)
+    under = band[cx - 6 : cx + 3]
+    beside = np.r_[band[cx - 16 : cx - 12], band[cx + 13 : cx + 17]]
+    assert np.median(under) < 0.7
+    assert np.median(beside) > 0.85
+
+
+def test_the_bank_by_the_water_lies_in_the_sun_beyond_the_trees_shade(lakeside):
+    lum = lakeside.draw(3.3) @ LUMA
+    assert lum[116:119, 102:110].mean() > 2.5 * lum[122:126, 102:110].mean()
 
 
 def snow_share(lakeside, t):
