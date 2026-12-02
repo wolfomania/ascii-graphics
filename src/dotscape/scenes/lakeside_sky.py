@@ -34,7 +34,9 @@ COLD_AT = ((0.0, 0.0), (12.2, 0.0), (12.4, 0.06), (12.7, 0.26), (13.0, 0.52), (1
 # where the sky is brightest, and the tint of the sun's halo: light it adds or, below zero,
 # takes away), joined by straight lines and wrapping at LOOP. Each was fitted, a quarter second
 # at a time, to the dots where the original's sky shows through the tree: yellower around the
-# sun in summer, warm there in early autumn, cooling as the leaves come down, grey in spring
+# sun in summer, warm there in early autumn, cooling as the leaves come down, grey in spring.
+# From 9.5 to 12 s the sky turns in a straight line: the warmth seen through the crown then is
+# the falling leaves', and the sky behind them stays mint, as the original's big hole shows
 SKY = ((0.0, (145, 207, 172), (141, 162, 74), (215, 253, 232), (-9, -17, -44)),  # summer
        (5.5, (145, 207, 172), (141, 162, 74), (215, 253, 232), (-9, -17, -44)),
        (6.0, (150, 201, 170), (141, 149, 101), (222, 254, 228), (5, -20, -42)),
@@ -43,10 +45,6 @@ SKY = ((0.0, (145, 207, 172), (141, 162, 74), (215, 253, 232), (-9, -17, -44)), 
        (8.5, (172, 203, 171), (161, 126, 94), (233, 259, 232), (28, -27, -49)),
        (9.0, (170, 201, 167), (153, 115, 81), (233, 262, 238), (25, -35, -59)),
        (9.5, (160, 200, 169), (145, 105, 71), (239, 260, 232), (13, -37, -56)),
-       (10.0, (157, 187, 158), (133, 122, 97), (233, 217, 181), (18, 13, 3)),
-       (10.5, (153, 184, 155), (137, 141, 116), (232, 215, 180), (15, 17, 9)),
-       (11.0, (151, 187, 157), (137, 150, 124), (233, 226, 193), (11, 13, 5)),
-       (11.5, (150, 190, 160), (137, 158, 130), (232, 236, 204), (9, 11, 3)),
        (12.0, (146, 195, 164), (136, 168, 139), (234, 242, 211), (6, 10, 5)),
        (12.5, (144, 193, 173), (140, 171, 151), (232, 245, 222), (2, 7, 10)),
        (13.0, (154, 172, 187), (143, 162, 166), (224, 244, 234), (1, 4, 12)),  # winter comes

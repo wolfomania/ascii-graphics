@@ -165,6 +165,19 @@ def test_the_sky_is_warm_around_the_sun_in_early_autumn_and_cool_at_the_crowns_e
     assert edge[2] > centre[2] + 15 and edge[1] > edge[0]  # mint at the edge of the crown
 
 
+@pytest.mark.parametrize("t", [10.0, 10.5, 11.0, 11.5])
+def test_the_sky_at_the_crowns_big_hole_holds_its_colour_while_the_leaves_come_down(far, t):
+    # the original's big hole at the crown's left edge keeps the same mint sky from 9 s until
+    # the last leaves are down: any warmth seen through the crown then is the leaves', not the
+    # sky's
+    def hole(second):
+        return (far.sky(second, sky.season_mix(second)) * 255)[23:30, 0:8].reshape(-1, 3).mean(0)
+
+    red, green, _ = hole(t)
+    assert np.abs(hole(t) - hole(9.0)).max() < 8
+    assert green > red
+
+
 def test_the_sky_turns_grey_as_spring_comes():
     _, far_off, _, _ = sky.sky_colours(20.0) * 255
     assert np.ptp(far_off) < 10  # a grey with no tint
