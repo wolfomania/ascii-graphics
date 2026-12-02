@@ -126,13 +126,15 @@ window (pygame)  |  MP4 (raw RGB piped into ffmpeg)  |  PNG
 | `scenes/meadow.py`, `scenes/lakeside.py` | The scenes. The selected scene's file is the one shown in the code panel. |
 | `scenes/lakeside_wood.py` | The willow's trunk, limbs and twigs as Bézier curves, with bark light and shade. |
 | `scenes/lakeside_leaves.py` | Crown leaves: clumps, ragged sky holes, shade spread, autumn withering and fall order. |
-| `scenes/lakeside_strands.py` | The hanging strands: each strand's curve, its band of leaves, sway, and the bare winter strands. |
+| `scenes/lakeside_strands.py` | The hanging strands: the curtain of leaves and the trails below it, sway and flutter, and each leaf's withering, fall and spring return at its measured moment. |
+| `scenes/lakeside_strand_maps.py` | Measured strand maps, one letter per dot: the leaves of the trails, when each strand leaf withers, falls and grows back, and when the sky shows under the crown's edge. |
+| `scenes/lakeside_bare_maps.py` | The bare winter strands as measured, one letter per dot: where each one hangs and how lit it is. |
 | `scenes/lakeside_sky.py` | Sky, hills and the far shore's tree line in each season, mixed on their own timeline. |
 | `scenes/lakeside_light.py` | Light on the lake: the shafts of sunlight, the sun's glare and its flicker, the sparkles, and the water's colours by row in each season. |
 | `scenes/lakeside_time.py` | The lakeside's clock: the 21 s year and its looping keyframe tracks. |
 | `scenes/lakeside_colour.py` | Colours from 0-255 values, one per season, and ramps between evenly spaced stops. |
-| `scenes/lakeside_grass.py` | The meadow: grass lit dot by dot as measured, the tree's shade leaving and coming back, the tufts on the bank, and snow that comes, lies and melts dot by dot as measured. |
-| `scenes/lakeside_grass_maps.py` | Measured grass light, one letter per dot: in summer, under the bare tree and in winter's grey light, and when each dot turns as the leaves fall. |
+| `scenes/lakeside_grass.py` | The meadow and the near bank: grass lit dot by dot as measured, the tree's shade leaving and coming back, and snow that comes, lies and melts dot by dot as measured. |
+| `scenes/lakeside_grass_maps.py` | Measured grass light, one letter per dot: in summer, under the bare tree and in winter's grey light, and when each dot turns as the leaves fall; and which dots of the near bank are grass. |
 | `scenes/lakeside_snow_maps.py` | Measured snow, one letter per dot: how white it lies in deep winter, and when each dot whitens and melts. |
 | `scenes/lakeside_maps.py` | Other measured maps: the meadow's shade order, snow drifts, and when snow settles and melts (one digit per patch); the crown's light, and when each crown leaf falls and grows back (one letter per dot). |
 | `render/dots.py` | Low-res image → dot grid using pygame blits (C-speed at full resolution). |
