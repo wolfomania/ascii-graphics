@@ -18,6 +18,7 @@ from ..noise import fbm, hash2, value2
 from . import lakeside_leaves as leaves
 from . import lakeside_light as sunlight
 from .base import Look, Scene
+from .lakeside_bare_maps import BARE_STRANDS, BARE_TOP
 from .lakeside_colour import ramp, rgb, seasons
 from .lakeside_grass import Grass
 from .lakeside_maps import (
@@ -33,7 +34,6 @@ from .lakeside_strands import (
     SWAY_LAG,
     SWAY_SPAN,
     bare_shown,
-    bare_strands,
     grow_strands,
     gust,
     leaves_kept,
@@ -329,9 +329,18 @@ class Lakeside(Scene):
         return grow_strands(self.seed, along(CROWN, col), along([p[:2] for p in LOWER], col))
 
     def bare_fronds(self) -> dict[str, np.ndarray]:
-        # every dot of the strands that stay bare, with where each strand starts
-        col = np.arange(W, dtype=F32)
-        return bare_strands(self.seed, along(CROWN, col), along([p[:2] for p in LOWER], col))
+        # every dot of the bare strands, as measured, and the low limb's row above it, which the
+        # wind swings it about
+        level = letters(BARE_STRANDS)
+        row, x = np.nonzero(level)
+        y = row + BARE_TOP
+        limb = along([p[:2] for p in LOWER], np.arange(W, dtype=F32))
+        return {
+            "x": x.astype(F32),
+            "y": y.astype(F32),
+            "top": np.minimum(limb[x], y).astype(F32),
+            "tone": ((level[row, x] - 1) / 34).astype(F32),
+        }
 
     def glint_cells(self) -> dict[str, np.ndarray]:
         # the dots of water a sparkle can light up, and for each season the odds of each dot
