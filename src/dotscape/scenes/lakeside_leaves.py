@@ -51,10 +51,13 @@ def zscore(field, mask):
     return ((field - inside.mean()) / inside.std()).astype(F32)
 
 
-def leaf_texture(x, y, mask, seed, lit=0.21, speck=0.85, glint=0.23):
-    """Clumps of leaves a few dots across: bright on top, dark underneath, speckled with sun."""
-    clumps = zscore(layered(x, y, seed, 5.6, 1.0, 0.45, 3), mask)
-    bumps = layered(x, y, seed + 1, 3.0, 1.0, 0.5, 2)  # the clumps the light falls on
+def leaf_texture(x, y, mask, seed, lit=0.21, speck=0.85, glint=0.23, squash=1.6):
+    """Clumps of leaves a few dots across: bright on top, dark underneath, speckled with sun.
+
+    The clumps are ``squash`` times wider than tall, as a willow's leaves hang in layers.
+    """
+    clumps = zscore(layered(x, y, seed, 5.6, squash, 0.45, 3), mask)
+    bumps = layered(x, y, seed + 1, 3.0, squash, 0.5, 2)  # the clumps the light falls on
     sunny = zscore(np.gradient(bumps, axis=0), mask)  # rises going down a bump's sunny flank
     luck = 2 * hash2(x, y, seed + 2) - 1  # one dot's own luck: mostly small, now and then big
     specks = zscore(np.sign(luck) * np.abs(luck) ** 5, mask)

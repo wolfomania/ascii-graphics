@@ -97,6 +97,14 @@ def test_leaf_texture_makes_clumps_a_few_dots_across(texture):
     assert abs(far) < near / 2  # far dots do not
 
 
+def test_leaf_texture_makes_clumps_wider_than_tall(texture):
+    # Arrange
+    across, down = correlation(texture, 3, axis=1), correlation(texture, 3, axis=0)
+
+    # Assert: willow leaves hang in layers, as in the original
+    assert across > down + 0.05
+
+
 def kurtosis_of_detail(field):
     """Fourth moment of what is left once each dot's 3x3 surroundings are taken away."""
     detail = field - box_blur(field, 1)
