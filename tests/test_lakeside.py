@@ -527,7 +527,7 @@ def open_grass(lakeside):
 
 def test_the_summer_grass_in_the_sun_is_as_bright_as_measured(lakeside):
     # Arrange
-    sun = open_grass(lakeside) & (lakeside.sunlit > 0.85)
+    sun = open_grass(lakeside) & (lakeside.grass.sunlit > 0.85)
 
     # Act
     lum = np.median(lakeside.draw(3.0)[sun] @ LUMA)
@@ -552,7 +552,7 @@ def test_the_grass_ripens_to_a_deeper_gold_as_the_leaves_come_down(lakeside):
 def test_the_grass_stays_gold_until_the_snow_covers_it(lakeside):
     # Arrange: the meadow dots still bare late in the snowfall
     img = lakeside.draw(14.6)
-    bare = lakeside.land & (lakeside.snow_cover(14.6) < 0.1)
+    bare = lakeside.land & (lakeside.grass.snow_cover(14.6) < 0.1)
     bare[:122] = False
 
     # Act
@@ -593,7 +593,7 @@ def test_snow_settles_and_melts_on_the_measured_schedule(lakeside, t, low, high)
 
 
 def test_fresh_snow_comes_as_a_thickening_veil(lakeside):
-    cover = lakeside.snow_cover(14.2)
+    cover = lakeside.grass.snow_cover(14.2)
     partial = (cover > 0.1) & (cover < 0.9)
     assert partial[lakeside.land].mean() > 0.05
 
@@ -602,13 +602,13 @@ def test_fresh_snow_comes_as_a_thickening_veil(lakeside):
 def test_the_first_snow_whitens_the_open_meadow_at_the_measured_pace(lakeside, t, low, high):
     # the open meadow left of the tree's shade: measured half white at 14.0 s in the
     # original, and 0.82 white at 14.2 s
-    cover = lakeside.snow_cover(t)[122:136, 10:60][lakeside.land[122:136, 10:60]]
+    cover = lakeside.grass.snow_cover(t)[122:136, 10:60][lakeside.land[122:136, 10:60]]
     assert low < cover.mean() < high
 
 
 def test_each_dot_of_snow_comes_at_its_own_moment(lakeside):
     # neighbours in one patch of meadow do not all whiten at once: the edge is ragged
-    settles = lakeside.settles[122:136, 10:60]
+    settles = lakeside.grass.settles[122:136, 10:60]
     assert np.abs(np.diff(settles, axis=1)).mean() > 0.1
 
 
@@ -618,7 +618,7 @@ def test_the_meadow_has_no_snow_outside_winter(lakeside, t):
 
 
 def test_snow_melts_first_along_the_bottom_of_the_meadow(lakeside):
-    cover = lakeside.snow_cover(19.85)
+    cover = lakeside.grass.snow_cover(19.85)
     bottom, top = cover[146:162, 0:15], cover[121:136, 25:50]
     assert bottom.mean() < top.mean()
 

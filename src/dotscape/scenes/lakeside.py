@@ -13,21 +13,17 @@ import math
 
 import numpy as np
 
-from ..cells import along, catmull, line, lookup, polygon, rank, splat
+from ..cells import along, catmull, line, splat
 from ..noise import fbm, hash2, value2
 from . import lakeside_leaves as leaves
 from . import lakeside_light as sunlight
 from .base import Look, Scene
+from .lakeside_colour import ramp, rgb, seasons
+from .lakeside_grass import Grass
 from .lakeside_maps import (
     CROWN_LIGHT,
-    DRIFT_LEVELS,
     LEAVES_FALL,
     LEAVES_RETURN,
-    SHADE_ORDER,
-    SNOW_ARRIVES,
-    SNOW_MELTS,
-    SUN_MAP,
-    digits,
     letters,
 )
 from .lakeside_sky import FarSide, season_mix
@@ -46,7 +42,7 @@ from .lakeside_strands import (
     tint_scale,
     veil_colour,
 )
-from .lakeside_time import LOOP, TAU, curve, keyed, turns
+from .lakeside_time import LOOP, TAU, TICK, curve, keyed, turns
 from .lakeside_wood import LIMBS, TWIGS, bark_light, fine_twigs, paint, wood_alpha, wood_light
 
 F32 = np.float32
@@ -56,30 +52,11 @@ SEASON = 7.0
 NAMES = ("summer", "autumn", "winter")
 
 
-def rgb(r: float, g: float, b: float) -> np.ndarray:
-    return np.array([r, g, b], F32) / 255
-
-
-def seasons(summer, autumn, winter) -> np.ndarray:
-    """One colour per season; each frame mixes them by the weight of each season."""
-    return np.stack([rgb(*summer), rgb(*autumn), rgb(*winter)])
-
-
-def ramp(stops, v: np.ndarray) -> np.ndarray:
-    """Colour along evenly spaced stops for values ``v`` in [0, 1]."""
-    stops = np.asarray(stops, F32) / 255
-    k = np.linspace(0.0, 1.0, len(stops))
-    return np.stack([np.interp(v, k, stops[:, c]) for c in range(3)], axis=-1).astype(F32)
-
-
 # fmt: off
 # ---- the year, as looping (second, amount) keyframes ----------------------------
 TURN = ((5.4, 0), (6.8, 1), (15.1, 1), (15.3, 0))  # green to orange; green again under the snow
 COLD = ((12.6, 0), (13.6, 1), (19.3, 1), (20.4, 0))  # winter light and grey water
 SNOW = ((13.2, 0), (15.0, 1), (19.4, 1), (20.6, 0))  # snow lying on the ground
-GOLDEN = ((9.0, 0), (12.4, 1), (15.1, 1), (15.3, 0))  # the grass turns deeper gold as leaves fall
-FALLEN = ((9.0, 0), (12.6, 1), (13.0, 1), (14.0, 0.45), (14.6, 0.3), (15.2, 0))  # leaves in grass
-LEAF_LITTER = 0.1  # share of the meadow they cover once all are down
 # before they fall, the crown's leaves take the colours of a tree with only RIPEN's share
 # of its leaves left
 RIPEN = ((8.3, 1.0), (10.5, 0.85), (15.3, 0.85), (15.4, 1.0))
@@ -97,7 +74,7 @@ CHILL = ((17.0, 1.0), (19.4, 1.0), (19.6, 0.53), (19.8, 0.42), (20.0, 0.27), (20
 FLURRY = (12.9, 19.9)  # snow falls between these seconds
 # the rest are joined by straight lines, not eased
 # the crown's leaves fall, and grow back, the given tenths of a second after these
-LEAF_DROP, LEAF_RETURN, TICK = 8.4, 19.0, 0.1
+LEAF_DROP, LEAF_RETURN = 8.4, 19.0
 # share of the crown's leaves still on, as measured in the original (in spring they come back
 # along LEAF_OUT)...
 CROWN_FALL = ((0.0, 1.0), (9.6, 1.0), (10.1, 0.89), (11.0, 0.72), (11.5, 0.59), (12.0, 0.45),
@@ -106,16 +83,6 @@ CROWN_FALL = ((0.0, 1.0), (9.6, 1.0), (10.1, 0.89), (11.0, 0.72), (11.5, 0.59), 
 FOLIAGE = ((9.6, 1.0), (10.1, 0.89), (11.0, 0.72), (12.0, 0.5), (12.8, 0.33), (13.7, 0.21),
            (14.3, 0.1), (15.3, 0.0), (19.0, 0.0), (19.4, 0.13), (19.8, 0.46), (20.2, 0.78),
            (20.6, 0.96), (20.9, 1.0))
-# how far the shade under the tree reaches from its middle (1 = summer's outline)
-SHADE = ((8.0, 1.2), (8.3, 0.84), (8.6, 0.63), (9.0, 0.56), (9.5, 0.5), (10.0, 0.42),
-         (10.5, 0.34), (11.0, 0.27), (11.5, 0.2), (12.0, 0.12), (12.5, 0.03), (12.9, 0.02),
-         (13.1, 0.0), (19.7, 0.0), (19.8, 0.25), (20.0, 0.33), (20.2, 0.42), (20.4, 0.52),
-         (20.6, 0.6), (20.8, 0.85), (20.95, 1.2))  # how much of the meadow's shade is left
-SETTLE = (13.6, 15.05)  # each dot of the meadow is half white between these seconds...
-THAW = (19.5, 20.65)  # ...and half melted between these, patch by patch as the maps say
-SNOW_EDGE = (0.45, 0.4)  # seconds by which a dot's snow comes, and goes, early or late at most
-VEIL = 0.42  # fresh snow whitens a dot over this many seconds...
-THIN = 0.59  # ...and melting snow thins away over this many
 # leaves in the air, second by second, as the original's caption counts them
 ALOFT = ((0.25, 0), (0.75, 2), (1.75, 2), (2.0, 3), (2.25, 3), (2.5, 4), (3.0, 4), (3.25, 5),
          (3.5, 5), (3.75, 6), (6.0, 6), (6.5, 8), (7.0, 15), (7.5, 19), (8.0, 25), (9.0, 37),
@@ -162,15 +129,6 @@ LOWER = ((122, 56.0, 3.0), (117, 54.0, 2.8), (114, 52.5, 3.0), (111, 49.7, 3.0),
          (63, 31.9, 1.5), (57, 31.6, 1.1), (51, 32.5, 1.4), (45, 32.5, 1.1), (39, 34.0, 1.2),
          (33, 34.6, 1.1), (27, 36.5, 1.0), (21, 38.6, 1.2), (15, 40.6, 1.1), (9, 42.9, 0.6),
          (4, 45.4, 0.7), (0, 49.8, 1.0))
-# the strip of bank by the water beyond the tree's shadow, sharp edged: how much sun each
-# part of it gets, and its outline
-BANK_SUN = (
-    (1.0, ((56, 100), (77, 100), (77, 121), (72, 121), (70, 123), (56, 124.5))),
-    (0.5, ((77, 100), (93, 100), (93, 120), (86, 120), (86, 121), (77, 121))),
-    (0.65, ((93, 100), (101, 100), (101, 120), (93, 120))),
-    (0.6, ((101, 100), (112, 100), (112, 120), (101, 120))),
-    (1.0, ((101, 100), (112, 100), (112, 119), (101, 119))),
-)
 LAKE_END = 120  # first row below the water, which ends at the shore
 BEAMS_FROM = 36  # first row that a shaft of sunlight reaches
 ROPES = ((70.5, 34.5), (93.5, 39.5))  # where the ropes are tied to the low limb
@@ -191,7 +149,6 @@ GRAIN = 0.075  # ...by up to this much
 
 # ---- colours, sampled from the original -----------------------------------------
 GLINT = rgb(235, 252, 240)  # a sparkle on the water (the water's own colours: lakeside_light)
-BANK = seasons((182, 216, 88), (226, 205, 88), (135, 114, 69))
 LEAVES = {"summer": ((10, 26, 10), (26, 48, 20), (48, 75, 29), (74, 105, 36), (114, 145, 50),
                      (188, 222, 106)),
           "autumn": ((41, 18, 10), (76, 26, 11), (121, 43, 17), (173, 63, 22),
@@ -200,12 +157,6 @@ STRANDS = {"summer": ((49, 78, 47), (107, 138, 67), (138, 167, 74), (171, 197, 9
                       (234, 249, 118)),
            "autumn": ((74, 66, 20), (187, 115, 47), (232, 133, 47), (246, 161, 62),
                       (255, 215, 101))}
-MEADOW = {"summer": ((13, 30, 13), (32, 59, 25), (45, 73, 29), (129, 159, 47), (211, 241, 94)),
-          "autumn": ((28, 29, 14), (43, 50, 20), (71, 71, 34), (172, 158, 53), (255, 235, 97)),
-          "late": ((38, 36, 15), (60, 57, 27), (94, 84, 47), (164, 140, 47), (255, 227, 92)),
-          "fallen": ((80, 52, 18), (130, 84, 26), (190, 128, 42), (235, 178, 62),
-                     (252, 206, 82))}
-SNOWFIELD = ((175, 189, 221), (204, 218, 241), (224, 239, 252), (244, 250, 253), (249, 253, 254))
 BARK = ((0, 0, 0), (37, 27, 20), (66, 54, 43), (95, 83, 69), (125, 113, 96))  # black to lit rim
 WOOD = seasons((34, 31, 21), (50, 37, 22), (42, 39, 35))  # limbs and twigs, in each season's light
 # how much of the sky the fine twigs hide: under the snow they all but vanish until the
@@ -215,9 +166,6 @@ FROND = ((54, 59, 64), (90, 90, 83), (134, 122, 96))  # bare strands: shaded, pl
 ROPE = rgb(206, 192, 150)
 PLANK = (rgb(186, 178, 138), rgb(122, 117, 99), rgb(72, 78, 64))  # top, face, underside
 SNOWY = rgb(236, 243, 250)
-SNOW_BANK = rgb(150, 165, 182)  # snow on the grass along the shore, in the water's shadow
-SNOW_SHADE = rgb(160, 174, 202)  # snow where the tree's shade comes back to it in spring
-GRASS_COLD = np.array((0.75, 0.71, 0.92), np.float32)  # grass in winter's grey light, per channel
 FISH = rgb(26, 44, 48)
 SEAT_SHADOW = (126, 128, -10.5, 7.0, 11.0)  # rows it covers; where it starts, fades, ends
 SEAT_DIM = np.array(((0.56, 0.56, 0.62), (0.86, 0.91, 0.95)), np.float32)  # on grass, on snow
@@ -272,16 +220,13 @@ class Lakeside(Scene):
         self.water = (y >= WATER) & (y < self.shore[None, :]) & ~self.trunk
         self.land = (y >= self.shore[None, :]) & ~self.trunk
         # a few tables of fixed random numbers, one value per dot or per particle
-        self.r1 = hash2(x, y, seed + 3)
-        self.r2 = hash2(x, y, seed + 4)
         self.rand = hash2(np.arange(256)[None, :], np.arange(16)[:, None], seed + 5)
         self.grain = fbm(x * 0.3, y * 0.6, seed + 6)
         self.crown, self.crown_shade, self.opening = self.grow_crown()
         self.strands, self.strand_shade, self.strand_top = self.hang_strands()
         self.limbs, self.twigs = self.grow_wood()
         self.frond = self.bare_fronds()
-        self.sunlit = self.dapple()
-        self.ground_fields()
+        self.grass = Grass(x, y, self.shore, self.trunk, self.grain, WATER, seed)
         # the light on the lake: the sun's glare in each season, the shafts, the water's colours
         box = sunlight.GLARE_BOX
         self.shine = (
@@ -361,66 +306,11 @@ class Lakeside(Scene):
         col = np.arange(W, dtype=F32)
         return bare_strands(self.seed, along(CROWN, col), along([p[:2] for p in LOWER], col))
 
-    def dapple(self) -> np.ndarray:
-        x, y = self.XX, self.YY
-        # the sun and the shade on the meadow, two dots to a digit, as measured
-        meadow = lookup(digits(SUN_MAP) / 9, (x - 0.5) / 2, (y - 122.5) / 2)
-        bank = np.zeros(x.shape, F32)
-        for share, pts in BANK_SUN:
-            bank = np.maximum(bank, share * polygon(x, y, pts).astype(F32))
-        # its light changes over a few columns, not from one to the next
-        wide = np.pad(bank, ((0, 0), (3, 3)), mode="edge")
-        bank = sum(wide[:, i : i + W] for i in range(7)) / 7.0
-        return np.clip(np.maximum(meadow, bank), 0.0, 1.0)
-
     def glint_cells(self) -> dict[str, np.ndarray]:
         # the dots of water a sparkle can light up, and for each season the odds of each dot
         ys, xs = np.nonzero(self.water)
         odds = sunlight.sparkle_odds(xs.astype(F32), ys.astype(F32))
         return {"x": xs, "y": ys, "odds": odds}
-
-    def ground_fields(self) -> None:
-        """Fixed fields that order how shade, snow and thaw spread over the meadow."""
-        x, y, s = self.XX, self.YY, self.seed
-        # the order in which the shade leaves the grass, with ragged edges: 0 is the last
-        # dot to lose its shade in autumn, and the first to get it back in spring
-        order = lookup(digits(SHADE_ORDER), (x - 1.5) / 4, (y - 122.5) / 4)
-        order += 2.0 * (fbm(x * 0.6, y * 0.9, s + 47) - 0.5) + 0.3 * (self.r1 - 0.5)
-        self.core = 1.0 - rank(order, self.land)
-        # when each dot is half white with snow, and half melted again: the measured time of
-        # its patch, give or take a little, so that the snow comes and goes with ragged edges
-        early, late = SNOW_EDGE
-        self.settles = self.patch_time(SNOW_ARRIVES, SETTLE) + early * (hash2(x, y, s + 48) - 0.5)
-        self.melts = self.patch_time(SNOW_MELTS, THAW) + late * (hash2(x, y, s + 49) - 0.5)
-        offset = 3.0 * hash2(x[0], x[0] * 0 + 5, s + 43)[None, :]
-        stroke = hash2(x, np.floor(y / 3.0 + offset), s + 44)
-        tip = 0.5 - (y / 3.0 + offset) % 1.0  # each blade is lighter towards its tip
-        self.blades = 0.3 * (stroke - 0.5) + 0.14 * tip  # short upright blades of grass
-        # snow lies white on the open meadow and blue in the hollows, as measured
-        level = lookup(digits(DRIFT_LEVELS) / 9, (x - 2) / 5, (y - 118) / 5)
-        level = level + 0.2 * (self.grain - 0.5)
-        self.snowfield = ramp(SNOWFIELD, np.clip(level, 0.0, 1.0))
-
-    def patch_time(self, rows: tuple[str, ...], span: tuple[float, float]) -> np.ndarray:
-        """A measured map of times, one digit per 2x2 patch of meadow, read at every dot."""
-        start, end = span
-        level = lookup(digits(rows) / 9, (self.XX - 0.5) / 2, (self.YY - 116.5) / 2)
-        return (start + (end - start) * level).astype(F32)
-
-    def snow_cover(self, t: float) -> np.ndarray | None:
-        """How thick the snow lies at ``t``, 0 to 1 at each dot; None when the ground is bare.
-
-        Fresh snow comes as a veil that thickens over a few tenths of a second, and melting
-        snow thins away the same way; either way a dot is half white at its own time.
-        """
-        t %= LOOP
-        half = 0.5**0.5  # the cover is squared
-        if SETTLE[0] - SNOW_EDGE[0] - VEIL <= t < 17.0:
-            return np.clip(half + (t - self.settles) / VEIL, 0.0, 1.0) ** 2
-        if 17.0 <= t < LOOP:
-            gone = np.minimum(self.melts + half * THIN, LOOP - 0.05)  # all gone as the year turns
-            return np.clip((gone - t) / THIN, 0.0, 1.0) ** 2
-        return None
 
     def leaf_start_times(self) -> np.ndarray:
         # leaf k first lets go when the count of leaves in the air passes k
@@ -531,39 +421,7 @@ class Lakeside(Scene):
         return img
 
     def meadow(self, img: np.ndarray, t: float) -> np.ndarray:
-        x, y = self.XX, self.YY
-        autumn = keyed(t, TURN)  # the grass stays gold under the first snow
-        fallen = keyed(t, FALLEN)
-        # the shade shrinks to its middle as the leaves fall, and grows back in spring
-        reach = float(curve(t, SHADE))
-        keep = np.clip((reach - self.core) / 0.04 + 0.5, 0.0, 1.0)
-        sunlit = 1.0 - (1.0 - self.sunlit) * keep
-        light = sunlit * 0.8 + 0.35 * (self.grain - 0.5) + 0.12 + self.blades
-        light = np.clip(light, 0.0, 1.0)
-        green = ramp(MEADOW["summer"], light)
-        gold = ramp(MEADOW["autumn"], light)
-        deep = keyed(t, GOLDEN)  # and turns a deeper gold as the leaves come down
-        if deep > 0:
-            gold = gold + (ramp(MEADOW["late"], light) - gold) * deep
-        grass = green + (gold - green) * autumn
-        grass = grass * (1.0 + (GRASS_COLD - 1.0) * self.weights[2])  # dimmed as winter comes
-        if fallen > 0:  # the leaves on the ground dim only half as much in winter's light
-            leafy = ramp(MEADOW["fallen"], light) * (1.0 + (GRASS_COLD - 1.0) * self.weights[2] / 2)
-            grass = np.where((self.r2 < LEAF_LITTER * fallen)[..., None], leafy, grass)
-        # tufts of grass stand up from the near bank, brighter in the sun
-        blade = 1.0 + 3.0 * hash2(x[0], x[0] * 0 + 4, self.seed + 20) ** 2
-        tufts = (y >= self.shore[None, :] - blade[None, :]) & (y < self.shore[None, :] + 5)
-        bank = self.tone(BANK) * (0.82 + 0.3 * self.grain[..., None])
-        bank = bank * (0.25 + 0.75 * sunlit[..., None])  # the bank lies in the shade too
-        ground = np.where(tufts[..., None], bank, grass)
-        land = self.land | (tufts & ~self.trunk & (y >= WATER))
-        img = np.where(land[..., None], ground, img).astype(F32)
-        cover = self.snow_cover(t)
-        if cover is not None:
-            snow = self.snowfield + (SNOW_SHADE - self.snowfield) * (1.0 - sunlit)[..., None]
-            img = img + (snow - img) * (self.land * cover)[..., None]
-            img = img + (SNOW_BANK - img) * ((land & ~self.land) * cover)[..., None]
-        return img
+        return self.grass.draw(img, t, keyed(t, TURN), self.weights)
 
     def tree(self, img: np.ndarray, t: float) -> np.ndarray:
         img = np.where(self.trunk[..., None], self.bark, img)
@@ -667,7 +525,7 @@ class Lakeside(Scene):
         across = np.clip(x - (cx + start), 0.0, 1.0)
         across = across * np.clip((cx + end - x) / (end - fade), 0.0, 1.0)
         shadow = across * ((y >= top) & (y <= bottom) & self.land)
-        cover = self.snow_cover(t)
+        cover = self.grass.snow_cover(t)
         snowy = 0.0 if cover is None else cover[..., None]
         dim = SEAT_DIM[0] + (SEAT_DIM[1] - SEAT_DIM[0]) * snowy
         img = img * (1.0 - (1.0 - dim) * shadow[..., None])
