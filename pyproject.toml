@@ -36,7 +36,7 @@ dev = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/wolfomania/ascii-graphics"
+Homepage = "https://wolfomania.github.io/ascii-graphics/"
 Repository = "https://github.com/wolfomania/ascii-graphics"
 Issues = "https://github.com/wolfomania/ascii-graphics/issues"
 

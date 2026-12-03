@@ -1,10 +1,10 @@
 # ascii-graphics
 
-Chill seasons in ASCII graphics.
+Chill seasons in ASCII graphics. [Watch it in your browser](https://wolfomania.github.io/ascii-graphics/).
 
 <p align="center"><img src="docs/lakeside.webp" width="360" alt="Animated dot-matrix art: a willow over a lake with a swing, through summer, autumn and winter"></p>
 
-ascii-graphics is a relaxing, looping animation of a lakeside landscape, drawn in glowing dots. A willow leans over a lake, and a swing hangs from its low limb. Summer, autumn and winter pass in 21 seconds on a grid of 135 × 162 dots: the leaves turn and fall, snow settles and thaws, and the swing keeps moving. Python and numpy compute every frame.
+ascii-graphics is relaxing, looping dot-matrix generative art: a lakeside landscape drawn in glowing dots. A willow leans over a lake, and a swing hangs from its low limb. Summer, autumn and winter pass in 21 seconds on a grid of 135 × 162 dots: the leaves turn and fall, snow settles and thaws, and the swing keeps moving. Python and numpy compute every frame.
 
 ## Run
 
