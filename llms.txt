@@ -1,0 +1,18 @@
+# ascii-graphics
+
+> Open-source dot-matrix generative art in Python: a willow, a swing and a lake drawn in 21,870 glowing dots (135 × 162), looping through summer, autumn and winter every 21 seconds. MIT license.
+
+Run it in a window with `uvx --from git+https://github.com/wolfomania/ascii-graphics dotscape` (needs uv). Exporting video also needs ffmpeg.
+
+## Links
+
+- [Watch the loop](https://wolfomania.github.io/ascii-graphics/): the animation, with answers to common questions
+- [Source code](https://github.com/wolfomania/ascii-graphics): the README, the scenes and the dot renderer
+- [MP4 loop](https://wolfomania.github.io/ascii-graphics/lakeside.mp4): 720 × 864, 30 fps, 21 seconds
+
+## For coding agents
+
+- A scene subclasses `Scene` in `src/dotscape/scenes/base.py` and returns a (height, width, 3) float32 image from `draw(t)`.
+- `src/dotscape/scenes/lakeside.py` is a complete scene on a 21-second loop.
+- `src/dotscape/render/dots.py` turns each pixel into a round, glowing dot.
+- Register a scene in `src/dotscape/scenes/__init__.py`, then run `uv run dotscape --scene <name>`. Export a loop with `uv run dotscape --scene <name> render loop.mp4`.

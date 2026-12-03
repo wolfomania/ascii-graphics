@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ascii-graphics: relaxing dot-matrix generative art of a lakeside through the seasons</title>
+<meta name="description" content="Watch ascii-graphics, open-source dot-matrix generative art: a willow, a swing and a lake in 21,870 glowing dots, looping through summer, autumn and winter every 21 seconds.">
+<link rel="canonical" href="https://wolfomania.github.io/ascii-graphics/">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#000000">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="ascii-graphics">
+<meta property="og:title" content="ascii-graphics: a relaxing dot-matrix lakeside through the seasons">
+<meta property="og:description" content="Open-source generative art: a willow, a swing and a lake in 21,870 glowing dots, looping through summer, autumn and winter every 21 seconds.">
+<meta property="og:url" content="https://wolfomania.github.io/ascii-graphics/">
+<meta property="og:image" content="https://wolfomania.github.io/ascii-graphics/og.jpg">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="A willow over a lake with a swing, drawn in glowing dots">
+<meta property="og:video" content="https://wolfomania.github.io/ascii-graphics/lakeside.mp4">
+<meta property="og:video:type" content="video/mp4">
+<meta property="og:video:width" content="720">
+<meta property="og:video:height" content="864">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Geist:wght@400;500;600&family=Geist+Mono&display=swap" rel="stylesheet">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebPage",
+      "@id": "https://wolfomania.github.io/ascii-graphics/#page",
+      "url": "https://wolfomania.github.io/ascii-graphics/",
+      "name": "ascii-graphics: relaxing dot-matrix generative art of a lakeside through the seasons",
+      "inLanguage": "en",
+      "mainEntity": {"@id": "https://wolfomania.github.io/ascii-graphics/#video"},
+      "about": {"@id": "https://wolfomania.github.io/ascii-graphics/#code"}
+    },
+    {
+      "@type": "VideoObject",
+      "@id": "https://wolfomania.github.io/ascii-graphics/#video",
+      "name": "ascii-graphics: a dot-matrix lakeside through summer, autumn and winter",
+      "description": "A looping generative animation in 21,870 glowing dots: a willow leans over a lake with a swing on its low limb. Leaves turn and fall in autumn, snow settles and thaws in winter, and the year repeats every 21 seconds.",
+      "thumbnailUrl": ["https://wolfomania.github.io/ascii-graphics/poster.jpg", "https://wolfomania.github.io/ascii-graphics/og.jpg"],
+      "contentUrl": "https://wolfomania.github.io/ascii-graphics/lakeside.mp4",
+      "uploadDate": "2026-12-03",
+      "duration": "PT21S",
+      "width": 720,
+      "height": 864,
+      "genre": "Generative art",
+      "keywords": "dot-matrix generative art, animated ASCII art, text-art landscape, seasons, relaxing loop",
+      "isFamilyFriendly": true
+    },
+    {
+      "@type": "SoftwareSourceCode",
+      "@id": "https://wolfomania.github.io/ascii-graphics/#code",
+      "name": "ascii-graphics",
+      "alternateName": "dotscape",
+      "description": "Open-source Python app that draws procedural dot-matrix scenes and exports them as seamless video loops.",
+      "codeRepository": "https://github.com/wolfomania/ascii-graphics",
+      "programmingLanguage": "Python",
+      "runtimePlatform": "Python 3.12+",
+      "license": "https://opensource.org/licenses/MIT",
+      "author": {"@type": "Person", "name": "wolfomania", "url": "https://github.com/wolfomania"}
+    }
+  ]
+}
+</script>
+<style>
+/* VOICE occasion, hushed: an ambient artwork shown with its gallery label
+   IDEA a gallery wall: the black screen playing the work, the wall label beside it
+   PICTURE the loop itself, large on black, with a season timeline of dots under it
+   COLOUR black screen; white wall, near-black ink; season colours lime #b5dc5a, orange #f2803a, ice #d4ecf7
+   TYPE DotGothic16 wordmark + Geist text, Geist Mono for commands
+   LAYOUT laptop: screen left, sticky and full height; label, actions and answers right. Phone: screen on top, label below */
+:root{color-scheme:light dark;--wall:light-dark(#ffffff,#0c0c0c);--ink:light-dark(#111111,#ecebe8);--mut:light-dark(#5a5a5a,#a3a19c);--rule:light-dark(#e5e5e2,#262626);--panel:light-dark(#f4f4f1,#161616);--summer:#b5dc5a;--autumn:#f2803a;--winter:#d4ecf7}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--wall);color:var(--ink);font:17px/1.6 Geist,system-ui,sans-serif;overflow-x:clip}
+a{color:inherit;text-underline-offset:3px}
+code,kbd,textarea{font-family:'Geist Mono',ui-monospace,Menlo,monospace}
+.page{display:grid}
+.screen{background:#000;color:#f4f4f1;display:flex;align-items:center;justify-content:center;padding:clamp(16px,3vw,40px) 16px}
+.work{margin:0;width:min(100%,calc(68svh * 0.8333));display:grid;gap:14px}
+.work video{display:block;width:100%;height:auto;aspect-ratio:720/864;background:#000}
+.year{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;gap:10px;align-items:end}
+.season{font-size:14px;color:#8b8b86;line-height:1.2}
+.season b{display:block;font-weight:500;color:#cfcfca}
+.season i{display:block;height:6px;margin-bottom:7px;border-radius:3px;background:radial-gradient(circle,var(--c) 0 2px,transparent 2.6px) 0 0/7px 6px repeat-x;opacity:.28}
+.season.on i{opacity:1}
+.season.on b{color:var(--c)}
+.season[data-s="0"]{--c:var(--summer)}.season[data-s="1"]{--c:var(--autumn)}.season[data-s="2"]{--c:var(--winter)}
+.toggle{appearance:none;border:1px solid #4a4a46;background:none;color:#f4f4f1;font:inherit;font-size:14px;border-radius:999px;padding:0 14px;min-height:40px;cursor:pointer}
+.toggle:hover{border-color:#9a9a94}
+.toggle:focus-visible,.btn:focus-visible,.tab:focus-visible,.copy:focus-visible{outline:2px solid var(--autumn);outline-offset:2px}
+.wall{padding:clamp(28px,5vw,64px) max(5vw,20px) 40px}
+.inner{max-width:600px}
+h1{margin:0;font-weight:600;font-size:clamp(22px,2.3vw,28px);line-height:1.2;letter-spacing:-.01em}
+.mark{display:block;font:400 clamp(52px,7vw,84px)/1 DotGothic16,'Geist Mono',monospace;letter-spacing:-.01em;margin-bottom:12px}
+.lead{margin:18px 0 0;font-size:18px}
+.label{display:grid;grid-template-columns:7.5em minmax(0,1fr);margin:26px 0 0;border-top:1px solid var(--ink);font-size:15px}
+.label dt,.label dd{margin:0;padding:8px 0;border-bottom:1px solid var(--rule)}
+.label dt{color:var(--mut)}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:26px}
+.btn{appearance:none;display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 18px;border-radius:999px;border:1px solid var(--ink);background:none;color:var(--ink);font:inherit;font-size:16px;font-weight:500;text-decoration:none;cursor:pointer}
+.btn:hover{background:var(--panel)}
+.btn.primary{background:var(--ink);color:var(--wall)}
+.btn.primary:hover{opacity:.88}
+.status{min-height:1.6em;margin:8px 0 0;font-size:15px;color:var(--mut)}
+.cmd{display:flex;align-items:center;gap:8px;margin-top:14px;padding:6px 6px 6px 14px;background:var(--panel);border-radius:10px}
+.cmd code{flex:1;font-size:14px;overflow-x:auto;white-space:nowrap;padding:8px 0}
+.copy{appearance:none;border:0;border-radius:8px;background:var(--ink);color:var(--wall);font:inherit;font-size:14px;font-weight:500;padding:0 14px;min-height:38px;cursor:pointer;flex:none}
+.note{margin:8px 0 0;font-size:15px;color:var(--mut)}
+.qa{margin-top:44px;border-top:1px solid var(--ink)}
+.qa section{padding:22px 0;border-bottom:1px solid var(--rule)}
+h2{margin:0 0 8px;font-size:20px;line-height:1.3;font-weight:600;letter-spacing:-.005em}
+.qa p{margin:0}
+.qa p+p{margin-top:10px}
+.qa code{font-size:15px;background:var(--panel);padding:1px 5px;border-radius:5px;overflow-wrap:anywhere}
+.agent{margin-top:44px;padding:22px;border-radius:14px;background:var(--panel)}
+.agent>p{margin:0 0 14px;font-size:16px}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.tab{appearance:none;border:1px solid var(--rule);background:var(--wall);color:var(--ink);font:inherit;font-size:15px;border-radius:999px;padding:0 14px;min-height:40px;cursor:pointer}
+.tab[aria-selected=true]{background:var(--ink);color:var(--wall);border-color:var(--ink)}
+textarea{width:100%;min-height:15em;resize:vertical;font-size:14px;line-height:1.5;color:var(--ink);background:var(--wall);border:1px solid var(--rule);border-radius:10px;padding:12px}
+.agent .actions{margin-top:12px}
+footer{margin-top:40px;font-size:15px;color:var(--mut)}
+@media(min-width:900px){
+  .page{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
+  .screen{position:sticky;top:0;height:100svh}
+  .work{width:min(100%,calc((100svh - 150px) * 0.8333))}
+}
+@media(prefers-reduced-motion:reduce){.btn,.tab{transition:none}}
+</style>
+</head>
+<body>
+<div class="page">
+  <section class="screen" aria-label="The animation">
+    <figure class="work">
+      <video id="loop" autoplay muted loop playsinline preload="auto" poster="poster.jpg" width="720" height="864" aria-label="Dot-matrix animation: a willow over a lake with a swing, through summer, autumn and winter">
+        <source src="lakeside.mp4" type="video/mp4">
+      </video>
+      <figcaption class="year">
+        <span class="season on" data-s="0"><i></i><b>Summer</b>0–7 s</span>
+        <span class="season" data-s="1"><i></i><b>Autumn</b>7–14 s</span>
+        <span class="season" data-s="2"><i></i><b>Winter</b>14–21 s</span>
+        <button class="toggle" id="toggle" type="button" aria-pressed="false">Pause</button>
+      </figcaption>
+    </figure>
+  </section>
+
+  <main class="wall">
+    <div class="inner">
+      <h1><span class="mark">ascii-graphics</span>Relaxing dot-matrix generative art: a lakeside through the seasons</h1>
+      <p class="lead">ascii-graphics is open-source, animated dot-matrix art. A willow leans over a lake with a swing on its low limb, and summer, autumn and winter pass in a 21-second loop. Its app, dotscape, computes each frame in Python: 21,870 glowing dots.</p>
+
+      <dl class="label">
+        <dt>Medium</dt><dd>Generative animation, Python and numpy</dd>
+        <dt>Grid</dt><dd>135 × 162 dots, 30 frames a second</dd>
+        <dt>Loop</dt><dd>21 seconds: summer, autumn, winter</dd>
+        <dt>License</dt><dd>MIT, open source</dd>
+      </dl>
+
+      <div class="actions">
+        <button class="btn primary" type="button" id="copy-agent">Copy a prompt for your agent</button>
+        <a class="btn" href="https://github.com/wolfomania/ascii-graphics">View on GitHub</a>
+        <a class="btn" href="lakeside.mp4" download="dotscape-lakeside.mp4">Download the MP4</a>
+      </div>
+      <p class="status" id="status" role="status"></p>
+
+      <div class="cmd"><code id="run">uvx --from git+https://github.com/wolfomania/ascii-graphics dotscape</code><button class="copy" type="button" data-copy="run">Copy</button></div>
+      <p class="note">Opens the lakeside in its own window. It needs uv, which also fetches Python 3.12 if you do not have it.</p>
+
+      <div class="qa">
+        <section id="watch">
+          <h2>Where can I watch a relaxing text-art landscape?</h2>
+          <p>Right here: the lakeside on this page loops without end. In summer the willow is full and the lake glitters; in autumn the leaves turn orange and fall; in winter snow settles on the meadow, then thaws into summer again. To keep it on your desktop, run the command above or loop the MP4.</p>
+        </section>
+        <section id="ascii">
+          <h2>Is this ASCII art?</h2>
+          <p>It is dot-matrix art in the spirit of ASCII art. The scene is computed on a grid of 135 × 162 cells, like a screen of text, and each cell is drawn as a round, glowing dot instead of a character.</p>
+        </section>
+        <section id="seasons">
+          <h2>What happens in the 21-second loop?</h2>
+          <p>Seven seconds each of summer, autumn and winter. The leaves turn and fall in autumn, snow settles and thaws in winter, and the swing keeps moving all year. The caption at the bottom names the season and counts things such as the leaves in the air.</p>
+        </section>
+        <section id="open-source">
+          <h2>Is there an open-source project that makes animations like this?</h2>
+          <p>Yes, this one. ascii-graphics is MIT-licensed Python: a scene is a class whose <code>draw(t)</code> method returns a small RGB image for time t, the renderer turns every pixel into a glowing dot, and ffmpeg exports a seamless MP4 loop.</p>
+        </section>
+        <section id="run-it">
+          <h2>How do I run it?</h2>
+          <p>Install uv, then run the command above. Space pauses, the arrow keys seek and q quits.</p>
+          <p>From a clone, <code>uv run dotscape</code> plays the scene, <code>uv run dotscape render lakeside.mp4</code> exports the 21-second loop at 720 × 864 (with ffmpeg installed), and <code>--shape round</code> fades the corners into black.</p>
+        </section>
+        <section id="own-scene">
+          <h2>Can I make my own scene or add it to my project?</h2>
+          <p>Yes. Subclass <code>Scene</code> in <code>src/dotscape/scenes/base.py</code>, return an image from <code>draw(t)</code> and register the class in <code>src/dotscape/scenes/__init__.py</code>; <code>uv run dotscape --scene your-name</code> then shows it. The quickest start is to give the repository to your coding agent with the prompt below.</p>
+        </section>
+        <section id="made">
+          <h2>How was it made?</h2>
+          <p>Python and numpy compute every frame from scratch. Keyframed tracks on a 21-second clock drive the light, the water and the swing, and maps stored as rows of letters in the source decide where leaves fall and snow settles. Nothing is drawn from images or video.</p>
+        </section>
+      </div>
+
+      <section class="agent" id="agent" aria-labelledby="agent-title">
+        <h2 id="agent-title">Hand it to your coding agent</h2>
+        <p>Copy a prompt for Claude Code, Codex, Cursor or another agent. It points the agent to this repository, the files to read first and the commands to run. Fill in the part in square brackets.</p>
+        <div class="tabs" role="tablist" aria-label="Prompt">
+          <button class="tab" role="tab" type="button" id="tab-similar" aria-selected="true" aria-controls="prompt" data-v="similar">Make a similar scene</button>
+          <button class="tab" role="tab" type="button" id="tab-integrate" aria-selected="false" aria-controls="prompt" data-v="integrate">Add it to my project</button>
+        </div>
+        <textarea id="prompt" aria-label="Prompt for your coding agent" spellcheck="false"></textarea>
+        <div class="actions">
+          <button class="btn primary" type="button" id="copy-prompt">Copy prompt</button>
+        </div>
+      </section>
+
+      <footer>
+        <p>Source code, issues and releases are on <a href="https://github.com/wolfomania/ascii-graphics">GitHub</a>. ascii-graphics is released under the MIT license.</p>
+      </footer>
+    </div>
+  </main>
+</div>
+
+<script>
+{
+const REPO = 'https://github.com/wolfomania/ascii-graphics';
+const PROMPTS = {
+  similar: `I want an animated dot-matrix scene like ascii-graphics: ${REPO} (MIT license; Python 3.12+, numpy, pygame-ce).
+
+1. Clone it and run \`uv run dotscape\` to see the lakeside.
+2. Read src/dotscape/scenes/base.py (a scene subclasses Scene and returns a small RGB image from draw(t)), src/dotscape/scenes/lakeside.py (a full example on a 21-second loop) and src/dotscape/render/dots.py (turns each pixel into a glowing dot).
+3. Add a new scene for: [describe the scene, its colours and how it should move].
+4. Register it in src/dotscape/scenes/__init__.py, show it with \`uv run dotscape --scene <name>\` and export a loop with \`uv run dotscape --scene <name> render loop.mp4\` (needs ffmpeg).`,
+  integrate: `Add an ascii-graphics-style dot-matrix animation to my project. Reference: ${REPO} (MIT license; Python 3.12+, numpy, pygame-ce).
+
+1. Read its README.md, src/dotscape/scenes/base.py, src/dotscape/render/dots.py and src/dotscape/scenes/lakeside.py.
+2. Look at my project and pick the simplest fit: embed an exported loop (\`uvx --from git+${REPO} dotscape --shape round render loop.mp4\`, needs ffmpeg), depend on the package from Git, or port the dot renderer to my stack.
+3. Where it should appear: [page, screen or component, and its size].
+4. Explain your choice before you change files, and keep the MIT copyright notice with any code you copy.`,
+};
+const $ = s => document.querySelector(s);
+const video = $('#loop'), toggle = $('#toggle'), box = $('#prompt'), status = $('#status');
+const seasons = [...document.querySelectorAll('.season')];
+let variant = 'similar';
+
+function setVariant(v) {
+  variant = v;
+  box.value = PROMPTS[v];
+  document.querySelectorAll('.tab').forEach(t => t.setAttribute('aria-selected', String(t.dataset.v === v)));
+}
+
+async function copy(text, done) {
+  try {
+    await navigator.clipboard.writeText(text);
+    done('Copied.');
+  } catch (e) {
+    box.value = text; box.focus(); box.select();
+    done('Press Ctrl+C or Cmd+C to copy the selected prompt.');
+  }
+}
+
+function tick() {
+  const t = video.currentTime % 21;
+  const now = Math.min(2, Math.floor(t / 7));
+  seasons.forEach((s, i) => s.classList.toggle('on', i === now));
+  if (!video.paused) requestAnimationFrame(tick);
+}
+
+function setPlaying(on) {
+  on ? video.play().catch(() => {}) : video.pause();
+}
+
+video.addEventListener('play', () => { toggle.textContent = 'Pause'; toggle.setAttribute('aria-pressed', 'false'); requestAnimationFrame(tick); });
+video.addEventListener('pause', () => { toggle.textContent = 'Play'; toggle.setAttribute('aria-pressed', 'true'); tick(); });
+toggle.addEventListener('click', () => setPlaying(video.paused));
+if (matchMedia('(prefers-reduced-motion: reduce)').matches) { video.removeAttribute('autoplay'); video.pause(); }
+
+document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => setVariant(t.dataset.v)));
+$('#copy-prompt').addEventListener('click', e => copy(box.value, msg => { e.target.textContent = msg === 'Copied.' ? 'Copied' : 'Copy prompt'; setTimeout(() => { e.target.textContent = 'Copy prompt'; }, 2000); }));
+$('#copy-agent').addEventListener('click', () => copy(box.value, msg => { status.textContent = msg === 'Copied.' ? 'Copied. Paste it into your coding agent and fill in the part in square brackets.' : msg; }));
+document.querySelectorAll('[data-copy]').forEach(b => b.addEventListener('click', () => copy($('#' + b.dataset.copy).textContent, () => { b.textContent = 'Copied'; setTimeout(() => { b.textContent = 'Copy'; }, 2000); })));
+
+setVariant('similar');
+}
+</script>
+</body>
+</html>
