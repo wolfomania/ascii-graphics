@@ -1,11 +1,22 @@
 [project]
 name = "dotscape"
 version = "0.1.0"
-description = "Chill seasons in ASCII graphics"
+description = "Chill seasons in ASCII graphics: a looping dot-matrix animation of a willow, a swing and a lake"
 readme = "README.md"
 license = "MIT"
 authors = [
     { name = "wolfomania", email = "134143749+wolfomania@users.noreply.github.com" }
+]
+keywords = [
+    "ascii-art", "ascii-animation", "ascii-graphics", "animation", "generative-art",
+    "creative-coding", "dot-matrix", "pixel-art", "landscape", "seasons",
+]
+classifiers = [
+    "Intended Audience :: End Users/Desktop",
+    "Programming Language :: Python :: 3",
+    "Topic :: Artistic Software",
+    "Topic :: Multimedia :: Graphics",
+    "Topic :: Multimedia :: Video",
 ]
 requires-python = ">=3.12"
 dependencies = [
@@ -23,6 +34,11 @@ dev = [
     "pytest-cov>=7.1.0",
     "ruff>=0.17.6",
 ]
+
+[project.urls]
+Homepage = "https://github.com/wolfomania/ascii-graphics"
+Repository = "https://github.com/wolfomania/ascii-graphics"
+Issues = "https://github.com/wolfomania/ascii-graphics/issues"
 
 [project.scripts]
 dotscape = "dotscape.cli:main"

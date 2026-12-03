@@ -2,11 +2,19 @@
 
 Chill seasons in ASCII graphics.
 
-<p align="center"><img src="docs/lakeside.webp" width="360" alt="A willow over a lake with a swing, drawn in dots, through summer, autumn and winter"></p>
+<p align="center"><img src="docs/lakeside.webp" width="360" alt="Animated dot-matrix art: a willow over a lake with a swing, through summer, autumn and winter"></p>
+
+ascii-graphics is a relaxing, looping animation of a lakeside landscape, drawn in glowing dots. A willow leans over a lake, and a swing hangs from its low limb. Summer, autumn and winter pass in 21 seconds on a grid of 135 × 162 dots: the leaves turn and fall, snow settles and thaws, and the swing keeps moving. Python and numpy compute every frame.
 
 ## Run
 
-Requires Python 3.12+, `uv` and, for video export, `ffmpeg`.
+Run it straight from GitHub with `uv`:
+
+```bash
+uvx --from git+https://github.com/wolfomania/ascii-graphics dotscape
+```
+
+From a clone, with Python 3.12+, `uv` and, for video export, `ffmpeg`:
 
 ```bash
 uv run dotscape                                 # play in a window
