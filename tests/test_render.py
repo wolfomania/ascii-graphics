@@ -2,6 +2,7 @@ import numpy as np
 import pygame
 import pytest
 
+from dotscape.draw import box_blur
 from dotscape.render.compositor import (
     HANDLE_UP,
     MARGIN,
@@ -10,7 +11,7 @@ from dotscape.render.compositor import (
     FrameOptions,
     blink,
 )
-from dotscape.render.dots import DotRenderer, cell_index, dot_mask, dot_offsets
+from dotscape.render.dots import DotRenderer, _to_surface, cell_index, dot_mask, dot_offsets
 from dotscape.render.shape import Shape
 from dotscape.scenes.base import Look, Scene
 
@@ -157,6 +158,112 @@ def test_gap_keeps_a_dim_floor_between_dots():
     out = renderer.render(white)
     assert out.max() == 255
     assert 105 <= out.min() <= 108  # 0.42 * 255, give or take a rounding step
+
+
+# ---- the dot renderer keeps its pixels ---------------------------------------------------
+class ReferenceDotRenderer(DotRenderer):
+    """The renderer as it was before it gathered straight into a surface.
+
+    Its pixels are the contract: a faster renderer must make exactly these.
+    """
+
+    def _mask(self, size):
+        if size not in self._masks:
+            grey = (dot_mask(size, self.pitch, *self.shape) * 255 + 0.5).astype(np.uint8)
+            rgb = np.stack([grey] * 3, axis=-1).swapaxes(0, 1)
+            self._masks[size] = pygame.surfarray.make_surface(rgb)
+        return self._masks[size]
+
+    def _upscale(self, img, size):
+        h, w, _ = img.shape
+        if float(self.pitch).is_integer():
+            return pygame.transform.scale(_to_surface(img), size)
+        lo = (np.clip(img, 0.0, 1.0) * 255.0 + 0.5).astype(np.uint8)
+        big = lo[cell_index(size[1], h, self.pitch)][:, cell_index(size[0], w, self.pitch)]
+        return pygame.surfarray.make_surface(big.swapaxes(0, 1))
+
+    def render_surface(self, img):
+        h, w, _ = img.shape
+        size = self.size_for(w, h)
+        dots = self._upscale(img, size)
+        dots.blit(self._mask(size), (0, 0), special_flags=pygame.BLEND_MULT)
+        if self.haze or self.bloom:
+            bright = np.clip(img - 0.62, 0.0, None)
+            light = box_blur(img, 1) * self.haze + box_blur(bright, 3) * (self.bloom * 2.5)
+            dots.blit(
+                pygame.transform.smoothscale(_to_surface(light), size),
+                (0, 0),
+                special_flags=pygame.BLEND_ADD,
+            )
+        return dots
+
+
+LOOKS = [  # pitch, haze, bloom, inner, outer, gap
+    (6.0, 0.16, 0.55, 0.345, 0.495, 0.0),  # the defaults, at a whole pitch
+    (720 / 135, 0.0, 0.3, 0.36, 0.64, 0.42),  # the lakeside look
+    (720 / 135, 0.16, 0.55, 0.36, 0.64, 0.42),
+    (4.5, 0.2, 0.4, 0.3, 0.5, 0.1),
+    (2.4, 0.0, 0.0, 0.345, 0.495, 0.0),  # no light between or around the dots
+    (2.0, 0.1, 0.0, 0.3, 0.5, 0.0),
+]
+
+
+@pytest.mark.parametrize("look", LOOKS)
+def test_dot_renderer_makes_the_pixels_of_the_reference_renderer(look):
+    # Arrange: one renderer of each kind, fed several sizes (its caches must not leak between
+    # frames) of noise that reaches past 0 and 1 on both sides
+    renderer, reference = DotRenderer(*look), ReferenceDotRenderer(*look)
+    rng = np.random.default_rng(5)
+
+    for rows, columns in ((30, 20), (9, 14), (30, 20), (31, 21)):
+        img = rng.random((rows, columns, 3), dtype=np.float32) * 1.3 - 0.15
+
+        # Act, Assert
+        assert np.array_equal(renderer.render(img), reference.render(img))
+
+
+@pytest.mark.parametrize(
+    ("canvas", "look"),
+    [  # canvas (columns, rows); look (pitch, haze, bloom, inner, outer, gap)
+        # For each canvas width, the smallest whole pitch at which pygame's scaler and the gather
+        # of ``cell_index`` put some cell edges a pixel apart. A gap of 1 lights every screen
+        # pixel with the colour of its cell, so that nothing hides the difference.
+        ((4, 3), (113.0, 0.0, 0.0, 0.345, 0.495, 1.0)),
+        ((8, 6), (88.0, 0.0, 0.0, 0.345, 0.495, 1.0)),
+        ((12, 9), (58.0, 0.0, 0.0, 0.345, 0.495, 1.0)),
+        ((53, 37), (29.0, 0.0, 0.0, 0.345, 0.495, 1.0)),
+        # the lakeside's own canvas with the default look, as ``--cell 18`` draws it
+        ((135, 162), (18.0, 0.16, 0.55, 0.345, 0.495, 0.0)),
+    ],
+)
+def test_dot_renderer_scales_a_large_whole_pitch_as_the_reference_renderer_does(canvas, look):
+    # Arrange
+    columns, rows = canvas
+    img = np.random.default_rng(columns).random((rows, columns, 3), dtype=np.float32)
+
+    # Act
+    out = DotRenderer(*look).render(img)
+
+    # Assert
+    assert np.array_equal(out, ReferenceDotRenderer(*look).render(img))
+
+
+def test_dot_renderer_hands_out_a_new_surface_every_time():
+    renderer = DotRenderer(cell=4.5, haze=0.0, bloom=0.0)
+    first = renderer.render_surface(np.full((6, 8, 3), 0.9, np.float32))
+    picture = pygame.image.tobytes(first, "RGB")
+
+    renderer.render_surface(np.zeros((6, 8, 3), np.float32))
+
+    assert pygame.image.tobytes(first, "RGB") == picture
+
+
+def test_dot_renderer_blends_surfaces_of_one_pixel_format():
+    # a blend between surfaces of different formats takes pygame's slow path
+    renderer = DotRenderer(cell=720 / 135)
+    dots = renderer.render_surface(np.full((9, 7, 3), 0.5, np.float32))
+    assert dots.get_bitsize() == 32
+    assert dots.get_masks() == renderer._mask(dots.get_size()).get_masks()
 
 
 def test_blink_is_lit_for_the_first_half_of_every_second():
