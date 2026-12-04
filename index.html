@@ -189,10 +189,6 @@ footer{margin-top:40px;font-size:15px;color:var(--mut)}
       <p class="note">Opens the lakeside in its own window. It needs uv, which also fetches Python 3.12 if you do not have it.</p>
 
       <div class="qa">
-        <section id="watch">
-          <h2>Where can I watch a relaxing animated ASCII landscape?</h2>
-          <p>Right here: the lakeside on this page is a 21-second loop that repeats without end. In summer the willow is full and the lake glitters; in autumn the leaves turn orange and fall; in winter snow settles on the meadow, then thaws into summer again. To keep it running on your desktop, run the command above or loop the MP4.</p>
-        </section>
         <section id="ascii">
           <h2>Is this ASCII art?</h2>
           <p>Not strictly. It is dot-matrix art: the scene is computed on a grid of 135 × 162 cells, like a screen of text, and each cell is drawn as a round, glowing dot instead of a character. Drawn with characters instead, the winter frame looks like this:</p>
@@ -245,15 +241,11 @@ footer{margin-top:40px;font-size:15px;color:var(--mut)}
         </section>
         <section id="seasons">
           <h2>What happens in the 21-second loop?</h2>
-          <p>Each season lasts seven seconds: summer from 0 to 7 s, autumn from 7 to 14 s and winter from 14 to 21 s. The leaves turn and fall in autumn, snow settles and thaws in winter, and the swing keeps moving all year. The caption at the bottom names the season and counts things such as the leaves in the air.</p>
+          <p>Each season lasts seven seconds: summer from 0 to 7 s, autumn from 7 to 14 s and winter from 14 to 21 s. In summer the willow is full and the lake glitters; in autumn the leaves turn orange and fall; in winter snow settles on the meadow, then thaws into summer again. The swing keeps moving all year, and the caption at the bottom names the season and counts things such as the leaves in the air.</p>
         </section>
         <section id="how">
           <h2>How does it work?</h2>
           <p>Python and numpy compute every frame from scratch, and a renderer draws each of the 21,870 cells as a round, glowing dot. A 21-second clock drives keyframed tracks for the light, the water and the swing, and maps stored as rows of letters in the source decide where leaves fall and snow settles. Nothing is drawn from images or video, and every moment of the loop renders the same live and in the exported MP4.</p>
-        </section>
-        <section id="open-source">
-          <h2>Is there an open-source project that makes animations like this?</h2>
-          <p>Yes: ascii-graphics is MIT-licensed Python on GitHub. A scene is a class whose <code>draw(t)</code> method returns a small RGB image for time t; the renderer turns every pixel into a glowing dot, and ffmpeg exports a seamless MP4 loop.</p>
         </section>
         <section id="run-it">
           <h2>How do I run it?</h2>
