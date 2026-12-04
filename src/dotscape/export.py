@@ -56,7 +56,7 @@ def render_video(
     try:
         for i in range(frames):
             surf = comp.frame(start + i / fps)
-            proc.stdin.write(Compositor.to_array(surf).tobytes())
+            proc.stdin.write(pygame.image.tobytes(surf, "RGB"))
             if progress:
                 progress(i + 1, frames)
         proc.stdin.close()
