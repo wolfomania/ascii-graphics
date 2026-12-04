@@ -9,6 +9,8 @@ and snow: summer sun and snow times from 2x2-dot patch maps, with noise for blad
 
 from __future__ import annotations
 
+import copy
+
 import numpy as np
 
 from ..cells import lookup, polygon, rank
@@ -104,6 +106,7 @@ class Grass:
             self.rows(rows, BANK_TOP) / 35 for rows in (GRASS_SUMMER, GRASS_BARE, GRASS_WINTER)
         )
         self.turns = TURNS_FROM + self.rows(GRASS_TURNS, BANK_TOP) * TICK
+        self._low: Grass | None = None  # the meadow cut to its rows, made on the first draw
 
     def rows(self, rows: tuple[str, ...], top: int = TOP) -> np.ndarray:
         """A letter map laid on a frame-sized array of zeros, its first row at row ``top``."""
@@ -196,11 +199,31 @@ class Grass:
         grass = green + (gold - green) * turned
         return grass * (1.0 + (GRASS_COLD - 1.0) * keyed(t, GRASS_DIM))
 
+    def cut(self, top: int) -> Grass:
+        """A copy of the meadow that holds only the rows from ``top`` down.
+
+        It paints an image of those rows: every field the size of the canvas is cut to match.
+        """
+        part = copy.copy(self)
+        for name, field in vars(self).items():
+            if isinstance(field, np.ndarray) and field.shape[:2] == self.x.shape:
+                setattr(part, name, field[top:])
+        return part
+
     def draw(self, img: np.ndarray, t: float, turned: float) -> np.ndarray:
         """The meadow and the near bank over ``img`` at ``t``.
 
-        ``turned`` is how far the grass has turned from green (0) to gold (1).
+        ``turned`` is how far the grass has turned from green (0) to gold (1). No grass grows
+        above ``BANK_TOP``, so only the rows from there down are worked out.
         """
+        if self._low is None:
+            self._low = self.cut(BANK_TOP)
+        out = img.astype(F32)
+        out[BANK_TOP:] = self._low.paint(img[BANK_TOP:], t, turned)
+        return out
+
+    def paint(self, img: np.ndarray, t: float, turned: float) -> np.ndarray:
+        """``draw`` for an image of exactly the rows this meadow holds."""
         reach = float(curve(t, SHADE))
         keep = np.clip((reach - self.core) / 0.04 + 0.5, 0.0, 1.0)
         sunlit = 1.0 - (1.0 - self.sunlit) * keep

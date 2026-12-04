@@ -304,6 +304,12 @@ class Lakeside(Scene):
         # meadow tufts cover the trunk's foot, more of them lower down
         chance = np.interp(y, (ROOTS - 4, ROOTS - 3, ROOTS - 2, ROOTS - 1), (0.0, 0.1, 0.3, 0.65))
         self.foot = self.trunk & (value2(x * 0.4, y * 0.6, self.seed + 23) > 1 - chance)
+        # where each layer lies, as (rows, columns): a frame blends only those dots
+        self.trunk_at = np.nonzero(self.trunk)
+        self.foot_at = np.nonzero(self.foot)
+        self.wood_at = np.nonzero((self.wood_mix > 0) | (self.fine > 0))
+        self.cap_at = np.nonzero(self.snow_cap)
+        self.front_at = np.nonzero(self.wood_front)
         return limbs, twigs
 
     def hang_strands(self):
@@ -445,19 +451,27 @@ class Lakeside(Scene):
         return self.grass.draw(img, t, keyed(t, TURN))
 
     def tree(self, img: np.ndarray, t: float) -> np.ndarray:
-        img = np.where(self.trunk[..., None], self.bark, img)
-        img = np.where(self.foot[..., None], img[ROOTS], img)  # meadow over the trunk's foot
+        img = img.copy()
+        img[self.trunk_at] = self.bark[self.trunk_at]
+        img[self.foot_at] = img[ROOTS, self.foot_at[1]]  # meadow over the trunk's foot
         img = self.fronds(img, t)
-        tint = self.tone(WOOD)
-        img = img + (tint * self.wood_tone[..., None] - img) * self.wood_seen(t)[..., None]
+        rows, cols = self.wood_at
+        splat(img, cols, rows, self.wood_colour(self.wood_at), self.wood_seen(t))
         snowy = keyed(t, SNOW) * 0.14
         if snowy > 0:  # faint snow along the top of each limb
-            img = img + (SNOWY - img) * self.snow_cap[..., None] * snowy
+            at = self.cap_at
+            was = img[at]
+            img[at] = was + (SNOWY - was) * self.snow_cap[at][:, None] * snowy
         return img
 
+    def wood_colour(self, at: tuple[np.ndarray, np.ndarray]) -> np.ndarray:
+        """The colour of the wood at the dots ``at``, in this season's light."""
+        return self.tone(WOOD) * self.wood_tone[at][:, None]
+
     def wood_seen(self, t: float) -> np.ndarray:
-        """How much of the sky the limbs and twigs hide at ``t``."""
-        return np.maximum(self.wood_mix, self.fine * float(curve(t, FINE)))
+        """How much of the sky the limbs and twigs hide at ``t``, at each dot of ``wood_at``."""
+        at = self.wood_at
+        return np.maximum(self.wood_mix[at], self.fine[at] * float(curve(t, FINE)))
 
     def fronds(self, img: np.ndarray, t: float) -> np.ndarray:
         f = self.frond
@@ -515,21 +529,23 @@ class Lakeside(Scene):
         return img, on
 
     def wood_over_leaves(self, img: np.ndarray) -> np.ndarray:
-        tint = self.tone(WOOD) * self.wood_tone[..., None]
-        return img + (tint - img) * self.wood_front[..., None]
+        rows, cols = self.front_at
+        img = img.copy()
+        splat(img, cols, rows, self.wood_colour(self.front_at), self.wood_front[self.front_at])
+        return img
 
     def limbs_through_leaves(self, img: np.ndarray, t: float, foliage: float, leafy: np.ndarray):
         # as the leaves thin, limbs and twigs show through wherever no clump hangs in front,
         # as they do where bare
         bare = np.clip((0.97 - foliage) / 0.45, 0.0, 1.0)
         if bare > 0:
-            wood = self.wood_seen(t) * (leafy & (self.front < bare))
-            tint = self.tone(WOOD) * self.wood_tone[..., None]
-            img = img + (tint - img) * wood[..., None]
+            at = self.wood_at
+            wood = self.wood_seen(t) * (leafy[at] & (self.front[at] < bare))
+            img = img.copy()
+            splat(img, at[1], at[0], self.wood_colour(at), wood)
         return img
 
     def swing(self, img: np.ndarray, t: float) -> np.ndarray:
-        x, y = self.XX, self.YY
         sx, sy, half = SEAT
         angle = math.radians(swing_angle(t))
         reach = sy - (ROPES[0][1] + ROPES[1][1]) / 2
@@ -549,24 +565,34 @@ class Lakeside(Scene):
             legs = np.ones(int(left.sum()), F32), np.full(int(right.sum()), far_leg, F32)
             shade = np.concatenate([shade[strand], *legs])[:, None]
             img[rows, cols] += (ROPE * shade - img[rows, cols]) * ROPE_HIDES
+        # the seat, its shadow and its snow all lie in a window, which is all that is worked out
+        top, bottom, start, fade, end = SEAT_SHADOW
+        window = (
+            slice(int(min(cy - 1, top)), int(max(cy + 3, bottom + 1))),
+            slice(
+                max(math.floor(min(cx - half, cx + start)) - 1, 0),
+                min(math.ceil(max(cx + half, cx + end)) + 2, W),
+            ),
+        )
+        x, y, land = self.XX[window], self.YY[window], self.land[window]
         seat = (np.abs(x - cx) <= half + 0.01) & (y >= cy) & (y < cy + 3)
         face = np.select([y == cy, y == cy + 1], [0, 1], 2)
         snow = keyed(t, SNOW)
         planks = np.stack(PLANK) + (np.stack(PLANK_FROST) - np.stack(PLANK)) * snow
-        img = np.where(seat[..., None], planks[face], img)
+        part = np.where(seat[..., None], planks[face], img[window])
         # the seat's shadow on the meadow, from the seat's middle: sharp on the left, fading
         # out on the right
-        top, bottom, start, fade, end = SEAT_SHADOW
         across = np.clip(x - (cx + start), 0.0, 1.0)
         across = across * np.clip((cx + end - x) / (end - fade), 0.0, 1.0)
-        shadow = across * ((y >= top) & (y <= bottom) & self.land)
+        shadow = across * ((y >= top) & (y <= bottom) & land)
         cover = self.grass.snow_cover(t)
-        snowy = 0.0 if cover is None else cover[..., None]
+        snowy = 0.0 if cover is None else cover[window][..., None]
         dim = SEAT_DIM[0] + (SEAT_DIM[1] - SEAT_DIM[0]) * snowy
-        img = img * (1.0 - (1.0 - dim) * shadow[..., None])
+        part = part * (1.0 - (1.0 - dim) * shadow[..., None])
         if snow > 0:
             cap = ((np.abs(x - cx) <= half - 0.5) & (y == cy - 1)).astype(F32)
-            img = img + (SEAT_SNOW - img) * (cap * snow)[..., None]
+            part = part + (SEAT_SNOW - part) * (cap * snow)[..., None]
+        img[window] = part
         return img
 
     def fish(self, img: np.ndarray, t: float) -> np.ndarray:
