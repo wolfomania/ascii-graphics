@@ -6,7 +6,7 @@ ascii-graphics draws procedural dot-matrix scenes in Python 3.12+ with numpy and
 
 - `uv run dotscape` plays the default scene, `lakeside`, in a window.
 - `uv run dotscape --scene <name> still out.png --t 8` saves the frame at 8 seconds.
-- `uv run dotscape --scene <name> render out.mp4` exports one loop at 30 fps and needs ffmpeg. Put `--shape round` before `render` to fade the corners.
+- `uv run dotscape --scene <name> render out.mp4` exports one loop at 30 fps and needs ffmpeg. Put `--shape round` before `render` to fade the corners. A clip of 60 frames or more renders on up to 4 processes, which rebuild the scene from its name and seed; `--workers 1` keeps it to one.
 - `uv run pytest` runs the tests, and `uv run ruff check` lints.
 
 ## Scene contract

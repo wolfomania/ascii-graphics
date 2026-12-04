@@ -48,6 +48,13 @@ def build_parser() -> argparse.ArgumentParser:
     video.add_argument("--seconds", type=float, default=0.0, help="0 = one full loop")
     video.add_argument("--fps", type=int, default=30)
     video.add_argument("--start", type=float, default=0.0)
+    video.add_argument(
+        "--workers",
+        type=int,
+        default=0,
+        help="processes that render frames; 0 = up to 4 for a clip of 60 frames or more, "
+        "1 = this process alone",
+    )
 
     still = sub.add_parser("still", help="save one frame as PNG")
     still.add_argument("output", type=Path)
@@ -70,12 +77,17 @@ def make_compositor(args: argparse.Namespace) -> Compositor:
 
 
 def cmd_render(args: argparse.Namespace) -> int:
-    from .export import render_video, video_size
+    from .export import processors, render_video, video_size
 
     if args.fps < 1:
         raise SystemExit("--fps must be at least 1")
     if args.seconds < 0:
         raise SystemExit("--seconds must not be negative")
+    if args.workers < 0:
+        raise SystemExit("--workers must not be negative")
+    cores = processors()
+    if args.workers > cores:
+        raise SystemExit(f"--workers must be at most {cores}, the number of processors here")
     init_pygame(headless=True)
     comp = make_compositor(args)
     seconds = args.seconds or comp.scene.loop or 10.0
@@ -84,7 +96,8 @@ def cmd_render(args: argparse.Namespace) -> int:
         if done % args.fps == 0 or done == total:
             print(f"\r{done}/{total} frames", end="", file=sys.stderr, flush=True)
 
-    frames = render_video(comp, args.output, seconds, args.fps, args.start, progress)
+    workers = args.workers or None  # None: the clip's length decides
+    frames = render_video(comp, args.output, seconds, args.fps, args.start, progress, workers)
     w, h = video_size(comp.size)
     print(f"\nwrote {args.output} ({frames} frames, {w}x{h})")
     return 0

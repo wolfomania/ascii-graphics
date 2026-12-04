@@ -1,9 +1,11 @@
+import os
 import shutil
 import subprocess
 
 import pygame
 import pytest
 
+from dotscape import export
 from dotscape.cli import build_parser, main
 
 
@@ -17,6 +19,35 @@ def test_parser_leaves_the_look_to_the_scene_by_default():
     assert args.cell is None and args.handle is None
     assert (args.shape, args.background) == ("square", "#000000")
     assert (args.corner, args.feather) == (0.16, 30.0)
+
+
+def test_parser_reads_the_number_of_workers_of_a_render():
+    args = build_parser().parse_args(["render", "x.mp4"])
+    assert args.workers == 0
+    assert build_parser().parse_args(["render", "x.mp4", "--workers", "3"]).workers == 3
+
+
+@pytest.mark.parametrize(
+    ("option", "asked"), [([], None), (["--workers", "1"], 1), (["--workers", "3"], 3)]
+)
+def test_render_leaves_the_number_of_workers_to_the_clip_unless_it_is_named(
+    monkeypatch, tmp_path, option, asked
+):
+    # Arrange: a render that records the number of workers it is asked for
+    seen = []
+
+    def render_video(comp, path, seconds, fps, start, progress, workers):
+        seen.append(workers)
+        return 1
+
+    monkeypatch.setattr(export, "render_video", render_video)
+    monkeypatch.setattr(os, "cpu_count", lambda: 8)
+
+    # Act
+    assert main(["render", str(tmp_path / "x.mp4"), *option]) == 0
+
+    # Assert: no number given means None, which is the clip's length deciding
+    assert seen == [asked]
 
 
 def test_parser_reads_a_fractional_cell_and_the_shape_options():
@@ -80,10 +111,35 @@ def test_render_writes_a_round_lakeside_clip_at_the_scene_pitch(tmp_path):
     assert _probe(out) == "720,864,2"
 
 
-@pytest.mark.parametrize("bad", [["--fps", "0"], ["--seconds", "-1"]])
+@pytest.mark.skipif(shutil.which("ffprobe") is None, reason="needs ffmpeg")
+def test_render_with_worker_processes_writes_the_same_clip(tmp_path):
+    # Arrange
+    alone, together = tmp_path / "alone.mp4", tmp_path / "together.mp4"
+    argv = ["--cell", "2", "render", "{}", "--seconds", "0.5", "--fps", "10"]
+
+    # Act
+    assert main([a.format(alone) for a in argv] + ["--workers", "1"]) == 0
+    assert main([a.format(together) for a in argv] + ["--workers", "2"]) == 0
+
+    # Assert: the same bytes, not only the same size
+    assert _probe(together) == "270,324,5"
+    assert together.read_bytes() == alone.read_bytes()
+
+
+@pytest.mark.parametrize("bad", [["--fps", "0"], ["--seconds", "-1"], ["--workers", "-1"]])
 def test_render_rejects_bad_numbers(tmp_path, bad):
     with pytest.raises(SystemExit):
         main(["render", str(tmp_path / "x.mp4"), *bad])
+
+
+def test_render_rejects_more_workers_than_the_machine_has_processors(monkeypatch, tmp_path):
+    monkeypatch.setattr(os, "cpu_count", lambda: 2)
+
+    with pytest.raises(SystemExit) as exit_info:
+        main(["render", str(tmp_path / "x.mp4"), "--seconds", "0.1", "--workers", "3"])
+
+    assert "at most 2" in str(exit_info.value.code)
+    assert list(tmp_path.iterdir()) == []
 
 
 @pytest.mark.parametrize(
@@ -148,6 +204,15 @@ def test_render_drops_the_last_column_of_an_odd_width_frame(tmp_path, capsys):
     assert main([*argv, "--seconds", "0.2", "--fps", "10"]) == 0
     assert _probe(out) == "404,486,2"
     assert "404x486" in capsys.readouterr().out
+
+
+def test_help_describes_when_the_render_uses_worker_processes(capsys):
+    from dotscape.export import MAX_WORKERS, PARALLEL_FROM
+
+    with pytest.raises(SystemExit):
+        build_parser().parse_args(["render", "--help"])
+    text = " ".join(capsys.readouterr().out.split())
+    assert f"0 = up to {MAX_WORKERS} for a clip of {PARALLEL_FROM} frames or more" in text
 
 
 def test_help_describes_the_round_corner_options(capsys):
