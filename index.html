@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ascii-graphics: a relaxing animated ASCII landscape in dot-matrix generative art</title>
-<meta name="description" content="Watch a chill, looping ASCII-style landscape: a willow, a swing and a lake drawn in 21,870 glowing dots, passing through summer, autumn, winter and spring every 28 seconds. Open-source Python, MIT license.">
+<meta name="description" content="A looping ASCII-style landscape in 21,870 glowing dots: a willow, a swing and a lake through four seasons every 28 seconds. Open-source Python, MIT license.">
 <link rel="canonical" href="https://wolfomania.github.io/ascii-graphics/">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preload" as="image" href="poster.jpg" fetchpriority="high">
@@ -37,7 +37,8 @@
       "name": "ascii-graphics: a relaxing animated ASCII landscape in dot-matrix generative art",
       "inLanguage": "en",
       "mainEntity": {"@id": "https://wolfomania.github.io/ascii-graphics/#video"},
-      "about": {"@id": "https://wolfomania.github.io/ascii-graphics/#code"}
+      "about": {"@id": "https://wolfomania.github.io/ascii-graphics/#code"},
+      "relatedLink": ["https://wolfomania.github.io/ascii-graphics/ascii-art-python/", "https://wolfomania.github.io/ascii-graphics/ascii-space/", "https://wolfomania.github.io/ascii-graphics/generative-art-python/"]
     },
     {
       "@type": "VideoObject",
@@ -63,6 +64,7 @@
       "codeRepository": "https://github.com/wolfomania/ascii-graphics",
       "programmingLanguage": "Python",
       "runtimePlatform": "Python 3.12+",
+      "keywords": "dot-matrix art, generative art, procedural animation, creative coding, ASCII-style art, seamless loop, Python, numpy",
       "license": "https://opensource.org/licenses/MIT",
       "author": {"@type": "Person", "name": "wolfomania", "url": "https://github.com/wolfomania"}
     }
@@ -134,6 +136,24 @@ textarea{width:100%;min-height:17em;resize:vertical;font-size:14px;line-height:1
 .agent .actions{margin-top:12px}
 .open{margin:12px 0 0;font-size:15px;color:var(--mut)}
 .open a{color:var(--ink);font-weight:500}
+.qa ul{margin:10px 0 0;padding-left:1.25em}
+.qa li+li{margin-top:6px}
+.qa .snippet+p{margin-top:12px}
+.snippet{margin:12px 0 0;padding:14px 16px;background:var(--panel);border-radius:10px;overflow-x:auto;font-size:13px;line-height:1.5}
+.snippet code{padding:0;background:none;font-size:inherit;overflow-wrap:normal}
+.more p code,.more li code{white-space:nowrap}
+.more code.path{white-space:normal}
+.snippet:focus-visible,.more summary:focus-visible{outline:2px solid var(--autumn);outline-offset:2px}
+.more{margin-top:44px;border-top:1px solid var(--ink);border-bottom:1px solid var(--rule)}
+.more summary{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:20px 0;cursor:pointer;list-style:none}
+.more summary::-webkit-details-marker{display:none}
+.more-title{display:block;font-size:20px;line-height:1.3;font-weight:600;letter-spacing:-.005em}
+.more-hint{display:block;margin-top:2px;font-size:15px;line-height:1.45;color:var(--mut)}
+.more summary::after{content:"";flex:none;width:30px;height:30px;border:1px solid var(--ink);border-radius:50%;color:var(--ink);background:linear-gradient(currentColor,currentColor) center/12px 1.5px no-repeat,linear-gradient(currentColor,currentColor) center/1.5px 12px no-repeat}
+.more summary:hover::after{background-color:var(--panel)}
+.more[open] summary::after{color:var(--wall);background:linear-gradient(currentColor,currentColor) center/12px 1.5px no-repeat var(--ink)}
+.more .qa{margin-top:0;border-top:1px solid var(--rule)}
+.more .qa section:last-child{border-bottom:0}
 footer{margin-top:40px;font-size:15px;color:var(--mut)}
 @media(max-width:360px){.year{gap:10px 8px}.toggle{grid-column:1/-1;justify-self:end}}
 @media(min-width:900px){
@@ -145,6 +165,11 @@ footer{margin-top:40px;font-size:15px;color:var(--mut)}
   .mark{font-size:clamp(40px,5.2vw,72px)}
 }
 @media(prefers-reduced-motion:reduce){.btn,.tab{transition:none}}
+@media(prefers-reduced-motion:no-preference){@supports selector(::details-content){
+  .more{interpolate-size:allow-keywords}
+  .more::details-content{height:0;overflow:clip;transition:height .3s ease,content-visibility .3s allow-discrete}
+  .more[open]::details-content{height:auto}
+}}
 </style>
 <!-- PostHog web analytics (EU cloud), sent through a relay at p.wolfomania.com under neutral paths and file names, so ad-blocker rules keyed on PostHog's own paths and file names do not match. The project token is a public, write-only key that is meant to be in the page source. -->
 <script>
@@ -168,7 +193,7 @@ footer{margin-top:40px;font-size:15px;color:var(--mut)}
 <main class="page">
   <header class="intro">
     <div class="inner">
-      <h1><span class="mark">ascii-graphics</span>A relaxing animated ASCII landscape in dot-matrix generative art</h1>
+      <h1><span class="mark">ascii-graphics</span> A relaxing animated ASCII landscape in dot-matrix generative art</h1>
       <p class="lead">ascii-graphics is a chill, looping lakeside drawn in glowing dots: a willow leans over a lake with a swing on its low limb, and summer, autumn, winter and spring pass every 28 seconds. Its open-source Python app, dotscape, computes every frame as 21,870 dots on a 135 × 162 grid.</p>
     </div>
   </header>
@@ -287,7 +312,127 @@ footer{margin-top:40px;font-size:15px;color:var(--mut)}
         <p class="open">Or open it in <a id="open-claude" href="#agent" data-cta="open_claude_code">Claude Code</a>, <a id="open-codex" href="#agent" data-cta="open_codex">Codex</a> or <a id="open-grok" href="#agent" target="_blank" rel="noopener" data-cta="open_grok_build">Grok Build</a>. The app opens with the prompt filled in, and nothing runs until you send it.</p>
       </section>
 
+      <details class="more" id="more">
+        <summary data-cta="more_questions">
+          <span class="more-text">
+            <span class="more-title">More questions and answers</span>
+            <span class="more-hint">ASCII art, animation and fonts, the ASCII space, dot-matrix, pixel and generative art, loops, export, speed and license</span>
+          </span>
+        </summary>
+        <div class="qa">
+          <section id="what-is-ascii-art">
+            <h2>What is ASCII art?</h2>
+            <p>ASCII art is a picture pieced together from the 95 printable characters of the ASCII standard, usually shown in a fixed-width font. The term is also used loosely for any text-based visual art (<a href="https://en.wikipedia.org/wiki/ASCII_art">Wikipedia</a>). The lakeside on this page is drawn with dots, so it is not ASCII art in the strict sense, but <a href="ascii-art-python/" data-cta="guide_ascii_art_python">the guide to ASCII art in Python</a> converts the same scene to characters and plays it as a text animation.</p>
+          </section>
+          <section id="ascii-art-font">
+            <h2>What font is used for ASCII art?</h2>
+            <p>ASCII art needs a fixed-width (monospace) font such as Courier or Consolas, in which every character, including the space, is one cell wide (<a href="https://en.wikipedia.org/wiki/ASCII_art">Wikipedia</a>). In a proportional font a space is narrower than most letters and the columns drift. On a web page, put the art in a <code>pre</code> element so that spaces and line breaks are kept; <a href="ascii-space/" data-cta="guide_ascii_space">the ASCII space page</a> explains what else collapses them.</p>
+          </section>
+          <section id="how-to-make-ascii-art">
+            <h2>How do I make ASCII art in Python, in a terminal or by hand?</h2>
+            <p>By hand, type it in a text editor with a fixed-width font. With code, map the brightness of each pixel to a character from a ramp such as <code>.:-=+*#%@</code>, then print the result in a terminal or put it in a <code>pre</code> element on a web page; <a href="ascii-art-python/" data-cta="guide_ascii_art_python">the Python guide</a> does this in 46 lines of numpy. From a picture you can also use a converter such as <a href="https://github.com/TheZoraiz/ascii-image-converter">ascii-image-converter</a>, <a href="https://github.com/hpjansson/chafa">Chafa</a> or <a href="https://github.com/Talinx/jp2a">jp2a</a>. From text, <a href="https://en.wikipedia.org/wiki/FIGlet">FIGlet</a> and <a href="https://patorjk.com/software/taag/">TAAG</a> (Text to ASCII Art Generator) turn words into large banner letters.</p>
+          </section>
+          <section id="ascii-animation">
+            <h2>How do I make an ASCII animation in Python or in a terminal?</h2>
+            <p>An ASCII animation is a list of ASCII art frames shown one after another. In a terminal, move the cursor to the top left (<code>ESC [ H</code>) before printing each frame. On a web page, replace the text of a <code>pre</code> element on a timer. <a href="ascii-art-python/" data-cta="guide_ascii_art_python">The guide</a> has both, and a 224-frame, 28-second ASCII animation of this lakeside that plays in the browser and downloads as a plain text file.</p>
+          </section>
+          <section id="ascii-space">
+            <h2>What is the ASCII space character, and what is its code?</h2>
+            <p>The space (SP) is ASCII code 32: 0x20 in hexadecimal, 40 in octal and U+0020 in Unicode. <a href="https://www.rfc-editor.org/rfc/rfc20">RFC 20</a> defines it as “a normally non-printing graphic character used to separate words”. In ASCII art it is the blank cell, the darkest value when light characters are printed on a dark screen. <a href="ascii-space/" data-cta="guide_ascii_space">The ASCII space page</a> lists its codes in common languages, compares it with the no-break, en, em, thin, zero width and ideographic spaces, and explains why art breaks when spaces collapse.</p>
+          </section>
+          <section id="printable-characters">
+            <h2>How many ASCII characters are there, and which are printable?</h2>
+            <p>ASCII has 128 codes: 33 control codes (0 to 31 and 127) and 95 printable characters (32 to 126). The printable set is the space, the digits 0 to 9, the letters A to Z and a to z, and these 32 punctuation marks and symbols: <code class="path">!"#$%&amp;'()*+,-./:;&lt;=&gt;?@[\]^_`{|}~</code>. Codes above 127, such as those of IBM code page 437, belong to extended 8-bit sets and are not ASCII.</p>
+          </section>
+          <section id="ascii-vs-ansi">
+            <h2>What is the difference between ASCII art, ANSI art and Unicode art?</h2>
+            <p>ASCII art uses only the 95 printable ASCII characters. <a href="https://en.wikipedia.org/wiki/ANSI_art">ANSI art</a> was widely used on bulletin board systems. It draws on the 256 characters of IBM code page 437, which include block and shade characters, and adds escape sequences that set the text color. Unicode art takes coarse pixels from the <a href="https://en.wikipedia.org/wiki/Block_Elements">Block Elements</a> block (32 characters) and the <a href="https://en.wikipedia.org/wiki/Braille_Patterns">Braille Patterns</a> block (256 characters, each a pattern of up to 8 dots). <a href="https://en.wikipedia.org/wiki/PETSCII">PETSCII</a> is the character set of Commodore’s 8-bit home computers and has graphic symbols of its own.</p>
+          </section>
+          <section id="ascii-tools">
+            <h2>Where can I find ASCII art to copy and paste, and which generators and tools are worth knowing?</h2>
+            <p>Archives: <a href="https://www.asciiart.eu/">ASCII Art Archive</a>, which sorts its art by topic such as animals, nature and cartoons, and <a href="https://16colo.rs/">16colors</a>, an archive of ANSI and ASCII art packs. Text banners: FIGlet and TAAG. Image converters: ascii-image-converter, Chafa and jp2a. Editor and animation: <a href="https://github.com/durdraw/durdraw">Durdraw</a>, an ASCII and ANSI art editor for the terminal, and <a href="https://github.com/peterbrittain/asciimatics">asciimatics</a>, a Python package for text interfaces and ASCII art animations. A curated list: <a href="https://github.com/90dy/awesome-ascii">awesome-ascii</a>. <a href="ascii-art-python/#tools" data-cta="guide_ascii_art_python">The guide</a> says what each one does.</p>
+          </section>
+          <section id="not-a-converter">
+            <h2>Is ascii-graphics a video-to-ASCII or image-to-ASCII converter?</h2>
+            <p>No. A converter turns an existing image or video into characters. ascii-graphics has no source footage: Python code draws the lakeside, so it renders at any dot size and frame rate and loops exactly. To turn a picture into text, use a converter such as ascii-image-converter or Chafa, or the script in <a href="ascii-art-python/" data-cta="guide_ascii_art_python">the Python guide</a>. For a video, extract the frames (for example with ffmpeg), convert each one and play the list with the terminal player from <a href="ascii-art-python/#terminal" data-cta="guide_ascii_art_python">the guide</a>.</p>
+          </section>
+          <section id="dot-matrix-art">
+            <h2>What is dot-matrix art?</h2>
+            <p>A dot matrix is a two-dimensional patterned array used to represent characters, symbols and images; phones, televisions and printers use dot matrices to show information (<a href="https://en.wikipedia.org/wiki/Dot_matrix">Wikipedia</a>). Dot-matrix art draws a picture on such a grid. Searches for “dot matrix art” mostly turn up dot-matrix printers and art printed on them; here the dots are drawn on a screen. A function of the time in seconds sets the color of all 21,870 dots (135 × 162), so no image or video is stored: Python computes each frame. <a href="https://en.wikipedia.org/wiki/Halftone">Halftone</a> is related: it simulates continuous tone with dots that vary in size or spacing.</p>
+          </section>
+          <section id="pixel-art">
+            <h2>What is the difference between ASCII art, pixel art and dot-matrix art?</h2>
+            <p><a href="https://en.wikipedia.org/wiki/Pixel_art">Pixel art</a> is digital art drawn with graphical software in which pixels are the only building block. It is widely associated with the low-resolution graphics of 8-bit and 16-bit era computers, arcade machines and consoles, and of limited displays such as LED displays. ASCII art builds a picture from characters and dot-matrix art from dots. In ascii-graphics the grid is computed, not placed by hand: a scene returns a color for every cell at every moment.</p>
+          </section>
+          <section id="generative-art">
+            <h2>What is generative art, and how does it differ from algorithmic, procedural and computer art?</h2>
+            <p>The terms overlap. <a href="https://en.wikipedia.org/wiki/Generative_art">Generative art</a> is art created with the use of an autonomous system. <a href="https://en.wikipedia.org/wiki/Algorithmic_art">Algorithmic art</a> is art in which the design is generated by an algorithm. <a href="https://en.wikipedia.org/wiki/Procedural_generation">Procedural generation</a> creates data algorithmically instead of manually, in graphics and games. <a href="https://en.wikipedia.org/wiki/Computer_art">Computer art</a> is art in which computers play a role in the production or display of the work. ascii-graphics is generative, algorithmic and procedural in this sense: a program follows rules and computes every frame, and no footage is stored. Generative AI image models are a different thing: ascii-graphics uses no machine learning.</p>
+          </section>
+          <section id="generative-art-python">
+            <h2>How do I make generative art in Python?</h2>
+            <p>Write a function that takes the time and returns an image, and let a renderer show it. A complete scene is 27 lines of numpy: <a href="generative-art-python/" data-cta="guide_generative_art">the guide</a> builds one, makes it loop exactly and exports it as an MP4. Other starting points are <a href="https://pyga.me/docs/">pygame-ce</a>, <a href="https://py5coding.org/">py5</a>, <a href="https://docs.python.org/3/library/turtle.html">turtle</a> from the standard library and, in JavaScript, <a href="https://p5js.org/">p5.js</a>.</p>
+          </section>
+          <section id="creative-coding">
+            <h2>What are creative coding, the demoscene and shader art?</h2>
+            <p><a href="https://en.wikipedia.org/wiki/Creative_coding">Creative coding</a> is programming whose goal is to create something expressive instead of something functional. The <a href="https://en.wikipedia.org/wiki/Demoscene">demoscene</a> is an international computer art subculture that produces demos: self-contained, sometimes extremely small programs that produce audiovisual presentations. Shader art is made of GPU shader programs, and <a href="https://en.wikipedia.org/wiki/Shadertoy">Shadertoy</a> is an online community and tool for creating and sharing shaders through WebGL. ascii-graphics is creative coding in Python, computed on the CPU with numpy.</p>
+          </section>
+          <section id="seamless-loop">
+            <h2>How do I make a seamless looping animation in Python?</h2>
+            <p>A seamless (or perfect) loop is an animation whose last frame leads straight back into its first with no visible jump. To make one, make the picture a pure function of time with a period T. Use the time only through <code>sin</code>, <code>cos</code> or a modulo, with a whole number of cycles per loop, so that the frame at T is exactly the first frame. The lakeside has a period of 28 seconds, and <code>draw(0)</code> equals <code>draw(28)</code> exactly. Its exported MP4 has 840 frames at 30 a second and loops without a jump. What crosses the seam, such as the rainbow that fades in during the first seconds of summer and the butterfly that arrives from spring, is drawn from the same clock. <a href="generative-art-python/#loop" data-cta="guide_generative_art">The generative art guide</a> shows the test.</p>
+          </section>
+          <section id="loop-video-wallpaper">
+            <h2>Can I use it as a looping video, wallpaper or screensaver?</h2>
+            <p>It is not packaged as a screensaver. Download the 6 MB <a href="lakeside.mp4">MP4</a> (720 × 864 pixels, 28 seconds, no sound) and loop it in any player or use it as a video background, or run <code class="path">uvx --from git+https://github.com/wolfomania/ascii-graphics dotscape</code> to play it live in its own window. The loop repeats without a jump.</p>
+          </section>
+          <section id="four-seasons">
+            <h2>What happens in each season of the lakeside animation?</h2>
+            <p>One year takes 28 seconds, and the swing keeps moving through all four seasons.</p>
+            <ul>
+              <li><strong>Summer.</strong> Sunlight falls in shafts through the green willow onto the lake, sparkles glint on the water, a fish leaps and a butterfly crosses the meadow.</li>
+              <li><strong>Autumn.</strong> The leaves turn orange and gold, then fall.</li>
+              <li><strong>Winter.</strong> The branches go bare, the lake and the far hills take a cold tint, and snow falls and settles on the meadow, the branches and the swing seat.</li>
+              <li><strong>Spring.</strong> The thaw spreads from the horizon across the lake and the snow melts. The willow puts out pale yellow-green leaves and cream catkins, flowers open in the meadow, a mother duck leads her ducklings across the lake, and a sun shower ends in a rainbow over the far hills that lasts into the next summer.</li>
+            </ul>
+          </section>
+          <section id="install">
+            <h2>What do I need to install, and does it run on Windows or macOS?</h2>
+            <p>Python 3.12 or newer, numpy and pygame-ce. The uv command above fetches all three for you. Exporting video also needs ffmpeg. Without uv, install from GitHub with pip and run <code>dotscape</code>:</p>
+            <pre class="snippet" tabindex="0"><code>pip install git+https://github.com/wolfomania/ascii-graphics
+dotscape</code></pre>
+            <p>It is developed and tested on Linux. Windows and macOS are untested, although Python, numpy, pygame-ce and ffmpeg all run there.</p>
+          </section>
+          <section id="export">
+            <h2>How do I export a video, a GIF or a WebP?</h2>
+            <p><code>dotscape render</code> writes an H.264 MP4 of one loop at 720 × 864 pixels and 30 frames a second, and needs ffmpeg. <code>--seconds</code>, <code>--fps</code> and <code>--start</code> change the length, the frame rate and the first second, and <code>dotscape still frame.png --t 8</code> saves one frame as a PNG. For a GIF or an animated WebP, convert the MP4 with ffmpeg:</p>
+            <pre class="snippet" tabindex="0"><code>uv run dotscape render lakeside.mp4
+ffmpeg -i lakeside.mp4 -vf "fps=15,scale=360:-1:flags=lanczos" -c:v libwebp_anim -q:v 70 -loop 0 lakeside.webp
+ffmpeg -i lakeside.mp4 -vf "fps=15,scale=360:-1:flags=lanczos,split[a][b];[a]palettegen[p];[b][p]paletteuse" lakeside.gif</code></pre>
+            <p>A GIF of the loop is several times larger than the WebP, so use the MP4 or the WebP where you can.</p>
+          </section>
+          <section id="options">
+            <h2>How do I change the dot size, the shape or the background color?</h2>
+            <p>Put these options before the command:</p>
+            <ul>
+              <li><code>--cell 8</code> sets the dot pitch in screen pixels, at least 2. The lakeside then exports at 1080 × 1296.</li>
+              <li><code>--shape round</code> rounds the picture, and <code>--background "#0b1d26"</code> sets the color its corners fade into: <code>#rrggbb</code>, <code>#rgb</code>, black or white.</li>
+              <li><code>--corner</code> and <code>--feather</code> set the corner radius, from 0 to 0.5 of the shorter side, and the width of the fade in pixels.</li>
+              <li><code>--handle "@you"</code> replaces the <code>@dotscape</code> credit in the caption.</li>
+            </ul>
+            <pre class="snippet" tabindex="0"><code>uv run dotscape --cell 8 --shape round --background "#0b1d26" render loop.mp4</code></pre>
+          </section>
+          <section id="speed">
+            <h2>How fast is it, and does it need a GPU?</h2>
+            <p>It needs no GPU: numpy computes each frame on the CPU, and pygame-ce draws the dots into an ordinary surface. On an 8-core Linux machine a frame takes about 28 ms on average, and exporting the 840 frames of the loop takes about 13 seconds on up to four processes. Exporting needs no display, so it also runs on a server.</p>
+          </section>
+          <section id="license">
+            <h2>What license is it under, and where do I report a problem?</h2>
+            <p>MIT: you may use, copy, modify and distribute the code, including in commercial projects, as long as the copyright and license notice stay with it. The exact terms are in the <a href="https://github.com/wolfomania/ascii-graphics/blob/master/LICENSE">LICENSE file</a>. Report bugs and ask for features in the <a href="https://github.com/wolfomania/ascii-graphics/issues">GitHub issues</a>.</p>
+          </section>
+        </div>
+      </details>
+
       <footer>
+        <p>Guides: <a href="ascii-art-python/" data-cta="guide_ascii_art_python">ASCII art in Python</a>, <a href="ascii-space/" data-cta="guide_ascii_space">the ASCII space character</a> and <a href="generative-art-python/" data-cta="guide_generative_art">generative art in Python</a>.</p>
         <p>Source code, issues and releases are on <a href="https://github.com/wolfomania/ascii-graphics" data-cta="github_footer">GitHub</a>. ascii-graphics is released under the MIT license.</p>
       </footer>
     </div>
@@ -319,7 +464,7 @@ Done when:
 Where: [page, screen or component, and its size]
 
 Context: read its README.md. Pick the lighter of these two options for my stack, and tell me which before you edit anything:
-1. Embed an exported loop as a muted, looping, playsinline video. Export it with \`uvx --from git+${REPO} dotscape --shape round --background "#rrggbb" render loop.mp4\`, using my page colour (720 × 864 pixels, 28 seconds; needs uv and ffmpeg).
+1. Embed an exported loop as a muted, looping, playsinline video. Export it with \`uvx --from git+${REPO} dotscape --shape round --background "#rrggbb" render loop.mp4\`, using my page color (720 × 864 pixels, 28 seconds; needs uv and ffmpeg).
 2. Install the package from Git. dotscape.scenes.get_scene("lakeside").draw(t) returns a (162, 135, 3) float32 RGB canvas, and dotscape.render.compositor.Compositor turns it into dotted pygame-ce frames; cmd_still in src/dotscape/cli.py shows the calls.
 
 Constraints: add no other dependencies, and keep the MIT notice with any code you copy.
@@ -385,6 +530,17 @@ document.addEventListener('click', e => {
   const props = /^(copy_prompt|open_)/.test(cta) ? { cta, prompt_type: variant } : { cta };
   try { posthog.capture('cta_click', props); } catch (err) { /* analytics never breaks the page */ }
 });
+
+// A link to one answer in the "More questions" panel opens the panel first.
+function openPanelFor(hash) {
+  let id;
+  try { id = decodeURIComponent(hash.slice(1)); } catch (e) { return; }
+  const target = id && document.getElementById(id);
+  const panel = target && target.closest('details');
+  if (panel && !panel.open) { panel.open = true; target.scrollIntoView(); }
+}
+addEventListener('hashchange', () => openPanelFor(location.hash));
+openPanelFor(location.hash);
 
 setVariant('similar');
 }
