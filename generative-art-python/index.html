@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Generative art in Python: a 27-line animated scene (numpy)</title>
+<meta name="description" content="Learn generative art in Python with numpy: a function of time that returns an image, an exact 8-second loop and an MP4 export, in under 30 lines of code.">
+<link rel="canonical" href="https://wolfomania.github.io/ascii-graphics/generative-art-python/">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="ascii-graphics">
+<meta property="og:title" content="Generative art in Python: a 27-line animated scene (numpy)">
+<meta property="og:description" content="Learn generative art in Python with numpy: a function of time that returns an image, an exact 8-second loop and an MP4 export, in under 30 lines of code.">
+<meta property="og:url" content="https://wolfomania.github.io/ascii-graphics/generative-art-python/">
+<meta property="og:image" content="https://wolfomania.github.io/ascii-graphics/og.jpg">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="A willow over a lake with a swing, drawn in glowing dots">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono&display=swap" rel="stylesheet">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "ascii-graphics",
+          "item": "https://wolfomania.github.io/ascii-graphics/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Generative art in Python"
+        }
+      ]
+    },
+    {
+      "@type": "TechArticle",
+      "@id": "https://wolfomania.github.io/ascii-graphics/generative-art-python/#article",
+      "headline": "Generative art in Python: a 27-line animated scene with numpy",
+      "description": "Learn generative art in Python with numpy: a function of time that returns an image, an exact 8-second loop and an MP4 export, in under 30 lines of code.",
+      "url": "https://wolfomania.github.io/ascii-graphics/generative-art-python/",
+      "inLanguage": "en",
+      "datePublished": "2026-12-05",
+      "dateModified": "2026-12-05",
+      "author": {
+        "@type": "Person",
+        "name": "wolfomania",
+        "url": "https://github.com/wolfomania"
+      },
+      "image": "https://wolfomania.github.io/ascii-graphics/og.jpg",
+      "isPartOf": {
+        "@id": "https://wolfomania.github.io/ascii-graphics/#page"
+      },
+      "about": {
+        "@id": "https://wolfomania.github.io/ascii-graphics/#code"
+      }
+    }
+  ]
+}
+</script>
+<!-- PostHog web analytics (EU cloud), sent through a relay at p.wolfomania.com under neutral paths and file names, so ad-blocker rules keyed on PostHog's own paths and file names do not match. The project token is a public, write-only key that is meant to be in the page source. -->
+<script>
+    !function(t,e){var o,n,p,r;e.__SV||(window.posthog && window.posthog.__loaded)||(window.posthog=e,e._i=[],e.init=function(i,s,a){function g(t,e){var o=e.split(".");2==o.length&&(t=t[o[0]],e=o[1]),t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}}p||((p=t.createElement("script")).type="text/javascript",p.crossOrigin="anonymous",p.async=!0,p.src=s.api_host.replace(".i.posthog.com","-assets.i.posthog.com")+"/info/g/array.js",p.onerror=function(){p=null},(r=t.getElementsByTagName("script")[0]).parentNode.insertBefore(p,r));var u=e;for(void 0!==a?u=e[a]=[]:a="posthog",u.people=u.people||[],Object.defineProperty(u,"toString",{configurable:!0,enumerable:!0,writable:!0,value:function(t){var e="posthog";return"posthog"!==a&&(e+="."+a),t||(e+=" (stub)"),e}}),Object.defineProperty(u.people,"toString",{configurable:!0,enumerable:!0,writable:!0,value:function(){return u.toString(1)+".people (stub)"}}),o="init capture register register_once register_for_session unregister unregister_for_session getFeatureFlag getFeatureFlagResult isFeatureEnabled reloadFeatureFlags updateEarlyAccessFeatureEnrollment getEarlyAccessFeatures on onFeatureFlags onSessionId getSurveys getActiveMatchingSurveys renderSurvey canRenderSurvey getNextSurveyStep identify setPersonProperties group resetGroups setPersonPropertiesForFlags resetPersonPropertiesForFlags setGroupPropertiesForFlags resetGroupPropertiesForFlags reset get_distinct_id getGroups get_session_id get_session_replay_url alias set_config startSessionRecording stopSessionRecording sessionRecordingStarted captureException loadToolbar get_property getSessionProperty createPersonProfile opt_in_capturing opt_out_capturing has_opted_in_capturing has_opted_out_capturing clear_opt_in_out_capturing debug".split(" "),n=0;n<o.length;n++)g(u,o[n]);e._i.push([i,s,a])},e.__SV=1)}(document,window.posthog||[]);
+    posthog.init('phc_BFXqrGDLFZJPiGB7tajAJuaZByipDE6dsiRzssQwi8P7', {
+        api_host: 'https://p.wolfomania.com',
+        ui_host: 'https://eu.posthog.com',
+        defaults: '2026-08-30',
+        // The relay maps these paths and the recorder file name back to PostHog's own. Keep this in step with vercel.json in site-relay.
+        rewriteRequestPath: url => {
+            const map = [['/i/v0/e/', '/info/a/'], ['/e/', '/info/b/'], ['/s/', '/info/c/'], ['/flags/', '/info/d/'], ['/array/', '/info/f/'], ['/static/', '/info/g/']];
+            const hit = map.find(([from]) => url.pathname.startsWith(from));
+            if (hit) url.pathname = hit[1] + url.pathname.slice(hit[0].length);
+            url.pathname = url.pathname.replace(/\/posthog-recorder\.js$/, '/chunk-7f3a.js');
+            return url;
+        },
+    })
+</script>
+<style>
+:root{color-scheme:light dark;--wall:light-dark(#ffffff,#0c0c0c);--ink:light-dark(#111111,#ecebe8);--mut:light-dark(#5a5a5a,#a3a19c);--rule:light-dark(#e5e5e2,#262626);--panel:light-dark(#f4f4f1,#161616);--summer:#b5dc5a;--autumn:#f2803a;--winter:#d4ecf7;--spring:#f2a7c3}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--wall);color:var(--ink);font:17px/1.6 Geist,system-ui,sans-serif;overflow-x:clip}
+a{color:inherit;text-underline-offset:3px}
+code,kbd,pre{font-family:'Geist Mono',ui-monospace,Menlo,monospace}
+main{max-width:760px;margin:0 auto;padding:clamp(24px,5vw,56px) max(5vw,20px) 56px}
+.crumb{margin:0 0 20px;font-size:15px;color:var(--mut)}
+h1{margin:0;font-weight:600;font-size:clamp(26px,4.2vw,36px);line-height:1.2;letter-spacing:-.01em}
+.lead{margin:16px 0 0;font-size:19px}
+h2{margin:44px 0 10px;padding-top:22px;border-top:1px solid var(--rule);font-size:22px;line-height:1.3;font-weight:600;letter-spacing:-.005em}
+h3{margin:22px 0 4px;font-size:18px;line-height:1.35;font-weight:600}
+p{margin:0 0 12px}
+ul,ol{margin:0 0 12px;padding-left:1.3em}
+li+li{margin-top:6px}
+code{font-size:15px;background:var(--panel);padding:1px 5px;border-radius:5px;overflow-wrap:anywhere;white-space:nowrap}
+code.long{white-space:normal}
+.snippet{margin:12px 0 16px;padding:14px 16px;background:var(--panel);border-radius:10px;overflow-x:auto;font-size:12.5px;line-height:1.5}
+.snippet code{padding:0;background:none;font-size:inherit;overflow-wrap:normal;white-space:pre}
+blockquote{margin:12px 0 16px;padding:2px 0 2px 16px;border-left:3px solid var(--ink)}
+blockquote p{margin:0}
+.scroll{overflow-x:auto;margin:12px 0 16px}
+table{border-collapse:collapse;width:100%;font-size:15px;line-height:1.45}
+th,td{text-align:left;padding:8px 14px 8px 0;border-bottom:1px solid var(--rule);vertical-align:top}
+th{border-bottom:1px solid var(--ink);font-weight:600;white-space:nowrap}
+td code{white-space:nowrap}
+.ascii{margin:16px 0 8px;padding:16px 12px;background:#000;border-radius:10px;overflow-x:auto}
+.ascii pre{margin:0 auto;width:max-content;font:400 min(10px,calc((100vw - 2 * max(5vw,20px) - 24px) / 48.5))/1.2 'Geist Mono',ui-monospace,Menlo,monospace;color:var(--winter)}
+.controls{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:0 0 10px}
+.clock{font-size:15px;color:var(--mut)}
+.btn{appearance:none;display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--ink);background:none;color:var(--ink);font:inherit;font-size:16px;font-weight:500;text-decoration:none;cursor:pointer}
+.btn:hover{background:var(--panel)}
+.btn[disabled]{opacity:.6;cursor:default}
+.btn.primary{background:var(--ink);color:var(--wall)}
+details.frame{margin:10px 0}
+details.frame summary{cursor:pointer;padding:6px 0;font-weight:500}
+.note{font-size:15px;color:var(--mut)}
+.guides{margin-top:48px;padding:20px 22px;border-radius:14px;background:var(--panel)}
+.guides h2{margin:0 0 8px;padding:0;border:0;font-size:18px}
+.guides ul{margin:0}
+footer{margin-top:36px;font-size:15px;color:var(--mut)}
+a:focus-visible,.btn:focus-visible,summary:focus-visible,.snippet:focus-visible{outline:2px solid var(--autumn);outline-offset:2px}
+@media(max-width:640px){
+  table.stack,table.stack tbody,table.stack tr,table.stack td{display:block}
+  table.stack tr:first-child{position:absolute;left:-9999px}
+  table.stack tr{padding:12px 0;border-bottom:1px solid var(--rule)}
+  table.stack td{padding:2px 0;border:0}
+  table.stack td::before{content:attr(data-label) ": ";color:var(--mut)}
+  table.stack td:first-child::before{content:none}
+  table.stack td:first-child{font-weight:600}
+}
+</style>
+</head>
+<body>
+<main>
+<p class="crumb"><a href="../">ascii-graphics</a> › Generative art in Python</p>
+<article>
+<h1>Generative art in Python: a 27-line animated scene with numpy</h1>
+<p class="lead">Generative art is art made with an autonomous system; in practice, often a program whose rules decide how the picture looks. This guide builds the smallest useful example in Python: a scene that is a pure function of time, so it plays the same live and exported and loops without a seam. The code needs numpy and the open-source dotscape renderer from <a href="../">ascii-graphics</a>.</p>
+
+<h2 id="idea">A picture as a function of time</h2>
+<p>Many generative animations keep state, such as the positions of particles that update every frame. A scene in dotscape does the opposite. It is one function, <code>draw(t)</code>, that takes the time in seconds and returns the whole image as a numpy array of shape (height, width, 3) with float32 values from 0 to 1. Nothing is remembered between calls. That gives three properties for free:</p>
+<ul>
+<li>you can jump to any second without playing the frames before it;</li>
+<li>a live window and an exported video show identical frames;</li>
+<li>a loop can be made exact, as shown below.</li>
+</ul>
+
+<h2 id="scene">The scene</h2>
+<p>This scene, called Tide, sends a wave of light across a 120 × 144 grid and repeats every 8 seconds. It is 27 lines long, including blank lines and imports:</p>
+<pre class="snippet" tabindex="0"><code>import numpy as np
+
+from dotscape.scenes.base import Scene
+
+
+class Tide(Scene):
+    """A wave of light that crosses the grid."""
+
+    name = "tide"
+    width, height = 120, 144  # dots across and down
+
+    @property
+    def loop(self) -&gt; float:
+        return 8.0  # seconds per loop
+
+    def draw(self, t: float) -&gt; np.ndarray:
+        phase = (t % self.loop) / self.loop
+        h, w = self.height, self.width
+        x = np.arange(w, dtype=np.float32) / w
+        y = np.arange(h, dtype=np.float32)[:, None] / h
+        sweep = 2 * x + y - phase
+        wave = 0.5 + 0.5 * np.sin(2 * np.pi * sweep)
+        img = np.empty((h, w, 3), np.float32)
+        img[..., 0] = 0.1 + 0.2 * wave
+        img[..., 1] = 0.4 + 0.5 * wave
+        img[..., 2] = 0.7 + 0.3 * wave
+        return img</code></pre>
+<ul>
+<li><code>width, height</code> set the grid in dots, and <code>loop</code> sets the seconds after which the animation repeats.</li>
+<li><code>phase</code> runs from 0 to 1 over the loop and then wraps, because <code>t % self.loop</code> starts again at every multiple of the loop length.</li>
+<li><code>x</code> and <code>y</code> are coordinates from 0 to 1 across the grid. Indexing <code>y</code> with <code>[:, None]</code> turns it into a column, so numpy broadcasts the two into a full 2-D grid without a Python loop.</li>
+<li><code>sweep = 2 * x + y - phase</code> is a diagonal ramp that slides by one full unit over the loop.</li>
+<li><code>wave</code> turns the ramp into smooth stripes between 0 and 1 with a sine.</li>
+<li>The three channels map the stripes to color: red from 0.1 to 0.3, green from 0.4 to 0.9 and blue from 0.7 to 1.0, a blue-green wave.</li>
+</ul>
+
+<h2 id="run">Run it</h2>
+<ol>
+<li>Install <a href="https://docs.astral.sh/uv/">uv</a> and clone the repository: <code class="long">git clone https://github.com/wolfomania/ascii-graphics</code>, then <code>cd ascii-graphics</code>.</li>
+<li>Save the code above as <code>src/dotscape/scenes/tide.py</code>.</li>
+<li>Register it in <code class="long">src/dotscape/scenes/__init__.py</code>: add <code>from .tide import Tide</code> and change the registry to <code class="long">SCENES = {Lakeside.name: Lakeside, Tide.name: Tide}</code>.</li>
+<li>Run <code>uv run dotscape --scene tide</code>. A window opens with the scene drawn as round, glowing dots. Space pauses, the arrow keys seek and q quits.</li>
+</ol>
+
+<h2 id="loop">Make the loop exact</h2>
+<p>A loop has a seam when the last frame does not lead into the first. Tide has none, because every moving part depends on <code>phase</code> through a periodic function, and <code>phase</code> at the end of the loop equals <code>phase</code> at the start. A test shows it:</p>
+<pre class="snippet" tabindex="0"><code>import numpy as np
+
+from dotscape.scenes.tide import Tide
+
+scene = Tide()
+print(np.array_equal(scene.draw(0.0), scene.draw(8.0)))  # True</code></pre>
+<p>The call at 8.0 seconds returns the same array as the call at 0.0, bit for bit. The rule for your own scenes: use <code>phase</code> only inside <code>sin</code>, <code>cos</code> or a modulo, and use a whole number of cycles per loop. Anything else jumps when the loop restarts.</p>
+
+<h2 id="export">Export a video or a still</h2>
+<ul>
+<li><code class="long">uv run dotscape --scene tide render tide.mp4</code> exports one loop at 30 frames a second, 240 frames for 8 seconds. It needs ffmpeg.</li>
+<li><code class="long">uv run dotscape --scene tide still tide.png --t 2</code> saves the frame at 2 seconds as a PNG.</li>
+<li><code class="long">uv run dotscape --shape round --scene tide render tide.mp4</code> fades the corners into black.</li>
+</ul>
+<p>Clips of 60 frames or more render on up to four processes, and each process rebuilds the scene from its registered name and seed. That is one more reason to keep <code>draw</code> free of hidden state: any random value should come from the scene's seed, created once when the scene is built, and never from a global generator inside <code>draw</code>.</p>
+
+<h2 id="next">Where to go next</h2>
+<ul>
+<li><strong>Change the shape of the wave.</strong> Replace <code>2 * x + y</code> with <code>np.hypot(x - 0.5, y - 0.5)</code> for rings, or add two sines for interference patterns.</li>
+<li><strong>Add layers.</strong> Compute each part of the picture as its own array and blend them. The lakeside scene works this way, with separate modules for the sky, the wood, the grass, the leaves and the light.</li>
+<li><strong>Add texture.</strong> <code>src/dotscape/noise.py</code> holds the noise helpers (<code>fbm</code>, <code>value2</code> and <code>hash2</code>) that the lakeside scene imports.</li>
+<li><strong>Keep the code and the look apart.</strong> The scene only returns colors. The renderer decides the dot pitch, glow and corner shape, which is why the same scene can run at any size.</li>
+</ul>
+<p>Other tools for generative art in code: <a href="https://p5js.org/">p5.js</a> (a JavaScript library for creative coding), <a href="https://processing.org/">Processing</a> (a sketchbook language for visual art), <a href="https://py5coding.org/">py5</a> (Processing's drawing API for Python), <a href="https://pyga.me/docs/">pygame-ce</a> (windows, input and sprites), <a href="https://python-pillow.org/">Pillow</a> (image files), <a href="https://numpy.org/">numpy</a> (fast array maths) and the standard library's <a href="https://docs.python.org/3/library/turtle.html">turtle</a>.</p>
+
+<h2 id="terms">Terms that overlap</h2>
+<p>These terms describe overlapping ideas. The definitions are the opening lines of the Wikipedia articles:</p>
+<ul>
+<li><a href="https://en.wikipedia.org/wiki/Generative_art">Generative art</a> is "post-conceptual art that has been created with the use of an autonomous system".</li>
+<li><a href="https://en.wikipedia.org/wiki/Algorithmic_art">Algorithmic art</a> is "art, mostly visual art, in which the design is generated by an algorithm".</li>
+<li><a href="https://en.wikipedia.org/wiki/Procedural_generation">Procedural generation</a> is "a method of creating data algorithmically as opposed to manually".</li>
+<li><a href="https://en.wikipedia.org/wiki/Creative_coding">Creative coding</a> is "a type of computer programming in which the goal is to create something expressive instead of something functional".</li>
+<li><a href="https://en.wikipedia.org/wiki/Computer_art">Computer art</a> is "art in which computers play a role in the production or display of the artwork".</li>
+</ul>
+<p>Tide fits several of them: a rule produces the picture (generative), the rule is a formula (algorithmic) and no image is stored (procedural). Coding it for the pleasure of the result rather than for a task is creative coding.</p>
+
+<h2 id="more">Related pages</h2>
+<ul>
+<li><a href="../">ascii-graphics</a>: the finished lakeside scene, 21,870 dots through four seasons, and its source code.</li>
+<li><a href="../ascii-art-python/">ASCII art in Python</a>: send the same scene to text instead of dots.</li>
+<li><a href="../ascii-space/">The ASCII space character</a>: why blank cells matter in a text-based picture.</li>
+</ul>
+
+</article>
+<nav class="guides" aria-labelledby="guides-title">
+<h2 id="guides-title">More from ascii-graphics</h2>
+<ul>
+<li><a href="../">The animation: a dot-matrix lakeside through four seasons</a></li>
+<li><a href="../ascii-art-python/">ASCII art in Python: turn an image or an animation into text</a></li>
+<li><a href="../ascii-space/">The ASCII space character: code 32, other spaces and ASCII art</a></li>
+</ul>
+</nav>
+<footer>
+<p>Source code, issues and releases are on <a href="https://github.com/wolfomania/ascii-graphics">GitHub</a>. ascii-graphics is released under the MIT license.</p>
+</footer>
+</main>
+</body>
+</html>

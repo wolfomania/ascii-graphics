@@ -13,4 +13,16 @@
       <video:family_friendly>yes</video:family_friendly>
     </video:video>
   </url>
+  <url>
+    <loc>https://wolfomania.github.io/ascii-graphics/ascii-art-python/</loc>
+    <lastmod>2026-12-05</lastmod>
+  </url>
+  <url>
+    <loc>https://wolfomania.github.io/ascii-graphics/ascii-space/</loc>
+    <lastmod>2026-12-05</lastmod>
+  </url>
+  <url>
+    <loc>https://wolfomania.github.io/ascii-graphics/generative-art-python/</loc>
+    <lastmod>2026-12-05</lastmod>
+  </url>
 </urlset>

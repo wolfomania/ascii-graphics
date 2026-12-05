@@ -1,0 +1,528 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ASCII art in Python: image or animation to text (numpy)</title>
+<meta name="description" content="Turn any picture or animation into ASCII art with a short Python and numpy script: a brightness ramp, a fix for tall characters and a terminal player.">
+<link rel="canonical" href="https://wolfomania.github.io/ascii-graphics/ascii-art-python/">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="ascii-graphics">
+<meta property="og:title" content="ASCII art in Python: image or animation to text (numpy)">
+<meta property="og:description" content="Turn any picture or animation into ASCII art with a short Python and numpy script: a brightness ramp, a fix for tall characters and a terminal player.">
+<meta property="og:url" content="https://wolfomania.github.io/ascii-graphics/ascii-art-python/">
+<meta property="og:image" content="https://wolfomania.github.io/ascii-graphics/og.jpg">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="A willow over a lake with a swing, drawn in glowing dots">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono&display=swap" rel="stylesheet">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "ascii-graphics",
+          "item": "https://wolfomania.github.io/ascii-graphics/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "ASCII art in Python"
+        }
+      ]
+    },
+    {
+      "@type": "TechArticle",
+      "@id": "https://wolfomania.github.io/ascii-graphics/ascii-art-python/#article",
+      "headline": "ASCII art in Python: turn an image or an animation into text",
+      "description": "Turn any picture or animation into ASCII art with a short Python and numpy script: a brightness ramp, a fix for tall characters and a terminal player.",
+      "url": "https://wolfomania.github.io/ascii-graphics/ascii-art-python/",
+      "inLanguage": "en",
+      "datePublished": "2026-12-05",
+      "dateModified": "2026-12-05",
+      "author": {
+        "@type": "Person",
+        "name": "wolfomania",
+        "url": "https://github.com/wolfomania"
+      },
+      "image": "https://wolfomania.github.io/ascii-graphics/og.jpg",
+      "isPartOf": {
+        "@id": "https://wolfomania.github.io/ascii-graphics/#page"
+      },
+      "about": {
+        "@id": "https://wolfomania.github.io/ascii-graphics/#code"
+      }
+    }
+  ]
+}
+</script>
+<!-- PostHog web analytics (EU cloud), sent through a relay at p.wolfomania.com under neutral paths and file names, so ad-blocker rules keyed on PostHog's own paths and file names do not match. The project token is a public, write-only key that is meant to be in the page source. -->
+<script>
+    !function(t,e){var o,n,p,r;e.__SV||(window.posthog && window.posthog.__loaded)||(window.posthog=e,e._i=[],e.init=function(i,s,a){function g(t,e){var o=e.split(".");2==o.length&&(t=t[o[0]],e=o[1]),t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}}p||((p=t.createElement("script")).type="text/javascript",p.crossOrigin="anonymous",p.async=!0,p.src=s.api_host.replace(".i.posthog.com","-assets.i.posthog.com")+"/info/g/array.js",p.onerror=function(){p=null},(r=t.getElementsByTagName("script")[0]).parentNode.insertBefore(p,r));var u=e;for(void 0!==a?u=e[a]=[]:a="posthog",u.people=u.people||[],Object.defineProperty(u,"toString",{configurable:!0,enumerable:!0,writable:!0,value:function(t){var e="posthog";return"posthog"!==a&&(e+="."+a),t||(e+=" (stub)"),e}}),Object.defineProperty(u.people,"toString",{configurable:!0,enumerable:!0,writable:!0,value:function(){return u.toString(1)+".people (stub)"}}),o="init capture register register_once register_for_session unregister unregister_for_session getFeatureFlag getFeatureFlagResult isFeatureEnabled reloadFeatureFlags updateEarlyAccessFeatureEnrollment getEarlyAccessFeatures on onFeatureFlags onSessionId getSurveys getActiveMatchingSurveys renderSurvey canRenderSurvey getNextSurveyStep identify setPersonProperties group resetGroups setPersonPropertiesForFlags resetPersonPropertiesForFlags setGroupPropertiesForFlags resetGroupPropertiesForFlags reset get_distinct_id getGroups get_session_id get_session_replay_url alias set_config startSessionRecording stopSessionRecording sessionRecordingStarted captureException loadToolbar get_property getSessionProperty createPersonProfile opt_in_capturing opt_out_capturing has_opted_in_capturing has_opted_out_capturing clear_opt_in_out_capturing debug".split(" "),n=0;n<o.length;n++)g(u,o[n]);e._i.push([i,s,a])},e.__SV=1)}(document,window.posthog||[]);
+    posthog.init('phc_BFXqrGDLFZJPiGB7tajAJuaZByipDE6dsiRzssQwi8P7', {
+        api_host: 'https://p.wolfomania.com',
+        ui_host: 'https://eu.posthog.com',
+        defaults: '2026-08-30',
+        // The relay maps these paths and the recorder file name back to PostHog's own. Keep this in step with vercel.json in site-relay.
+        rewriteRequestPath: url => {
+            const map = [['/i/v0/e/', '/info/a/'], ['/e/', '/info/b/'], ['/s/', '/info/c/'], ['/flags/', '/info/d/'], ['/array/', '/info/f/'], ['/static/', '/info/g/']];
+            const hit = map.find(([from]) => url.pathname.startsWith(from));
+            if (hit) url.pathname = hit[1] + url.pathname.slice(hit[0].length);
+            url.pathname = url.pathname.replace(/\/posthog-recorder\.js$/, '/chunk-7f3a.js');
+            return url;
+        },
+    })
+</script>
+<style>
+:root{color-scheme:light dark;--wall:light-dark(#ffffff,#0c0c0c);--ink:light-dark(#111111,#ecebe8);--mut:light-dark(#5a5a5a,#a3a19c);--rule:light-dark(#e5e5e2,#262626);--panel:light-dark(#f4f4f1,#161616);--summer:#b5dc5a;--autumn:#f2803a;--winter:#d4ecf7;--spring:#f2a7c3}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--wall);color:var(--ink);font:17px/1.6 Geist,system-ui,sans-serif;overflow-x:clip}
+a{color:inherit;text-underline-offset:3px}
+code,kbd,pre{font-family:'Geist Mono',ui-monospace,Menlo,monospace}
+main{max-width:760px;margin:0 auto;padding:clamp(24px,5vw,56px) max(5vw,20px) 56px}
+.crumb{margin:0 0 20px;font-size:15px;color:var(--mut)}
+h1{margin:0;font-weight:600;font-size:clamp(26px,4.2vw,36px);line-height:1.2;letter-spacing:-.01em}
+.lead{margin:16px 0 0;font-size:19px}
+h2{margin:44px 0 10px;padding-top:22px;border-top:1px solid var(--rule);font-size:22px;line-height:1.3;font-weight:600;letter-spacing:-.005em}
+h3{margin:22px 0 4px;font-size:18px;line-height:1.35;font-weight:600}
+p{margin:0 0 12px}
+ul,ol{margin:0 0 12px;padding-left:1.3em}
+li+li{margin-top:6px}
+code{font-size:15px;background:var(--panel);padding:1px 5px;border-radius:5px;overflow-wrap:anywhere;white-space:nowrap}
+code.long{white-space:normal}
+.snippet{margin:12px 0 16px;padding:14px 16px;background:var(--panel);border-radius:10px;overflow-x:auto;font-size:12.5px;line-height:1.5}
+.snippet code{padding:0;background:none;font-size:inherit;overflow-wrap:normal;white-space:pre}
+blockquote{margin:12px 0 16px;padding:2px 0 2px 16px;border-left:3px solid var(--ink)}
+blockquote p{margin:0}
+.scroll{overflow-x:auto;margin:12px 0 16px}
+table{border-collapse:collapse;width:100%;font-size:15px;line-height:1.45}
+th,td{text-align:left;padding:8px 14px 8px 0;border-bottom:1px solid var(--rule);vertical-align:top}
+th{border-bottom:1px solid var(--ink);font-weight:600;white-space:nowrap}
+td code{white-space:nowrap}
+.ascii{margin:16px 0 8px;padding:16px 12px;background:#000;border-radius:10px;overflow-x:auto}
+.ascii pre{margin:0 auto;width:max-content;font:400 min(10px,calc((100vw - 2 * max(5vw,20px) - 24px) / 48.5))/1.2 'Geist Mono',ui-monospace,Menlo,monospace;color:var(--winter)}
+.controls{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:0 0 10px}
+.clock{font-size:15px;color:var(--mut)}
+.btn{appearance:none;display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--ink);background:none;color:var(--ink);font:inherit;font-size:16px;font-weight:500;text-decoration:none;cursor:pointer}
+.btn:hover{background:var(--panel)}
+.btn[disabled]{opacity:.6;cursor:default}
+.btn.primary{background:var(--ink);color:var(--wall)}
+details.frame{margin:10px 0}
+details.frame summary{cursor:pointer;padding:6px 0;font-weight:500}
+.note{font-size:15px;color:var(--mut)}
+.guides{margin-top:48px;padding:20px 22px;border-radius:14px;background:var(--panel)}
+.guides h2{margin:0 0 8px;padding:0;border:0;font-size:18px}
+.guides ul{margin:0}
+footer{margin-top:36px;font-size:15px;color:var(--mut)}
+a:focus-visible,.btn:focus-visible,summary:focus-visible,.snippet:focus-visible{outline:2px solid var(--autumn);outline-offset:2px}
+@media(max-width:640px){
+  table.stack,table.stack tbody,table.stack tr,table.stack td{display:block}
+  table.stack tr:first-child{position:absolute;left:-9999px}
+  table.stack tr{padding:12px 0;border-bottom:1px solid var(--rule)}
+  table.stack td{padding:2px 0;border:0}
+  table.stack td::before{content:attr(data-label) ": ";color:var(--mut)}
+  table.stack td:first-child::before{content:none}
+  table.stack td:first-child{font-weight:600}
+}
+</style>
+</head>
+<body>
+<main>
+<p class="crumb"><a href="../">ascii-graphics</a> › ASCII art in Python</p>
+<article>
+<h1>ASCII art in Python: turn an image or an animation into text</h1>
+<p class="lead">ASCII art draws a picture with text characters. To make it from an image, cut the image into a grid, measure how bright each cell is and print one character per cell, using more ink for brighter cells. This guide builds that converter as a 46-line Python script that uses numpy, runs it on the lakeside animation from <a href="../">ascii-graphics</a> and plays the result in a terminal and on a web page.</p>
+
+<h2 id="how">How an image becomes ASCII art</h2>
+<ol>
+<li><strong>Brightness.</strong> Weigh the red, green and blue channels of each pixel as 0.2126, 0.7152 and 0.0722 (the Rec. 709 luma weights) to get one brightness value per pixel.</li>
+<li><strong>Grid.</strong> Cut the image into one block per character. A character cell is about twice as tall as it is wide, so the number of rows is the number of columns × (height ÷ width) × 0.5. Without that correction the art looks stretched.</li>
+<li><strong>Ramp.</strong> Average each block and pick a character from a ramp ordered by how much ink it puts on the screen. For light text on a dark background the ramp runs from the space (no ink) to <code>@</code>. For dark text on white paper, reverse it.</li>
+<li><strong>Contrast.</strong> Stretch the brightness so that the 4th to 98th percentile fills the ramp, and add back the difference between each cell and its surroundings so that edges survive the shrinking.</li>
+</ol>
+
+<h2 id="code">The converter</h2>
+<p>Save this as <code>ascii_art.py</code>. It needs numpy; the command-line part at the bottom also needs Pillow (<code>pip install numpy pillow</code>).</p>
+<pre class="snippet" tabindex="0"><code>"""Turn a picture into ASCII art with a brightness ramp."""
+
+import sys
+
+import numpy as np
+
+RAMP = " .:-=+*#%@"  # darkest to brightest, for light text on dark
+CELL_ASPECT = 0.5  # a character cell is about half as wide as it is tall
+
+
+def box_blur(values: np.ndarray, radius: int) -&gt; np.ndarray:
+    """Mean of every (2 * radius + 1) square window, from running sums."""
+    size = 2 * radius + 1
+    padded = np.pad(values, radius, mode="edge")
+    total = np.pad(padded.cumsum(axis=0).cumsum(axis=1), ((1, 0), (1, 0)))
+    window = total[size:, size:] - total[:-size, size:]
+    window = window - total[size:, :-size] + total[:-size, :-size]
+    return window / size**2
+
+
+def to_ascii(rgb: np.ndarray, cols: int = 80) -&gt; str:
+    """Turn a (height, width, 3) image with values from 0 to 1 into text."""
+    brightness = rgb @ np.array([0.2126, 0.7152, 0.0722])
+    height, width = brightness.shape
+    cols = min(cols, width)  # never more characters than pixels
+    rows = min(height, max(1, round(cols * height / width * CELL_ASPECT)))
+    ys = np.linspace(0, height, rows + 1).astype(int)
+    xs = np.linspace(0, width, cols + 1).astype(int)
+    cells = np.array([
+        [brightness[y0:y1, x0:x1].mean() for x0, x1 in zip(xs, xs[1:])]
+        for y0, y1 in zip(ys, ys[1:])
+    ])
+    # exaggerate what differs from its surroundings, so edges survive
+    cells = cells + 2 * (cells - box_blur(cells, max(2, cols // 9)))
+    low, high = np.percentile(cells, (4, 98))  # stretch the contrast
+    unit = np.clip((cells - low) / max(high - low, 1e-6), 0, 0.999)
+    chars = np.array(list(RAMP))[(unit * len(RAMP)).astype(int)]
+    return "\n".join("".join(row).rstrip() for row in chars)
+
+
+if __name__ == "__main__":
+    from PIL import Image
+
+    image = Image.open(sys.argv[1]).convert("RGB")
+    picture = np.asarray(image, dtype=np.float64) / 255
+    print(to_ascii(picture, int(sys.argv[2]) if len(sys.argv) &gt; 2 else 80))</code></pre>
+<p>Run <code class="long">python ascii_art.py photo.jpg 100</code> to print a 100-character-wide version of a photo. <code>to_ascii</code> accepts any (height, width, 3) array with values from 0 to 1, so it also works on frames from a game, a simulation or a generative-art scene. Two details are easy to miss: the function never asks for more characters than the image has pixels, and it strips trailing spaces because they carry no ink.</p>
+
+<h2 id="lakeside">Example: the lakeside in four seasons</h2>
+<p>The lakeside in ascii-graphics is a willow over a lake with a swing, computed by Python code on a grid of 135 × 162 cells. The frames below are the output of <code>to_ascii</code> for that scene at 3, 10, 17 and 24 seconds: summer, autumn, winter and spring. Each frame is 80 characters wide and 48 lines tall. Select the text to copy it.</p>
+<figure class="ascii"><pre id="art" role="img" aria-label="The summer frame of the lakeside as ASCII art, 80 characters wide: leaves and light over a lake, with the tree trunk on the right">==:.::. : ..        .-=**#**+=-----=-::::-:---:::::==+++##%@@%@@%+=+**+##+**=+++
+-:: .......          .-=+%**=+=-----.::.:---::::=:...:.-=*++===--:...:::.-::::--
+   ...:   ..::...    .:-=+***==--....::.:::::.:.......   . ..          ..:::::::
+        .:--=++--:-:--:=+**++*=:: .. . .::.:::::..                  . .....:.:.:
+     ..:-=+**%%%#**+=--:==*+++=:..:: .---:.--==-=:. .                   ....---:
++---+=----=+@%@@@@%+=------===-:..   ..--==+*%%*+++==::.               . .:-**-:
+%@@@%#+--=-+##@@@@@@*=+=:.===:..       .:==-+#*#%==-=+-----:..       .  ..-++=::
+@@@@@@@@%--:=+@@@@@@%*++++=--:. ...    ...:==++==+---+*+++==-.        ..:-=**=:.
+@@@@@@@@@#=+++*%%@@%*=--.--.::     ..:--===+===++=++=***=-=---.      ...:-=*%%=:
+@@@@@%#%#=-=---=+-:.:..       .:...-+*+=: .:-*#+##*#+--.:-=:-:..   ... .:=***%%-
+%##+=::  .::.:             .. ...:+##%@@###%=*#*=*#*==:-==+**+==-:::----+##@*+:.
+#=-.::.         ...        ..::-=+*%**++++*++++++++*=-   :===###**#*%%@*=--+....
+..   :: ...              . .:-*###++++===+*+++======+=-*=-- .+=%@@@@@%*=.:..
+.    :.:--=----:---..::::+=*#%@%**++=====#=++++========*+=- +-.#@%%%*+=:...    .
+      :-+#*#*##+#=+##**#*%@@@%@#%+*======#===+++======#====+@@*%%@+:++=..:. ....
+ .:..:-:+##%%%#*++#@@%%**%%*%*#*#*+======#====+++=====#====+=###*%...=-..:......
+.====*##*@@%%@#+++%@@%*+****%*++*+==-----*----=+++----#---====+#=@+:.=...:......
+=++-=#@@@@@@@@#*%%@#@**+***+**=+++=-----=------=++=---#-------=#++==:=..........
+**=-=**#@@@@@@@@@@@@#=++*+**+*=-===--:--=-===+++*###*+#+++++++++=====-.........:
+=+=+%@%%@%@%@%*+**=---+*+-*==+==+=+====+*++====--=++++----===+++****+::..:......
+=+-=*@%#%*##++-=-=----+*#*++-=:-****=--:+:..... ..===+. .... ..:=-===:. ....:..:
+:::.:#%*#%=. .:.-+:   .=+*+=#...=--:    -         .-:=..          ..:. .......:.
+.-=... ++*-   .:-=..   :+%#-.    ...    :           .=..          ..: . .......:
+-=+=-=-*+*-.. :--+:..:.:+%*=:.   ::::...-...........:+---:.....:::::-   ........
+==+***#***+----===-::===*%*=-:::-=+++===+============*+++++=-=====++=  .........
+++**#***##*#=+***=+=+*#*=#*====--=+**+==+++++++++++++*+*****+++++***=.  .....:..
+-====+-++=:==+=*+==-=-*+****++=---===*--=-=---=======+==++++++=+++++=. .. ......
++++++*+=+-+---=#++*+=+++*##++*++==++++#+==+====+=++++*=+*#***#*+****+. .. ...:..
+++++==%*=-====***+*****##%***#*++*******===*++++++++**+++*#####****##: . .......
+++++=+=+#+===+*###*+##%%@@@@@@@@%%#%%%%#+++++++*+++#*+++++*#####%**##- .....:...
+++=----+++===***#*%*%@@@@@@@@@@@@@@%%#%#*+++++++++*+*+#++++**#####***:  ........
+=-:::::=:::::-=*=+*#%@@@@@@@@@@@@@#%%#*#+======++=+=*=====+=+******++:  ........
+:...:........--=-+==++#**@#####*#+++++#+*==--===----*+-------=++#+++=:    ......
+........:..::--+:=+-==+=**#**#++*=*=++*++++++++++++%*+--------=++*++-       ....
+           .-:--::-==-=+++**#++++*#+**===*==-:----==---==*--**##@@%=.        ...
+  = .: =::.=:-:-:==:=+=*+**+#*##*###@@@@@@@@#**++=--=====++---=*#%=:         ...
+**###%@%#*#@@@%%#%@##****#**@##%##*##@@@@#+=:..............  ...:-:.       .....
++***#@@%%#%@@%%**%##++=*++*++=:::-::::-=:..           .....   ...-. .      ...::
++*##@@@@@%@@%#**+###+#%#**:          ..:... .     . ...........   .:::::::::.:+=
+#*##%@@@@@%@@%**+*#**+*+-.        . ...:.::..:.........:.......    .::::--=:::::
+@#%%%@@@@@@%###+%*-             ......:.::::.-.::....::.:.........+##**#%*+++=++
+@**##@@@@@@#+#*=*:               ....  :::::.::::::...:.:..... ..-#%%@@@@%#%#+=*
+#*+#%%@%%%@%##*=*=..            .......::::-::::::::....:....-=+*###@@@@@@%+=-::
++:::.:..:-+%%%+==:              ......::::--:--:::-::::.:-::.:+%@+------------::
+                                      ...::..::::.:::::.-++==-=+*+#*#+::.:::::::
+                                     :..:.:.::-:::::.:..:#*---===-+#%#*=..::::::
+         ..=+:-*++:+-:. .---.:.:.::.::...:..:::-:::::::..++*%+==++*+++-:..::.:::
+..     :**#*@#*%%@*%*%##%@%#@###*#+**=:..:::::.--::::::: .::-+#%@@%#*-:.  .:.:::</pre></figure>
+<div class="controls">
+<button class="btn primary" id="play" type="button">Play 28 seconds</button>
+<span class="clock" id="clock">Summer, 3 s</span>
+<a href="lakeside-ascii.txt" download>Download the 224 frames (864 KB, plain text)</a>
+</div>
+<p class="note">The file holds 224 frames at 8 frames a second, separated by a form feed (ASCII character 12). Frame 224 leads back to frame 1, so the loop has no seam.</p>
+<details class="frame"><summary>Autumn frame, 10 seconds</summary><div class="ascii"><pre>+-+.=:-:-  :   ..   .-*+***#=-:+==--::..---:::.::-:+*#=*#*#%%%%%%+=**##*#=+++=*=
++:.  .    .         ...==:#=+:-:=::...:...-..::.=....*:-+++***=+-.--:+=-.-::-.:=
+-.:.....  ::.:...:-=.-:++**=*====.-.-=--::...:-.....:.   .:.-::.  .+::::::::-::-
+ . :   --+=*=*==+=-:=*=#+++=*++-:-:.:+-.===--=-=... .       .  .  .:-.....:.::-:
+ . :==.=*++##*%%%#**+=-=##*++#*-=::=:--+=*=+##*==:-=: .-:           ..: ...:-:=:
+:-+*#=-++%*@*%@@@@#*#=+=+==++*++-= --::==****#%*#++=+-:.. : : .    .. .. .:=#+-:
+@@@%%@+=-#=#%*@@@@@@+%##-%=+=-+:= =  --.==*+###%++*+=+=:---:-:=      . ...-+--:
+@@@@@@@@@#*=-*@@@@@@@#%###==*=+-..:*:+ :-=++++*=+**=:=+=+++-*::: . ...:..-+--=-.
+@@@@@@@@@+=***#%@@@%@=#=--*-+: :=: .-#--++=#=+=+=+-+=###=:-+-=:.  ..-:-:::-+*@*:
+@@@@@#%%@+++:#+====++-.=  :: . ...:-=*=::..:-**+%#-#+=:==-+=+-=....-=+.::==#+%*:
+%#%*+=---*+--+:::: : :  . .:- :.=++###%%%%##==*-:.=::..-=*=**+==::::=---*###.-:.
+#+=:=: . : .    -+:.-      :.:--==*#**++++*+++++*++*=:.  :+-=###*###%#%+=:--:...
+-=-.::.- .    ..-.       . .-=*##*+=======*+++======+++*=+= :+=%%%@@@@*=:::.  ..
+.    :::-------:-:-..::::==+*#@#**+=======*++++========*+=-.=-:+%####+=::.......
+  .   :-=+*+*****++***#**#@%@#%#*++=======*=++++=======*=++#@#*#%*+-++=:::......
+ .::.:=:++####*+=+*%%#%**##*#***#*========*===+++======*===+=*##*#:.:=-:::....::
+ =-=++*##@#%%%*=++%%%##+*+**%#+**+========+====+++=====*======++%#*:.+:.::......
+=+-:=*#*%@%%@***%##*@+++*+*+**+=++===-----+-===++++====+=======*%*++:=::.:....::
+**--=**#%@@%%@%%@%@%#=++++**+*=-===-------+-----======-+----+===*===+=:..:...:::
+=+=+#%#%%%%@*%*+**===-+*+=*=++=+===---:---+------====--+---------====-:..:....::
+=+--#%%#*#**+++=---=::+=****++=:===-:.:.::-:..:...===-.-...: :.:-:::-:......::::
+::-.-#%###=::.-.=+:.  .-+#++=:. -::..    ..-...   .-:..=         ...::......::::
+:-=..:.=+*-  .::-=::  .-*%#=.   :....      -        ....-        ...-.......:..:
+--==-=++*++...--++=:..::+##+=:.:.:---::::::=:::::::::---+::..::::::--.......::::
+===#****#+*=---==+--:-=+=#%*======++++=====*+========+++*++=====++++=.......::::
+++****++*+*++*+*#+==+=++=+*+++++=+****+++++*+++++++++++*#***++++++**+. ......:.:
+-====-*==*+:==+=+==-==-=+*++++==--++++-=---*-+==-------=*++++=====*+=........:::
+=+++===+*===--==*==+++++++=+#+==-=++++*-=-=*======+===*=*++*+*+=++++*........:::
+++*+==+++====+++*==++*#*#+*****+#=**#**+===*===========+*+*#****++***-.......:::
++*+=====++*===+**+.-+*#@@@@@@#+#++#****++==#============*=**%*##*+***-......::::
+=*---=--====-**++==.-#%%%#@@@@**+++*****==++==+=========+==++****#+++: .........
+-::::::::::::-==+----=***#+++**=++==++*+=-=+-=---=------++:-==+++++==:   .......
+...-....-....:-+:---::---=++-=-+:-++==*+=::+=::::=::::::+=:::-====+=-:       ...
+. .:...  -  .:::.-=:---====+----+:--+**+=-:**+++++++++++**+:.:--====-
+ .          .::-.::--::------::=--=:=+-=-#===:--:-++==-++#-=%#%#@@@-
+  = .. =.:.=.:.: --::+=*=**+@+*##%##@@@@@@@@@%%##*++*##%@@@%#@@@@@-.
+**###@%%%#%@@@@%%%@%%##*#%#%@@@@@%%@@@@@@@%*-....:..*#*##@@%*##+=-.
++**##@@@@#%@@%%**%@%+*+***#*#*=+**++=+=*==::.         .  .:     .:           --.
+**##@@@@@%%@%#*#%%##*#%%##=:..  .....::::-:...                  --=++-.  ..  *@%
+#**##%@@@@%@@#*+**#*****=:     ....:...:.:::.....  .  .          -+==-==+**##%@%
+%*###@@@@@@%##*+#**--           ......::::::......           :%%%*%%%#@@@@@@@@%@
+%++*#%%%%%%#+#*+%#*++=:.         ..:   ::-::......           #*#%##%#%@@@@@@@@#%
+++=*#%%%%%%%###+##%#=.          . ... .:::--.......       :+@@######%%@@@@@@@%*%
+*=:-=++**%%%%%*+##%%*:           .  ..::.:-::::..::::+@%@@%@*%%@%###%@@@@@@%*=-+
+=-        +###**#*##*==               . ... ......#@@@@#@@%#*#@%%###%##%##+:
++*+-:      *%#**+++#%%@.             ........::.. =%%@%@%@@%##%%%#####*++#*=
+**##...:.:=##+*%%#+%###++*+*=***==..::.........:::::#@@%%@%%@%%##%%####++*#%**=:
+%*   ::+**#*%*+%#%*#+%##%@##@%@%%%#%%@+-.......:=*##++:=+*%#%%#########*+=*#+##*</pre></div></details>
+<details class="frame"><summary>Winter frame, 17 seconds</summary><div class="ascii"><pre>+-=++****+*++*----==-==--====::===-:=====**-.:=+*==##########**##++%%%@-::::.-::
++- :.....     ..  .....:::. .::::                  =*############:#%%@@=::-::::-
+===-====*-***==++########## ######*#-+++---:...         :-+*####*:%%%@@=::::::--
+***=-+######*-########%%%%%:%%%%%###*%%%#%%%%%%%*+. ...      :-+.=%%%@@-.:..:::-
+*+:*#########=%###%%%%%%%%%.%%%%%%%=%%%%%%%%%%%%#=%%#=%%==.      :#%@@@:....::::
+**##########*#%%%%%%%%%%%%*+#%%%%%+%%%%%%%%%%%%%%+#%%%-%#**+=::     =##-......::
+#######%%%%%%#%%%%%%%%%%%%+%%%%#%=%%%%%%%%%%%@%%*.-+-+.-=-+#%*%%+:    .:......::
+#%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%#*=+%%%%%%%%%%%*:**=+:-+=*#*%%##%%#-=:.:.......::
+%%%%%%%%%%%%%%%%%%%%%%%%%%%*%%%%%*++#%%%%%%%%#=**+=.-%%%###%%#%%%-@@@*+.......::
+%%%%%%%%%%%%%%%%%%%%%%%%%*+++-::::-: :::----:-++*%---*%%%##%%%%#:=@@@@+.......::
+%%%%%*%%%%%%%%%*++-=-=  ==+**::-*%-%++****+*---..  :  -+##*%%##=%+@@@@=::::....:
+######+*##*+-. -+##%%* +%%%*++==**-.++++**********++-:    .=++#%%*@@@@=-::::..::
+#####*+.:::=*=*######.*##*= **=***=:+++++********++++***=:    =#%*@@@@=-::::..::
+**====--+-++**###*+=:-++++- -*=***+++++++***##********####+     :+#%%*=::::..:::
+%:+*+-**-########*::++++++-..*=##*++++++++***##******#####*-*+:    -#*=::::.::::
+:-+-:=* +########*:+++++++-::*=##*++++++++****###******#******#++- ..+-::-..:::=
+.-=+*-*:+####*+##*-+****+++-+==##*++++++++*++**#%%************#+#%*:.=::::.:.:::
++-=++=*=+%%%%++###=-******+-+=*###*+++++++*+***#%##*********###%%%%%+=::::..::::
++=++**=++%%%%#+%%#*-####**+:+=**##*+++++*+*++++**##**++**%**##%%@@@@@-::::.:::::
++=+-+*-=+######*###-*##***+:+++**#*++++++++++++++****++*++***##%%%%%#-:.::.:::::
++-=-++--+*****+=***-+***+++:=+++***+=---===-:--::=+*+=:--===.=-+#**==:.....:::::
+-..=--:::.++== :-:::.+:-.-:.=:.:+:--.:+.:.=....:: -=:..=....::::::-:-:......::::
+..:.:-:....-:. .   :..-.......:.::=-:. .=.-.:.    .::..-::::.:.:-:::-.......::::
+------::-:=:::-::-:::-=-:::-----:--=--:-=:*:---::--:---+--:::::-==+=-.....-::=::
+++**+++=+*=+*+=+*+++++++++=++++++**+*+*++**+++++++++*++*++*+++++***#+......:::::
+++***++=++=+++++*+++++++++++++++++***+++++**+++++++++++*++++++++****+....:.:::::
+==========-=======+===========+==+========+====+=======+==+======+++=.....::::::
+++++++++++=+++++++++++++++++====+*+++++===+============+=++++++++++*+:....::::::
+++++++=+#+++=++*++==+++++=+++=====+++++===+===========*+==++++++++***:.:..::::::
+========================+======+========--+------==---++--====+++++++-....::::::
+--------------==-------=---------=------::=::::::::::::=:::---=======: .....::.:
+:::::::::::::::::::::::::::::::-=:.:::::..-............-:...::::-----:   .......
+.  .         .....:............ :   ....  -.           -.    ....::::.        ..
+                                          ***************-      ..... =
+                                     .   -... .:  --:.---*.:%**+###:
+  +    +:: - :   :   -:*:++:%:-++*#*#@*#%@@%%%%%%%@@@@@@@@@@@@@@@@:         -
+@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@#
+@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@%%%%%%%%%%@@@@@@@@@@@- . .....   =-:
+@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@%%%%%%%%%%@@@@@@@@@@@@@@@@@@@@@@@@@@
+@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@%%@%%%%%#%%@@%@@@@@@@@@@%@@@@@@@@@@@@@@@
+@@@%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@%%%%%%%%%%%%%%%%%%%%%%%%%@%@%%%%%%%@@@@@@@@@@@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%####%#%%%%%%%%%%%%%%%%%%%%%%%%%%%@@@@@@@@@@@
+%%#%%%%%%%%%%######%####################%#%######################%%%%%%@@@@@@@@@
+#*####*#*###***************************#####*#****************########%%%%%%@%%%
+*******###*******++*+++++++*************#######**********+*+************#####%%%
+******###******++++******+************###########*******+++++++++++++++++*******
+****#####*************+++***********#####*######******+++*++++++++++++++++******
+#*******#***************************#############***+++++*+++++++++++++*********</pre></div></details>
+<details class="frame"><summary>Spring frame, 24 seconds</summary><div class="ascii"><pre>*:=+*****+*++*:----=-=-:--==-..-==:.-==-=*#-  =+#==%%###########%++@@@@:::...-::
++- .  -            ........  ....                  -*####%%####%%.%@@@@=..::.:.:
+-==-====*-***==++##%%%%%%%% %%%%%%##-+*+-:-.  .         ::+*###%*:@@@@@-.......:
+***=-*###%%%*:#%%%%%%%%%%%@ @@@@@%%%#%@%%@@@@@@%**. ..       .-+ =%@@@@:.- ....:
+#+.*%%%%%%%%#=%%%%%@@@@@@@@ @@@@@@@=@@@@@@@@@@@@%+@@%+@@-=       .#@@@@:  .....:
+##%%%%%%%%%%##%@@@@@@@@@@@**%@@@@@+@@@@@@@@@@@@@@+%@@@.@#**=-..     -#*:  .....:
+%%%%%%%%@@@@@%@@@@@@@@@@@%*@@@%%@=@@@@@@@@@@@@%@= .*:+ :=:+%#*@@+.     :      .:
+%%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@#*=*@@@@@@@@@@@# **-+:-+-*#*@#%#@@# -  :. .:. ..:
+@@@@@@@@@@@@@@@@@@@@@@@@@@@#@@@@@*+*#@@@@@@@@%=**== :@@@#+%%##%%%.%%@=+....:::.:
+@@@@@@@@@@@@@@@@@@@@@@@@@*++*-...::: :::......++*@--.#@@@=##%#%+ :%@@@=..:.- :..
+@@@@@*@@@@@@@@@%*+-===  ==*##:--*@=@#*******--:    .  -=*#%%@##-@+@@@@=::-=: ..:
+@@@@@@*%@@#*-. =*@@@@% *@@@#+*++##--*****#########*#-.     =++%%%@@@@@#=:::. ...
+@@@@@%*.::.+%=#@@@@@@.#%%#+ ##+###=-******#######****#%%=:    =%@@@@@@+-:::. ...
+*#===---+-+=***###*+:=****- =#+###**+*+***######*####%%%%%+     .+%@@%=::....:..
+#.++=:+*-*********::+++**+- :*+##*+++++++**+*#######%%%@%%#-##     -#*=:.:...:::
+..=:.-= =#*+**++++.========::==***+======#==++*###*****#########+=   +--.:.-..::
+ .-------++*++=**+--=---::-:--=***==----=#-====++++===#=+=++++*%#@*  +...:.....:
+-:-::-:-:-===:----:--::::::---=***=------#-----====---#-=-=-===****+:=:.......::
+:::=:::::::::.-::::-::::::::--=**+=--::::*-:::----==--#-=---=--=====+=+......:.:
+:::=::-:::::.:::::--:::::-::--=++*=-:-:::*-::::-:-----#:::---=-=-====::..:.....:
+:.:::::::...:..:...--:::.::.:-==+#=-::..:*.....  .---:* ...: ..:+:-:-:. ....::::
+::.:.::....... .   : ... .:.-: .=.:.     *         ::.*        ...-.:.   ...-.::
+.:::.:..::::::...  . ........:  ....     *       .  - *        ..:::-   :....:.:
+-----=:-======-====-----:::.::::::---:::=:::::::.:...:#:::-..::------   :.......
+*****+*=**+***+*********+*++****#%##########*++====++#####*********+=-   ...=-.:
+**###*%*%%+%%%%@@%%%%%%%%%#%%%%%%%@@%@###***********##%%@%%%%%%%%@@@*.   ....:..
+*######%%%+%%%%%%%#####****++***#*#***++*+++*******++*=+++++++++**#%+     ...:.:
+@@@@@%%%@%*%%%@@@@%%%%%%%@%%%%#****###%#%%%%####*****#+-*####%%@@@@@%. .  ...:::
+%%%%%%%%%%+%%@@@@@@%%%%%%########%%%%%%%#+%%%%%%%%%##*=+#%%@@@@@@@@@@: . ....:::
+##**##########**%##*==*#*+--***#*=...   -=++*##%%%%###%****###%%%%%%%: .  ..:.::
+**+++++=+===+++++++*+++++*++++++++======+===*=++*****#++***###%%%%%%%: :  .....:
+==----:::::::-=--::::------==========+==+------------+-=:::--=+++****:     ....:
+.:.....:. ..-.:...: ..:.:::+:-:::::::=-+=:::==::.....+=-.....:---====.       ...
+ .. .=:. .-.-::.   -     ..............=+====+==++*+++=-......::----:
+                     . :         .. .- . +::. .. .:::..:-+.:++**@%%-  :
+  -    =.. - .   :.  -:*:+=:%:=#+#*#%@#@@@@%**+++++-=+=**#*+=*@%#@-.  :
+**###@@%%#%@@@@@%@@%%##*#%##@@@@@%#@%@@@@###***+*+:==-==%@%*+####*.
+*#**#@%%@%@%@%%##@@%**=**+**#**#*#+**++*+=---=+-=-=:+-=#%%%#*#%#*+   .       :-.
+*#%#@@@@@#%@@%@%%%%@##@%%*-:-**#++#%#+*+===+*+*===+=++#@#+##*%*+*=***##=+*%#@*%*
+@##@%@@@@@@@@@#*+*%##+##*=-=*#%##**+*+++=#**%*+*+**=+=###+#*+*=-:==++##*##%##%@%
+@*#%%@@@@@@#%%#+%*=-+-=#*=+-+##**#*===+:-%+=+*%##**+-=*=*+**-=-+-:*#%#%%@#*#%*#*
+@*+*#%@@@@@#+%*=*=:=*##%%+=::=#**#*-:  +++**#%#%#%#+-*=--*-=-=-::+#%%@@@@%#%%#**
+*+=*%%%%#%@%#%*=*+-+-=++--+-::=::+:*-:.-:-+#**#%+*++-=---:--+=-=*##@@%@@@@%#*+++
+=-:===.:-=+%@@*====-::.:::::.:-:::-.::::--==:++::-=*----::::::=#%+==*=++++****-=
+:=.+-=:=-.-=:-:=..-..-::-:.-+--*--:--*--=---*=--=-=*==---=+--+=@*+#**+:::-----=+
+:=:.-.:--::----. .:.::=--::::-=:::--+=----+**=+=====---%-#+-::*:-=+*+=::::=+:---
+:::::+:=+*+@@*#@@*=+=-==---=:=:--+-:*--========+-=+=#-=+-:-=#=:=+*+-+=::-*-+:::=
++--+--==#*##@#*%%@*%*%###@%#%%##*#+*#=-++====+===++*+--=-+:--+#%@@#=+:::=--=:-:=</pre></div></details>
+
+<h2 id="terminal">Play ASCII art in the terminal</h2>
+<p>An ASCII animation is a list of ASCII art frames shown one after another. In a terminal the only trick is to move the cursor back to the top left (<code>ESC [ H</code>) instead of letting the text scroll, and to erase what a shorter line leaves behind (<code>ESC [ K</code>). Save this as <code>ascii_play.py</code>:</p>
+<pre class="snippet" tabindex="0"><code>"""Play a list of ASCII frames in the terminal."""
+
+import sys
+import time
+
+HIDE_CURSOR = "\x1b[?25l"
+SHOW_CURSOR = "\x1b[?25h"
+CLEAR = "\x1b[2J"
+HOME = "\x1b[H"  # move the cursor to the top left
+ERASE_LINE = "\x1b[K"  # erase from the cursor to the end of the line
+
+
+def play(frames: list[str], fps: float = 8.0) -&gt; None:
+    sys.stdout.write(HIDE_CURSOR + CLEAR)
+    try:
+        while True:
+            for frame in frames:
+                # overwrite the last frame; erase leftovers of longer lines
+                text = frame.replace("\n", ERASE_LINE + "\n")
+                sys.stdout.write(HOME + text + ERASE_LINE + "\n")
+                sys.stdout.flush()
+                time.sleep(1 / fps)
+    except KeyboardInterrupt:
+        pass
+    finally:
+        sys.stdout.write(SHOW_CURSOR)</code></pre>
+<p>Then save this as <code>play_lakeside.py</code> next to the other two files, inside a clone of ascii-graphics:</p>
+<pre class="snippet" tabindex="0"><code>import numpy as np
+
+from ascii_art import to_ascii
+from ascii_play import play
+from dotscape.scenes.lakeside import Lakeside
+
+scene = Lakeside()
+frames = [to_ascii(scene.draw(t)) for t in np.arange(0, scene.loop, 1 / 8)]
+play(frames, fps=8)</code></pre>
+<p>Run it with <code class="long">uv run python play_lakeside.py</code> and press Ctrl+C to stop. Computing the 224 frames takes about ten seconds. Use a terminal window at least 80 columns wide and 48 lines tall.</p>
+
+<h2 id="web">Show ASCII art on a web page</h2>
+<p>Put the text in a <code>pre</code> element, which keeps every space and line break, and give it a monospace font with a line height of 1.2 so that the cells keep the 1 : 2 shape the converter assumed. To animate it, swap the text on a timer:</p>
+<pre class="snippet" tabindex="0"><code>&lt;pre id="art" style="font: 8px/1.2 monospace"&gt;&lt;/pre&gt;
+&lt;script&gt;
+  const frames = [/* one string per frame */];
+  const art = document.getElementById("art");
+  let i = 0;
+  setInterval(() =&gt; {
+    art.textContent = frames[i++ % frames.length];
+  }, 125);  // 8 frames a second
+&lt;/script&gt;</code></pre>
+<p>The player above works the same way: it loads the frames from the text file when you press the button and swaps the text 8 times a second.</p>
+
+<h2 id="paste">Why pasted ASCII art breaks</h2>
+<ul>
+<li><strong>Proportional font.</strong> Letters have different widths, so the columns stop lining up. Use a monospace font or a code block.</li>
+<li><strong>Collapsed spaces.</strong> HTML shows a run of spaces as one space. Use <code>&lt;pre&gt;</code> or <code>white-space: pre</code>. <a href="../ascii-space/">The ASCII space character</a> explains why, including the no-break space that HTML does not collapse.</li>
+<li><strong>Chat and Markdown.</strong> Chat apps such as Discord and Slack show text inside a code fence (three backticks) in a monospace font and keep its spacing. Without the fence the art is reflowed.</li>
+<li><strong>Trimmed lines.</strong> Some editors and apps strip trailing spaces and blank lines at the ends of the text, which cuts art that has blank margins.</li>
+</ul>
+
+<h2 id="tools">Other ASCII art tools and libraries</h2>
+<p>If a ready-made tool is enough, these are established and free:</p>
+<ul>
+<li><a href="https://github.com/TheZoraiz/ascii-image-converter">ascii-image-converter</a>: a command-line tool in Go that turns images into ASCII or braille art in the terminal (Apache-2.0).</li>
+<li><a href="https://github.com/hpjansson/chafa">Chafa</a>: a terminal graphics tool and C library that draws images with Unicode symbols and terminal graphics protocols (LGPL-3.0).</li>
+<li><a href="https://github.com/Talinx/jp2a">jp2a</a>: converts JPEG, PNG and WebP images to ASCII in the terminal (GPL-2.0).</li>
+<li><a href="https://github.com/peterbrittain/asciimatics">asciimatics</a>: a Python package for terminal text interfaces and ASCII art animations (Apache-2.0).</li>
+<li><a href="https://github.com/durdraw/durdraw">Durdraw</a>: an editor for ASCII and ANSI art with animation, for Linux, Unix and macOS terminals (BSD-3-Clause).</li>
+<li><a href="https://en.wikipedia.org/wiki/FIGlet">FIGlet</a> and <a href="https://patorjk.com/software/taag/">TAAG</a>: turn text into large banner letters made of characters. FIGlet is the program; TAAG is a web generator for FIGlet-style fonts.</li>
+<li><a href="https://www.asciiart.eu/">ASCII Art Archive</a> and <a href="https://16colo.rs/">16colors</a>: archives of finished ASCII and ANSI art.</li>
+</ul>
+
+<h2 id="dots">From characters to dots</h2>
+<p><a href="../">ascii-graphics</a> uses the same idea with dots instead of characters. A scene returns an image from <code>draw(t)</code>, and the renderer draws every cell of that image as a round, glowing dot: the lakeside has 135 × 162 = 21,870 of them. The converter on this page sends the same image to text instead. <code class="long">uvx --from git+https://github.com/wolfomania/ascii-graphics dotscape</code> opens the lakeside in a window, and <a href="../generative-art-python/">the generative art guide</a> shows how to write a scene of your own.</p>
+
+</article>
+<nav class="guides" aria-labelledby="guides-title">
+<h2 id="guides-title">More from ascii-graphics</h2>
+<ul>
+<li><a href="../">The animation: a dot-matrix lakeside through four seasons</a></li>
+<li><a href="../ascii-space/">The ASCII space character: code 32, other spaces and ASCII art</a></li>
+<li><a href="../generative-art-python/">Generative art in Python: a 27-line animated scene</a></li>
+</ul>
+</nav>
+<footer>
+<p>Source code, issues and releases are on <a href="https://github.com/wolfomania/ascii-graphics">GitHub</a>. ascii-graphics is released under the MIT license.</p>
+</footer>
+</main>
+<script>
+(() => {
+  const art = document.getElementById('art'), button = document.getElementById('play'), clock = document.getElementById('clock');
+  const FPS = 8, LABEL = 'Play 28 seconds';
+  let frames = null, timer = 0, index = 0;
+  const show = () => {
+    art.textContent = frames[index];
+    clock.textContent = (index / FPS).toFixed(1) + ' s of ' + (frames.length / FPS) + ' s';
+    index = (index + 1) % frames.length;
+  };
+  const stop = () => { clearInterval(timer); timer = 0; button.textContent = LABEL; };
+  button.addEventListener('click', async () => {
+    if (timer) { stop(); return; }
+    if (!frames) {
+      button.disabled = true;
+      button.textContent = 'Loading…';
+      try {
+        const response = await fetch('lakeside-ascii.txt');
+        if (!response.ok) throw new Error(String(response.status));
+        frames = (await response.text()).split('\f');
+      } catch (error) {
+        clock.textContent = 'The frames did not load. Use the download link instead.';
+      }
+      button.disabled = false;
+      button.textContent = LABEL;
+      if (!frames) return;
+    }
+    button.textContent = 'Pause';
+    show();
+    timer = setInterval(show, 1000 / FPS);
+  });
+})();
+</script>
+</body>
+</html>

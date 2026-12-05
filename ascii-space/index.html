@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The ASCII space character: code 32 (0x20), U+0020 and ASCII art</title>
+<meta name="description" content="The ASCII space is code 32 (hex 20, octal 40, U+0020), the first printable character. See how it differs from other Unicode spaces and why ASCII art needs it.">
+<link rel="canonical" href="https://wolfomania.github.io/ascii-graphics/ascii-space/">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="ascii-graphics">
+<meta property="og:title" content="The ASCII space character: code 32 (0x20), U+0020 and ASCII art">
+<meta property="og:description" content="The ASCII space is code 32 (hex 20, octal 40, U+0020), the first printable character. See how it differs from other Unicode spaces and why ASCII art needs it.">
+<meta property="og:url" content="https://wolfomania.github.io/ascii-graphics/ascii-space/">
+<meta property="og:image" content="https://wolfomania.github.io/ascii-graphics/og.jpg">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="A willow over a lake with a swing, drawn in glowing dots">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono&display=swap" rel="stylesheet">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "ascii-graphics",
+          "item": "https://wolfomania.github.io/ascii-graphics/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "ASCII space character"
+        }
+      ]
+    },
+    {
+      "@type": "TechArticle",
+      "@id": "https://wolfomania.github.io/ascii-graphics/ascii-space/#article",
+      "headline": "The ASCII space character: code 32 (0x20), other spaces and ASCII art",
+      "description": "The ASCII space is code 32 (hex 20, octal 40, U+0020), the first printable character. See how it differs from other Unicode spaces and why ASCII art needs it.",
+      "url": "https://wolfomania.github.io/ascii-graphics/ascii-space/",
+      "inLanguage": "en",
+      "datePublished": "2026-12-05",
+      "dateModified": "2026-12-05",
+      "author": {
+        "@type": "Person",
+        "name": "wolfomania",
+        "url": "https://github.com/wolfomania"
+      },
+      "image": "https://wolfomania.github.io/ascii-graphics/og.jpg",
+      "isPartOf": {
+        "@id": "https://wolfomania.github.io/ascii-graphics/#page"
+      }
+    }
+  ]
+}
+</script>
+<!-- PostHog web analytics (EU cloud), sent through a relay at p.wolfomania.com under neutral paths and file names, so ad-blocker rules keyed on PostHog's own paths and file names do not match. The project token is a public, write-only key that is meant to be in the page source. -->
+<script>
+    !function(t,e){var o,n,p,r;e.__SV||(window.posthog && window.posthog.__loaded)||(window.posthog=e,e._i=[],e.init=function(i,s,a){function g(t,e){var o=e.split(".");2==o.length&&(t=t[o[0]],e=o[1]),t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}}p||((p=t.createElement("script")).type="text/javascript",p.crossOrigin="anonymous",p.async=!0,p.src=s.api_host.replace(".i.posthog.com","-assets.i.posthog.com")+"/info/g/array.js",p.onerror=function(){p=null},(r=t.getElementsByTagName("script")[0]).parentNode.insertBefore(p,r));var u=e;for(void 0!==a?u=e[a]=[]:a="posthog",u.people=u.people||[],Object.defineProperty(u,"toString",{configurable:!0,enumerable:!0,writable:!0,value:function(t){var e="posthog";return"posthog"!==a&&(e+="."+a),t||(e+=" (stub)"),e}}),Object.defineProperty(u.people,"toString",{configurable:!0,enumerable:!0,writable:!0,value:function(){return u.toString(1)+".people (stub)"}}),o="init capture register register_once register_for_session unregister unregister_for_session getFeatureFlag getFeatureFlagResult isFeatureEnabled reloadFeatureFlags updateEarlyAccessFeatureEnrollment getEarlyAccessFeatures on onFeatureFlags onSessionId getSurveys getActiveMatchingSurveys renderSurvey canRenderSurvey getNextSurveyStep identify setPersonProperties group resetGroups setPersonPropertiesForFlags resetPersonPropertiesForFlags setGroupPropertiesForFlags resetGroupPropertiesForFlags reset get_distinct_id getGroups get_session_id get_session_replay_url alias set_config startSessionRecording stopSessionRecording sessionRecordingStarted captureException loadToolbar get_property getSessionProperty createPersonProfile opt_in_capturing opt_out_capturing has_opted_in_capturing has_opted_out_capturing clear_opt_in_out_capturing debug".split(" "),n=0;n<o.length;n++)g(u,o[n]);e._i.push([i,s,a])},e.__SV=1)}(document,window.posthog||[]);
+    posthog.init('phc_BFXqrGDLFZJPiGB7tajAJuaZByipDE6dsiRzssQwi8P7', {
+        api_host: 'https://p.wolfomania.com',
+        ui_host: 'https://eu.posthog.com',
+        defaults: '2026-08-30',
+        // The relay maps these paths and the recorder file name back to PostHog's own. Keep this in step with vercel.json in site-relay.
+        rewriteRequestPath: url => {
+            const map = [['/i/v0/e/', '/info/a/'], ['/e/', '/info/b/'], ['/s/', '/info/c/'], ['/flags/', '/info/d/'], ['/array/', '/info/f/'], ['/static/', '/info/g/']];
+            const hit = map.find(([from]) => url.pathname.startsWith(from));
+            if (hit) url.pathname = hit[1] + url.pathname.slice(hit[0].length);
+            url.pathname = url.pathname.replace(/\/posthog-recorder\.js$/, '/chunk-7f3a.js');
+            return url;
+        },
+    })
+</script>
+<style>
+:root{color-scheme:light dark;--wall:light-dark(#ffffff,#0c0c0c);--ink:light-dark(#111111,#ecebe8);--mut:light-dark(#5a5a5a,#a3a19c);--rule:light-dark(#e5e5e2,#262626);--panel:light-dark(#f4f4f1,#161616);--summer:#b5dc5a;--autumn:#f2803a;--winter:#d4ecf7;--spring:#f2a7c3}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--wall);color:var(--ink);font:17px/1.6 Geist,system-ui,sans-serif;overflow-x:clip}
+a{color:inherit;text-underline-offset:3px}
+code,kbd,pre{font-family:'Geist Mono',ui-monospace,Menlo,monospace}
+main{max-width:760px;margin:0 auto;padding:clamp(24px,5vw,56px) max(5vw,20px) 56px}
+.crumb{margin:0 0 20px;font-size:15px;color:var(--mut)}
+h1{margin:0;font-weight:600;font-size:clamp(26px,4.2vw,36px);line-height:1.2;letter-spacing:-.01em}
+.lead{margin:16px 0 0;font-size:19px}
+h2{margin:44px 0 10px;padding-top:22px;border-top:1px solid var(--rule);font-size:22px;line-height:1.3;font-weight:600;letter-spacing:-.005em}
+h3{margin:22px 0 4px;font-size:18px;line-height:1.35;font-weight:600}
+p{margin:0 0 12px}
+ul,ol{margin:0 0 12px;padding-left:1.3em}
+li+li{margin-top:6px}
+code{font-size:15px;background:var(--panel);padding:1px 5px;border-radius:5px;overflow-wrap:anywhere;white-space:nowrap}
+code.long{white-space:normal}
+.snippet{margin:12px 0 16px;padding:14px 16px;background:var(--panel);border-radius:10px;overflow-x:auto;font-size:12.5px;line-height:1.5}
+.snippet code{padding:0;background:none;font-size:inherit;overflow-wrap:normal;white-space:pre}
+blockquote{margin:12px 0 16px;padding:2px 0 2px 16px;border-left:3px solid var(--ink)}
+blockquote p{margin:0}
+.scroll{overflow-x:auto;margin:12px 0 16px}
+table{border-collapse:collapse;width:100%;font-size:15px;line-height:1.45}
+th,td{text-align:left;padding:8px 14px 8px 0;border-bottom:1px solid var(--rule);vertical-align:top}
+th{border-bottom:1px solid var(--ink);font-weight:600;white-space:nowrap}
+td code{white-space:nowrap}
+.ascii{margin:16px 0 8px;padding:16px 12px;background:#000;border-radius:10px;overflow-x:auto}
+.ascii pre{margin:0 auto;width:max-content;font:400 min(10px,calc((100vw - 2 * max(5vw,20px) - 24px) / 48.5))/1.2 'Geist Mono',ui-monospace,Menlo,monospace;color:var(--winter)}
+.controls{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:0 0 10px}
+.clock{font-size:15px;color:var(--mut)}
+.btn{appearance:none;display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--ink);background:none;color:var(--ink);font:inherit;font-size:16px;font-weight:500;text-decoration:none;cursor:pointer}
+.btn:hover{background:var(--panel)}
+.btn[disabled]{opacity:.6;cursor:default}
+.btn.primary{background:var(--ink);color:var(--wall)}
+details.frame{margin:10px 0}
+details.frame summary{cursor:pointer;padding:6px 0;font-weight:500}
+.note{font-size:15px;color:var(--mut)}
+.guides{margin-top:48px;padding:20px 22px;border-radius:14px;background:var(--panel)}
+.guides h2{margin:0 0 8px;padding:0;border:0;font-size:18px}
+.guides ul{margin:0}
+footer{margin-top:36px;font-size:15px;color:var(--mut)}
+a:focus-visible,.btn:focus-visible,summary:focus-visible,.snippet:focus-visible{outline:2px solid var(--autumn);outline-offset:2px}
+@media(max-width:640px){
+  table.stack,table.stack tbody,table.stack tr,table.stack td{display:block}
+  table.stack tr:first-child{position:absolute;left:-9999px}
+  table.stack tr{padding:12px 0;border-bottom:1px solid var(--rule)}
+  table.stack td{padding:2px 0;border:0}
+  table.stack td::before{content:attr(data-label) ": ";color:var(--mut)}
+  table.stack td:first-child::before{content:none}
+  table.stack td:first-child{font-weight:600}
+}
+</style>
+</head>
+<body>
+<main>
+<p class="crumb"><a href="../">ascii-graphics</a> › ASCII space character</p>
+<article>
+<h1>The ASCII space character: code 32 (0x20), other spaces and ASCII art</h1>
+<p class="lead">The ASCII space, abbreviated SP, is character code 32: 0x20 in hexadecimal, 40 in octal and 010 0000 in 7-bit binary. In Unicode it is U+0020 SPACE. It is the first of the 95 printable ASCII characters (codes 32 to 126), after the 32 control codes 0 to 31 and before the exclamation mark, code 33. This page lists its codes in common languages, compares it with the other Unicode spaces and explains why ASCII art depends on it.</p>
+
+<h2 id="codes">The space in every notation</h2>
+<div class="scroll"><table>
+<tr><th>Notation</th><th>Value</th></tr>
+<tr><td>Decimal</td><td>32</td></tr>
+<tr><td>Hexadecimal</td><td>0x20</td></tr>
+<tr><td>Octal</td><td>40 (<code>\040</code> as a C escape)</td></tr>
+<tr><td>Binary, 7 bits</td><td>010 0000</td></tr>
+<tr><td>RFC 20 table position</td><td>2/0 (column 2, row 0)</td></tr>
+<tr><td>Unicode</td><td>U+0020 SPACE, general category Zs (space separator)</td></tr>
+<tr><td>UTF-8</td><td>one byte, 0x20, the same as in ASCII</td></tr>
+<tr><td>Python</td><td><code>" "</code>, <code>"\x20"</code> or <code>chr(32)</code>; <code>ord(" ")</code> returns 32</td></tr>
+<tr><td>C and Java</td><td><code>' '</code> or <code>'\x20'</code> in C; <code>' '</code> or <code>' '</code> in Java</td></tr>
+<tr><td>URL</td><td><code>%20</code>; form data (<code class="long">application/x-www-form-urlencoded</code>) uses <code>+</code></td></tr>
+<tr><td>HTML</td><td><code>&amp;#32;</code> or <code>&amp;#x20;</code></td></tr>
+<tr><td>Regular expression</td><td>a literal space or <code>[ ]</code>; <code>\s</code> also matches tabs, line breaks and other spaces</td></tr>
+</table></div>
+
+<h2 id="rfc20">What the standard says</h2>
+<p>RFC 20, "ASCII format for Network Interchange" (October 1969), lists the space among the graphic characters as "Space (Normally Non-Printing)" and defines it like this:</p>
+<blockquote><p>SP (Space): A normally non-printing graphic character used to separate words. It is also a format effector which controls the movement of the printing position, one printing position forward. (Applicable also to display devices.)</p></blockquote>
+<p>The space therefore does two jobs: it separates words, and it moves the printing position one cell forward. The second job is why a space counts as one cell of blank paper in ASCII art. <a href="https://www.rfc-editor.org/rfc/rfc20">Read RFC 20</a>.</p>
+
+<h2 id="unicode">The space compared with other spaces</h2>
+<p>Only U+0020 is ASCII. The characters below also show as blank space, but they are different code points with different behavior. The category, UTF-8 bytes and <code>isspace()</code> columns were produced with Python's <code>unicodedata</code> module and <code>str.isspace()</code>.</p>
+<div class="scroll"><table class="stack">
+<tr><th>Code point and name</th><th>Category</th><th>UTF-8 bytes</th><th><code>isspace()</code></th><th>Behavior</th></tr>
+<tr><td data-label="Code point"><code>U+0020</code> SPACE</td><td data-label="Category">Zs</td><td data-label="UTF-8 bytes"><code>20</code></td><td data-label="isspace()">True</td><td data-label="Behavior">The ordinary space. A line may break after it, and HTML collapses a run of it into one.</td></tr>
+<tr><td data-label="Code point"><code>U+0009</code> CHARACTER TABULATION</td><td data-label="Category">Cc</td><td data-label="UTF-8 bytes"><code>09</code></td><td data-label="isspace()">True</td><td data-label="Behavior">The tab. It moves to the next tab stop, not one cell.</td></tr>
+<tr><td data-label="Code point"><code>U+00A0</code> NO-BREAK SPACE</td><td data-label="Category">Zs</td><td data-label="UTF-8 bytes"><code>C2 A0</code></td><td data-label="isspace()">True</td><td data-label="Behavior">Blocks a line break, and HTML shows every one of them (<code>&amp;nbsp;</code>).</td></tr>
+<tr><td data-label="Code point"><code>U+2002</code> EN SPACE</td><td data-label="Category">Zs</td><td data-label="UTF-8 bytes"><code>E2 80 82</code></td><td data-label="isspace()">True</td><td data-label="Behavior">Half an em wide.</td></tr>
+<tr><td data-label="Code point"><code>U+2003</code> EM SPACE</td><td data-label="Category">Zs</td><td data-label="UTF-8 bytes"><code>E2 80 83</code></td><td data-label="isspace()">True</td><td data-label="Behavior">One em wide.</td></tr>
+<tr><td data-label="Code point"><code>U+2009</code> THIN SPACE</td><td data-label="Category">Zs</td><td data-label="UTF-8 bytes"><code>E2 80 89</code></td><td data-label="isspace()">True</td><td data-label="Behavior">A narrow space, often used between a number and its unit.</td></tr>
+<tr><td data-label="Code point"><code>U+200B</code> ZERO WIDTH SPACE</td><td data-label="Category">Cf</td><td data-label="UTF-8 bytes"><code>E2 80 8B</code></td><td data-label="isspace()">False</td><td data-label="Behavior">No width; marks a place where a line may break. Python's <code>str.isspace()</code> and <code>\s</code> do not treat it as whitespace.</td></tr>
+<tr><td data-label="Code point"><code>U+3000</code> IDEOGRAPHIC SPACE</td><td data-label="Category">Zs</td><td data-label="UTF-8 bytes"><code>E3 80 80</code></td><td data-label="isspace()">True</td><td data-label="Behavior">The full-width space of Chinese, Japanese and Korean text.</td></tr>
+</table></div>
+
+<h2 id="art">Why ASCII art needs the space</h2>
+<p>In ASCII art the space is the empty ink. When light characters are printed on a dark background, a space is the darkest value, so a brightness ramp such as <code> .:-=+*#%@</code> starts with it (<a href="../ascii-art-python/">ASCII art in Python</a> builds one). Much of a picture is space: in the four 80 × 48 lakeside frames on that page, between 8% and 16% of the 3,840 cells are spaces.</p>
+<p>That makes lost spaces the most common way to break ASCII art:</p>
+<ul>
+<li><strong>HTML collapses them.</strong> A run of ordinary spaces in normal HTML text shows as one space, and line breaks become spaces. Put art in a <code>&lt;pre&gt;</code> element or set <code>white-space: pre</code>. No-break spaces (U+00A0, written <code>&amp;nbsp;</code> in HTML) are not collapsed.</li>
+<li><strong>Proportional fonts change the width.</strong> A space is narrower than most letters in a proportional font, so columns drift. Use a monospace font, where every character, including the space, is one cell wide.</li>
+<li><strong>Chat apps reflow the text.</strong> Put the art inside a code fence (three backticks) so that the app keeps the spacing.</li>
+<li><strong>Some software trims spaces.</strong> Leading and trailing spaces can disappear. Text artists sometimes substitute U+2800 BRAILLE PATTERN BLANK, which looks blank but is not whitespace for most software (its general category is So and <code>isspace()</code> returns False).</li>
+</ul>
+
+<h2 id="faq">Common questions about the ASCII space</h2>
+<h3>Is the space a control character?</h3>
+<p>No. RFC 20 groups the space with the graphic characters, although it normally prints nothing. ASCII has 33 control codes: 0 to 31 and 127 (DEL).</p>
+<h3>Is a tab the same as a space?</h3>
+<p>No. A tab is code 9, a control character that moves to the next tab stop. How far it moves depends on the program. Python's <code>str.isspace()</code> treats both as whitespace, which is why they are easy to confuse.</p>
+<h3>How many space characters does ASCII have?</h3>
+<p>One. ASCII has a single space, code 32. The no-break, en, em, thin and ideographic spaces come from Unicode.</p>
+<h3>Is the ASCII space the same as the Unicode space?</h3>
+<p>Yes. The first 128 Unicode code points are the ASCII characters, so U+0020 is code 32, and UTF-8 encodes it as the single byte 0x20.</p>
+
+<h2 id="more">Sources and related pages</h2>
+<ul>
+<li><a href="https://www.rfc-editor.org/rfc/rfc20">RFC 20: ASCII format for Network Interchange</a>, the 1969 definition quoted above.</li>
+<li><a href="https://en.wikipedia.org/wiki/ASCII">ASCII</a> and <a href="https://en.wikipedia.org/wiki/Whitespace_character">whitespace character</a> on Wikipedia.</li>
+<li><a href="https://docs.python.org/3/library/stdtypes.html#str.isspace">Python's <code>str.isspace()</code></a>.</li>
+<li><a href="https://www.unicode.org/charts/PDF/U2000.pdf">The Unicode General Punctuation chart</a>, which lists the en, em, thin and zero width spaces.</li>
+<li><a href="../ascii-art-python/">ASCII art in Python</a> and <a href="../">the ascii-graphics animation</a>, which draws the same kind of grid with dots instead of characters.</li>
+</ul>
+
+</article>
+<nav class="guides" aria-labelledby="guides-title">
+<h2 id="guides-title">More from ascii-graphics</h2>
+<ul>
+<li><a href="../">The animation: a dot-matrix lakeside through four seasons</a></li>
+<li><a href="../ascii-art-python/">ASCII art in Python: turn an image or an animation into text</a></li>
+<li><a href="../generative-art-python/">Generative art in Python: a 27-line animated scene</a></li>
+</ul>
+</nav>
+<footer>
+<p>Source code, issues and releases are on <a href="https://github.com/wolfomania/ascii-graphics">GitHub</a>. ascii-graphics is released under the MIT license.</p>
+</footer>
+</main>
+</body>
+</html>

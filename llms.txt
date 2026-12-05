@@ -8,6 +8,9 @@ Run it in a window with `uvx --from git+https://github.com/wolfomania/ascii-grap
 
 - [Watch the loop](https://wolfomania.github.io/ascii-graphics/): the animation, with answers to common questions
 - [Source code](https://github.com/wolfomania/ascii-graphics): the README, the scenes and the dot renderer
+- [ASCII art in Python](https://wolfomania.github.io/ascii-graphics/ascii-art-python/): a 46-line numpy converter, the lakeside as ASCII frames and a terminal player
+- [The ASCII space character](https://wolfomania.github.io/ascii-graphics/ascii-space/): code 32 (0x20), other Unicode spaces and why ASCII art needs the space
+- [Generative art in Python](https://wolfomania.github.io/ascii-graphics/generative-art-python/): a 27-line animated scene, an exact loop and an MP4 export
 - [MP4 loop](https://wolfomania.github.io/ascii-graphics/lakeside.mp4): 720 × 864, 30 fps, 28 seconds
 
 ## For coding agents
