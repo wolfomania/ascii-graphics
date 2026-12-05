@@ -13,10 +13,12 @@ from collections.abc import Sequence
 import numpy as np
 
 from ..noise import hash2, value2
+from .lakeside_spring_score import retime
+from .lakeside_time import LEGACY, settle
+from .lakeside_time import LOOP as YEAR
 
 F32 = np.float32
 Keys = Sequence[Sequence[float]]  # a track's (second, amount) keys, or a table of numbers
-YEAR = 21.0  # seconds in the year; equal to LOOP in lakeside_time
 VALUE_SPREAD = 0.215  # standard deviation of value2 on lattice steps far wider than a dot
 
 # fmt: off
@@ -26,7 +28,7 @@ VALUE_SPREAD = 0.215  # standard deviation of value2 on lattice steps far wider 
 WATER_TURN = ((5.5, 0.0), (5.9, 0.17), (6.3, 0.6), (7.3, 0.68), (7.7, 1.0), (14.0, 1.0),
               (15.0, 0.0), (26.5, 0.0))
 WATER_COLD = ((12.5, 0.0), (12.8, 0.28), (13.0, 0.49), (13.2, 0.69), (13.4, 1.0), (19.6, 1.0),
-              (20.0, 0.41), (20.4, 0.27), (20.9, 0.17), (21.4, 0.0), (33.5, 0.0))
+              (20.0, 0.41), (20.4, 0.27), (20.9, 0.17), (20.95, 0.0), (33.5, 0.0))
 SHAFT_TURN = ((5.4, 0.0), (6.0, 0.5), (6.9, 1.0), (14.0, 1.0), (15.0, 0.0), (26.4, 0.0))
 SHAFT_COLD = ((12.6, 0.0), (13.0, 0.1), (13.3, 0.5), (13.8, 1.0), (19.5, 1.0), (20.9, 0.0),
               (33.6, 0.0))
@@ -105,6 +107,11 @@ SPARKLE_CAP = 170
 # (lowest, highest) opacity of a sparkle's glint colour
 SPARKLE_ALPHA = (0.5, 0.95)
 # fmt: on
+WATER_TURN = retime(WATER_TURN, "water")
+WATER_COLD = retime(WATER_COLD, "water")
+SHAFT_TURN = retime(SHAFT_TURN, "shaft")
+SHAFT_COLD = retime(SHAFT_COLD, "shaft")
+GLARE_LEVEL = retime(GLARE_LEVEL, "glare")
 
 
 def track(t: float, keys: Keys) -> float:
@@ -192,8 +199,11 @@ def drift(
     must hold a whole number of patterns. ``cache`` is a dict that the caller keeps for one fixed
     ``x`` and ``y``; it holds the patterns already made and never changes the result.
     """
-    patterns = round(YEAR / step[2])
-    cycle = (t % YEAR) / step[2]
+    old = round(LEGACY / step[2])  # patterns in the old 21 s year, whose length each pattern keeps
+    patterns = round(
+        YEAR / step[2]
+    )  # patterns in this year; the cycle settles onto this whole count
+    cycle = (t % YEAR) / (LEGACY / old) + (patterns - YEAR / (LEGACY / old)) * settle(t)
     first = int(cycle)
     ease = cycle - first
     ease = ease * ease * (3.0 - 2.0 * ease)

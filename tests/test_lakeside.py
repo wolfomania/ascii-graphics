@@ -35,9 +35,12 @@ from dotscape.scenes.lakeside import (
     swing_angle,
 )
 from dotscape.scenes.lakeside_maps import CROWN_LIGHT, LEAVES_FALL, LEAVES_RETURN, letters
+from dotscape.scenes.lakeside_spring_sap import SAP, sap_time
+from dotscape.scenes.lakeside_spring_score import warp
+from dotscape.scenes.lakeside_time import settle
 
-# one moment every three seconds, so each season and the end of the year are drawn
-YEAR = [0.5, 3.5, 6.5, 9.5, 12.5, 14.5, 17.5, 20.5]
+# a moment in each season, in the thaw and at the end of the year
+YEAR = [0.5, 3.5, 6.5, 9.5, 12.5, 14.5, 17.5, 20.5, 22.5, 24.5, 26.5, 27.9]
 LEAFY = re.compile(
     r"(?P<season>summer|autumn) +sparkles +(?P<sparkles>\d+) +leaves +(?P<count>\d+)"
     r" +swing (?P<swing>[+-]\d+\.\d)°"
@@ -48,10 +51,10 @@ WINTER = re.compile(
 )
 
 
-def test_lakeside_is_registered_with_a_135_by_162_canvas_and_a_21_second_year(lakeside):
+def test_lakeside_is_registered_with_a_135_by_162_canvas_and_a_28_second_year(lakeside):
     assert SCENES["lakeside"] is Lakeside
     assert (lakeside.width, lakeside.height) == (135, 162)
-    assert lakeside.loop == LOOP == 21.0
+    assert lakeside.loop == LOOP == 28.0
 
 
 @pytest.mark.parametrize("t", YEAR)
@@ -97,9 +100,11 @@ def test_scenes_with_the_same_seed_draw_the_same_frame_whatever_they_drew_before
     assert np.array_equal(used.draw(3.0), fresh.draw(3.0))
 
 
-@pytest.mark.parametrize("t", [0.25, 3.25, 8.75, 11.25, 14.75, 17.25, 20.75])
-def test_the_year_repeats_exactly_after_21_seconds(lakeside, t):
-    # these times are exact in binary, so t and t + 21 reduce to the same moment
+@pytest.mark.parametrize(
+    "t", [0.25, 3.25, 8.75, 11.25, 14.75, 17.25, 20.75, 21.25, 23.5, 25.75, 27.75]
+)
+def test_the_year_repeats_exactly_after_28_seconds(lakeside, t):
+    # these times are exact in binary, so t and t + 28 reduce to the same moment
     now = lakeside.draw(t)
     stats_now = dict(lakeside.stats)
     a_year_on = lakeside.draw(t + LOOP)
@@ -107,20 +112,23 @@ def test_the_year_repeats_exactly_after_21_seconds(lakeside, t):
     assert lakeside.stats == stats_now
 
 
-@pytest.mark.parametrize("t", [1.0, 2.5, 5.0, 5.5])
+@pytest.mark.parametrize("t", [1.0, 2.5, 5.0, 5.5, 26.0, 27.0])
 def test_the_butterfly_beats_its_wings_the_same_way_every_year(lakeside, t):
     # video frames land on these times, while the butterfly is in the air
     assert np.array_equal(lakeside.draw(t), lakeside.draw(t + LOOP))
 
 
-@pytest.mark.parametrize("t", [0.07, 3.37, 8.83, 11.77, 16.21, 19.57, 20.93])
+@pytest.mark.parametrize(
+    "t", [0.07, 3.37, 8.83, 11.77, 16.21, 19.57, 20.93, 22.31, 24.77, 26.43, 27.91]
+)
 def test_the_year_repeats_to_within_rounding_for_any_time(lakeside, t):
     now, a_year_on = lakeside.draw(t), lakeside.draw(t + LOOP)
     assert np.abs(now - a_year_on).max() < 1e-4
 
 
 @pytest.mark.parametrize(
-    ("t", "season"), [(0.5, "summer"), (6.0, "autumn"), (13.0, "winter"), (20.0, "summer")]
+    ("t", "season"),
+    [(0.5, "summer"), (6.0, "autumn"), (13.0, "winter"), (20.0, "spring"), (27.0, "summer")],
 )
 def test_season_label_follows_the_year(lakeside, t, season):
     lakeside.draw(t)
@@ -128,14 +136,29 @@ def test_season_label_follows_the_year(lakeside, t, season):
     assert lakeside.stats["season"] == season
 
 
-@pytest.mark.parametrize("t", [0.0, 5.9, 6.0, 12.9, 13.0, 19.99, 20.0])
+@pytest.mark.parametrize("t", [0.0, 5.9, 6.0, 12.9, 13.0, 19.99, 20.0, 26.99, 27.0])
 def test_season_label_repeats_every_year(t):
     assert season_of(t) == season_of(t + LOOP) == season_of(t - LOOP)
 
 
-@pytest.mark.parametrize("t", [0.0, 0.7, 1.05, 2.1, 3.3, 12.34, 20.9, 25.0])
+@pytest.mark.parametrize("t", [0.0, 0.7, 1.05, 2.1, 3.3, 12.34, 18.9, 19.0])
 def test_swing_angle_follows_a_sine_that_peaks_at_3_7_degrees_every_4_2_seconds(t):
     assert swing_angle(t) == pytest.approx(3.7 * math.sin(2 * math.pi * t / 4.2), abs=1e-9)
+
+
+@pytest.mark.parametrize("t", [20.9, 25.0, 27.5])
+def test_after_the_thaw_the_swing_is_nudged_by_the_third_of_a_swing_the_year_lacks(t):
+    # 28 s hold 6 2/3 swings of 4.2 s: the phase gains the missing third, eased in from 19 s on
+    lacking = 7 - LOOP / 4.2
+    nudged = 3.7 * math.sin(2 * math.pi * (t / 4.2 + lacking * settle(t)))
+    assert swing_angle(t) == pytest.approx(nudged, abs=1e-9)
+    assert abs(swing_angle(t)) <= 3.7
+
+
+def test_the_swing_makes_seven_whole_swings_in_the_year_and_joins_up():
+    angles = np.array([swing_angle(t) for t in np.linspace(0.0, LOOP, 5600, endpoint=False)])
+    assert np.count_nonzero((angles[:-1] <= 0) & (angles[1:] > 0)) == 7  # seven rises through rest
+    assert swing_angle(LOOP - 1e-9) == pytest.approx(swing_angle(0.0), abs=1e-6)
 
 
 def test_swing_angle_stays_within_its_peak_and_repeats_every_year():
@@ -206,7 +229,7 @@ def test_the_last_leaves_of_autumn_stay_brown_until_they_fall(t):
     assert leaf_turn(t, foliage) == 1.0
 
 
-@pytest.mark.parametrize("t", [19.6, 20.0, 20.95])
+@pytest.mark.parametrize("t", [19.6, 20.0, 20.95, 24.5, 26.0, 27.5])
 def test_the_leaves_come_back_green_in_spring(t):
     assert leaf_turn(t, float(curve(t, FOLIAGE))) == 0.0
 
@@ -283,8 +306,9 @@ def test_at_rest_the_ropes_hang_one_dot_wide_straight_down_from_their_knots(lake
 
 def test_the_ropes_swing_about_their_knots(lakeside):
     # at the far end of the swing the left rope crosses row 61 at column 72 and row
-    # 91 at column 74, and the right rope row 61 at column 93 (rows off the darker twists)
-    img = lakeside.draw(1.0)
+    # 91 at column 74, and the right rope row 61 at column 93 (rows off the darker twists); read
+    # one 4.2 s swing later than 1.0 s, when the rainbow no longer lies across those rows
+    img = lakeside.draw(5.2)
     assert rope_columns(img, 61, 60, 80) == [72]
     assert rope_columns(img, 91, 60, 80) == [74]
     assert rope_columns(img, 61, 84, 100) == [93]
@@ -345,21 +369,6 @@ def test_the_seats_face_and_underside_are_warm_brown_wood_in_summer(lakeside):
 def test_the_bank_by_the_water_lies_in_the_sun_beyond_the_trees_shade(lakeside):
     lum = lakeside.draw(3.3) @ LUMA
     assert lum[116:119, 102:110].mean() > 2.5 * lum[122:126, 102:110].mean()
-
-
-@pytest.mark.parametrize(("t", "low", "high"), [(20.2, 0.24, 0.4), (20.4, 0.4, 0.52)])
-def test_the_shade_grows_back_under_the_spring_leaves_on_the_measured_schedule(
-    lakeside, t, low, high
-):
-    # Arrange: the meadow, without the caption's corner
-    y, x = np.mgrid[0:162, 0:135]
-    meadow = lakeside.land & (y >= 122) & (x < 112) & ~((y >= 149) & (x <= 94))
-
-    # Act: the share of it in deep shade
-    shaded = (lakeside.draw(t) @ LUMA < 80 / 255)[meadow].mean()
-
-    # Assert: the targets are 0.32 and 0.46
-    assert low <= shaded <= high
 
 
 def test_the_sunny_patch_by_the_trunk_is_crossed_by_branch_shadows(lakeside):
@@ -428,8 +437,9 @@ def spring_leaves(lakeside, t):
 def test_young_leaves_thicken_and_lose_their_bud_tint_as_measured(t, cover, tint):
     # the young leaves' targets: how much of what lies behind them
     # they hide, and how far their colour leans to the bud's
-    assert curve(t, YOUNG) == pytest.approx(cover, abs=0.01)
-    assert curve(t, CHILL) == pytest.approx(tint, abs=0.01)
+    # (the leaves' tracks are stretched over the spring, so each is read at its new second)
+    assert curve(warp("leaf", t), YOUNG) == pytest.approx(cover, abs=0.01)
+    assert curve(warp("leaf", t), CHILL) == pytest.approx(tint, abs=0.01)
 
 
 def clumping(dots, area):
@@ -459,11 +469,18 @@ def test_autumn_leaves_fall_one_by_one_all_over_the_crown(lakeside):
     assert clumping(lakeside.crown & ~on, lakeside.crown) < 1.5
 
 
-def test_the_first_spring_leaves_are_dark_and_cold(lakeside):
-    _, leafed, drop = spring_leaves(lakeside, 19.4)
-    r, g, b = np.median(lakeside.draw(19.4)[leafed], axis=0)
-    assert np.median(drop[leafed]) > 70 / 255
-    assert b >= g
+def test_the_first_spring_leaves_darken_the_crown_and_are_greener_and_paler_than_ripe(lakeside):
+    # Arrange: the leaves out when a tenth of the crown is, and the same dots at the year's end
+    t = float(np.quantile(lakeside.crown_births, 0.1))
+    _, leafed, _ = spring_leaves(lakeside, t)
+    young = np.median(lakeside.draw(t)[leafed], axis=0)
+    ripe = np.median(lakeside.draw(LOOP - 0.1)[leafed], axis=0)
+
+    # Assert: some dots are already darker than the bare crown; and these are young leaves, not
+    # the cold grey bud of the old thaw: green, and lighter than they will be when ripe
+    assert leafed.sum() > 20
+    assert young[1] > young[2]
+    assert young @ LUMA > ripe @ LUMA + 0.1
 
 
 def test_limbs_seen_through_the_thinning_leaves_keep_their_bark_shading(lakeside):
@@ -527,15 +544,6 @@ def test_sky_holes_fade_into_the_leaves_instead_of_breaking_into_specks(lakeside
     assert spread < 32
 
 
-def snow_share(lakeside, t):
-    """Share of the meadow drawn white at ``t``: bright, and no warmer than the snow."""
-    img = lakeside.draw(t)
-    white = (img @ LUMA > 165 / 255) & (img[..., 2] >= img[..., 0] - 4 / 255)
-    meadow = lakeside.land.copy()
-    meadow[:122] = False
-    return float(white[meadow].mean())
-
-
 def test_each_leaf_of_the_crown_catches_the_measured_light(lakeside):
     # Arrange: the measured light, and its broad light without the finest detail
     measured = letters(CROWN_LIGHT) / 35
@@ -596,26 +604,32 @@ def test_the_crown_thins_on_the_measured_schedule(lakeside, t, measured):
     assert crown_leaf_share(lakeside, t) == pytest.approx(measured, abs=0.04)
 
 
-def test_each_leaf_of_the_crown_returns_within_its_measured_tenth(lakeside):
-    # Arrange: each letter counts tenths of a second, the frames the map was read from
-    times = LEAF_RETURN + letters(LEAVES_RETURN) * TICK
-    moments = lakeside.returns[: len(LEAVES_RETURN)]
+def test_each_leaf_of_the_crown_keeps_its_measured_tenth_as_jitter_on_the_saps_wave(lakeside):
+    # Arrange: each letter counts tenths of a second, the frames the map was read from; the
+    # leaves' group stretches them over the spring, and the sap's wave from the trunk is the base
+    rows = len(LEAVES_RETURN)
+    measured = warp("leaf", LEAF_RETURN + letters(LEAVES_RETURN) * TICK)
+    wave = sap_time(lakeside.XX, lakeside.YY, lakeside.seed)[:rows]
 
-    # Assert
-    assert ((moments > times - TICK) & (moments <= times)).all()
+    # Act: what each leaf's second holds on top of the wave's
+    jitter = lakeside.returns[:rows] - wave
+
+    # Assert: it is the measured order, a leaf measured later is born later
+    assert np.corrcoef(jitter.ravel(), measured.ravel())[0, 1] > 0.99
 
 
 def test_every_leaf_of_the_crown_is_back_before_the_year_turns(lakeside):
     assert lakeside.returns[lakeside.crown].max() < LOOP
 
 
-@pytest.mark.parametrize("t", [19.5, 20.0, 20.5])
+@pytest.mark.parametrize("t", [24.0, 25.0, 26.0])
 def test_a_leaf_of_the_crown_is_back_from_its_moment_to_return(lakeside, t):
     # Arrange
     rows = len(LEAVES_RETURN)
     crown = lakeside.crown[:rows]
     before = crown & (lakeside.returns[:rows] > t + 0.03)
     after = crown & (lakeside.returns[:rows] < t - 0.03)
+    assert before.any() and after.any()  # some are yet to come and some are out
 
     # Act
     _, on = lakeside.crown_leaves(np.zeros((162, 135, 3), np.float32), t, 0.5, 0.0)
@@ -625,11 +639,14 @@ def test_a_leaf_of_the_crown_is_back_from_its_moment_to_return(lakeside, t):
     assert on[:rows][after].all()
 
 
-@pytest.mark.parametrize(("t", "measured"), [(19.5, 0.21), (20.0, 0.565), (20.5, 0.87)])
-def test_the_crown_leafs_out_dot_by_dot_as_measured(lakeside, t, measured):
-    # the share of the crown's dots that look more like a leaf
-    # than like the bare tree, counting back from the end of the year
-    assert crown_leaf_share(lakeside, t) == pytest.approx(measured, abs=0.04)
+@pytest.mark.parametrize(
+    ("t", "low", "high"),
+    [(SAP[0], 0.0, 0.05), ((SAP[0] + SAP[1]) / 2, 0.2, 0.6), (SAP[1] + 0.5, 0.97, 1.0)],
+)
+def test_the_crown_leafs_out_dot_by_dot_as_the_sap_rises(lakeside, t, low, high):
+    # the share of the crown's dots that look more like a leaf than like the bare tree: none as
+    # the sap starts at the trunk, some half way across the crown, all just after it reaches the end
+    assert low <= crown_leaf_share(lakeside, t) <= high
 
 
 def twig_share(lakeside, t):
@@ -712,22 +729,6 @@ def test_the_bank_is_golden_brown_before_the_snow_comes(lakeside):
     assert r - b > 50 / 255
 
 
-@pytest.mark.parametrize(
-    ("t", "low", "high"),
-    [
-        (14.0, 0.0, 0.25),
-        (14.5, 0.4, 0.75),
-        (15.1, 0.97, 1.0),
-        (19.6, 0.9, 1.0),
-        (20.0, 0.35, 0.65),
-        (20.5, 0.0, 0.08),
-    ],
-)
-def test_snow_settles_and_melts_on_the_measured_schedule(lakeside, t, low, high):
-    # half the meadow is white at 14.5 s, and half has melted at 20 s
-    assert low <= snow_share(lakeside, t) <= high
-
-
 def test_fresh_snow_comes_as_a_thickening_veil(lakeside):
     cover = lakeside.grass.snow_cover(14.2)
     partial = (cover > 0.1) & (cover < 0.9)
@@ -745,17 +746,6 @@ def test_each_dot_of_snow_comes_at_its_own_moment(lakeside):
     # neighbours in one patch of meadow do not all whiten at once: the edge is ragged
     settles = lakeside.grass.settles[122:136, 10:60]
     assert np.abs(np.diff(settles, axis=1)).mean() > 0.1
-
-
-@pytest.mark.parametrize("t", [12.9, 20.85, 0.5, 8.0])
-def test_the_meadow_has_no_snow_outside_winter(lakeside, t):
-    assert snow_share(lakeside, t) == 0.0
-
-
-def test_snow_melts_first_along_the_bottom_of_the_meadow(lakeside):
-    cover = lakeside.grass.snow_cover(19.85)
-    bottom, top = cover[146:162, 0:15], cover[121:136, 25:50]
-    assert bottom.mean() < top.mean()
 
 
 @pytest.mark.parametrize("t", [0.5, 3.0, 5.0, 8.5, 12.5, 14.0, 17.0, 20.5])

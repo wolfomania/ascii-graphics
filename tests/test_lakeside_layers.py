@@ -9,6 +9,7 @@ import math
 import numpy as np
 import pytest
 
+from dotscape.noise import hash2
 from dotscape.scenes import lakeside as L
 from dotscape.scenes.lakeside import H, Lakeside, W
 from dotscape.scenes.lakeside_colour import ramp
@@ -22,7 +23,9 @@ from dotscape.scenes.lakeside_grass import (
     SNOW_BANK,
     SNOW_SHADE,
 )
-from dotscape.scenes.lakeside_time import curve, keyed
+from dotscape.scenes.lakeside_grass_maps import BANK_TOP
+from dotscape.scenes.lakeside_spring_ground import MELTWATER, WET_DARK, wetness
+from dotscape.scenes.lakeside_time import LOOP, curve, keyed
 
 F32 = np.float32
 
@@ -48,6 +51,14 @@ class DenseLakeside(Lakeside):
             snow = g.snowfield + (SNOW_SHADE - g.snowfield) * (1.0 - sunlit)[..., None]
             img = img + (snow - img) * (g.land * cover)[..., None]
             img = img + (SNOW_BANK - img) * ((g.ground & ~g.land) * cover)[..., None]
+        if 20.0 <= t % LOOP < 27.9:  # the thaw's wet ground, and the glitter along its edge
+            wet = wetness(g.melts, g.land, t % LOOP)
+            img = img * (1.0 - WET_DARK * wet)[..., None]
+            rows, cols = np.nonzero(wet > 0.25)
+            # the scene paints the rows from BANK_TOP down, and counts the glitter's rows from there
+            seed = hash2(cols, rows - BANK_TOP + 17 * int((t % LOOP) * 10), g.seed + 55)
+            spark = seed < 0.07 * wet[rows, cols]
+            img[rows[spark], cols[spark]] = MELTWATER
         return img
 
     def tree(self, img, t):
@@ -116,10 +127,12 @@ class DenseLakeside(Lakeside):
         return img
 
 
-# the seasons and their turns; the swing's peaks (1.05, 3.15) and rests (0, 2.1); the loop's end
+# the seasons and their turns; the swing's peaks (1.05, 3.15) and rests (0, 2.1); the thaw, from
+# the first melt to the last flower; the loop's end
 TIMES = [
     0.0, 0.4, 1.05, 2.1, 3.15, 4.5, 5.25, 6.2, 7.35, 8.4, 9.0, 9.45, 10.5, 11.55, 12.0, 12.65,
     13.2, 13.65, 14.2, 15.0, 15.4, 16.8, 17.85, 18.9, 19.4, 19.7, 19.95, 20.3, 20.6, 20.99,
+    21.45, 22.2, 22.85, 23.5, 24.15, 24.8, 25.45, 26.1, 26.75, 27.4, 27.99,
 ]  # fmt: skip
 
 

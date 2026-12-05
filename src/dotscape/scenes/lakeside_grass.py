@@ -34,7 +34,10 @@ from .lakeside_maps import (
     letters,
 )
 from .lakeside_snow_maps import SNOW_LIGHT, SNOW_SETTLES, SNOW_THAWS
+from .lakeside_spring_ground import MELTWATER, WET_DARK, spring_colour, thaw_fields, wetness
+from .lakeside_spring_score import retime
 from .lakeside_time import LOOP, TICK, curve, keyed
+from .lakeside_time import THAW as UNCHANGED_UNTIL
 
 F32 = np.float32
 TOP = 122  # first row of the meadow below the near bank, and of the measured snow
@@ -83,6 +86,19 @@ SNOW_BANK = rgb(207, 215, 226)  # snow on the tufts along the shore, as measured
 SNOW_SHADE = rgb(160, 174, 202)  # snow where the tree's shade returns in spring
 GRASS_COLD = np.array((0.75, 0.71, 0.92), np.float32)  # per-channel factor in winter's grey light
 # fmt: on
+GRASS_DIM = retime(GRASS_DIM, "dim")
+# the old thaw's shade jumped from 0 to 0.25 in 0.1 s; in spring it grows from nothing behind the
+# crown's leaves, which are born from 24.3 to 26.5 s
+SHADE = tuple(k for k in SHADE if k[0] < 19.7) + (
+    (24.8, 0.0),
+    (25.5, 0.05),
+    (26.1, 0.22),
+    (26.6, 0.4),
+    (27.1, 0.65),
+    (27.5, 0.95),
+    (27.8, 1.2),
+)
+THIN = 1.3  # seconds over which melting snow thins away (the old thaw's 0.59, stretched)
 
 
 class Grass:
@@ -151,7 +167,9 @@ class Grass:
         level = lookup(digits(DRIFT_LEVELS) / 9, (x - 2) / 5, (y - 118) / 5)
         level = level + 0.2 * (self.grain - 0.5)
         level = np.where(self.measured, self.rows(SNOW_LIGHT) / 35, np.clip(level, 0.0, 1.0))
+        self.level = level.astype(F32)
         self.snowfield = ramp(SNOWFIELD, level)
+        self.melts, self.wake = thaw_fields(self)
 
     def patch_time(self, rows: tuple[str, ...], span: tuple[float, float]) -> np.ndarray:
         """A measured map of times, one digit per 2x2 patch of meadow, read at every dot."""
@@ -188,10 +206,12 @@ class Grass:
             seen = self.summer + (self.winter - self.summer) * ((1.0 - self.sunlit) * (1.0 - keep))
         return np.where(self.lit, seen, own).astype(F32)
 
-    @staticmethod
-    def colour(light: np.ndarray, t: float, turned: float) -> np.ndarray:
+    def colour(self, light: np.ndarray, t: float, turned: float) -> np.ndarray:
         """The grass's colour at ``t`` for each light, ``turned`` of the way from green to gold."""
         green = ramp(MEADOW["summer"], light)
+        if t % LOOP >= UNCHANGED_UNTIL:  # spring: dormant straw, then a lime flush, then green
+            grass = spring_colour(green, light, self.wake, t % LOOP)
+            return grass * (1.0 + (GRASS_COLD - 1.0) * keyed(t, GRASS_DIM))
         gold = ramp(MEADOW["autumn"], light)
         deep = keyed(t, GOLDEN)
         if deep > 0:
@@ -240,4 +260,13 @@ class Grass:
             snow = self.snowfield + (SNOW_SHADE - self.snowfield) * (1.0 - sunlit)[..., None]
             img = img + (snow - img) * (self.land * cover)[..., None]
             img = img + (SNOW_BANK - img) * ((self.ground & ~self.land) * cover)[..., None]
+        if 20.0 <= t % LOOP < 27.9:  # the thaw's wet ground, and the glitter along its edge
+            wet = wetness(self.melts, self.land, t % LOOP)
+            img = img * (1.0 - WET_DARK * wet)[..., None]
+            rows, cols = np.nonzero(wet > 0.25)
+            spark = (
+                hash2(cols, rows + 17 * int((t % LOOP) * 10), self.seed + 55)
+                < 0.07 * wet[rows, cols]
+            )
+            img[rows[spark], cols[spark]] = MELTWATER
         return img

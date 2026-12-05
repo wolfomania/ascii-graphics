@@ -1,6 +1,6 @@
 """lakeside: a willow leans over a lake, and a swing hangs from its low limb.
 
-Summer, autumn and winter pass in 21 seconds, then the year loops.
+Summer, autumn, winter and spring pass in 28 seconds, then the year loops.
 Nothing is loaded from disk. Noise, curves and particles draw every dot.
 ``draw(t)`` is a pure function of ``t``.
 """
@@ -26,6 +26,18 @@ from .lakeside_maps import (
     letters,
 )
 from .lakeside_sky import FarSide, season_mix
+from .lakeside_spring_horizon import lake_when, thawed_water
+from .lakeside_spring_layers import Spring
+from .lakeside_spring_sap import (
+    SLOW,
+    crown_returns,
+    frond_colour,
+    frond_sap,
+    ripen,
+    sap_time,
+    strand_returns,
+)
+from .lakeside_spring_score import retime, warp
 from .lakeside_strands import (
     SPRING_FROM,
     SWAY_BARE,
@@ -40,7 +52,7 @@ from .lakeside_strands import (
     sway,
     tint_scale,
 )
-from .lakeside_time import LOOP, TAU, TICK, curve, keyed, turns
+from .lakeside_time import LEGACY, LOOP, TAU, TICK, curve, keyed, settle, turns
 from .lakeside_wood import (
     FRONT_COVER,
     LIMBS,
@@ -56,8 +68,8 @@ from .lakeside_wood import (
 F32 = np.float32
 
 W, H = 135, 162
-SEASON = 7.0
-NAMES = ("summer", "autumn", "winter")
+SEASON = LOOP / 4  # 7 s each
+NAMES = ("summer", "autumn", "winter", "spring")
 
 
 # fmt: off
@@ -78,7 +90,8 @@ YOUNG = ((17.0, 0.6), (19.4, 0.66), (19.6, 0.69), (19.8, 0.75), (20.0, 0.79), (2
 BUD = rgb(48, 60, 64)
 CHILL = ((17.0, 1.0), (19.4, 1.0), (19.6, 0.53), (19.8, 0.42), (20.0, 0.27), (20.2, 0.15),
          (20.4, 0.07), (20.6, 0.03), (20.8, 0.0), (21.0, 0.0))
-FLURRY = (12.9, 19.9)  # snow falls between these seconds
+FLURRY = (12.9, 21.2)  # snow falls between these seconds
+TAPER = (19.6, 21.2)  # the flurry thins out flake by flake between these seconds
 # the seconds from which LEAVES_FALL and LEAVES_RETURN count tenths of a second
 LEAF_DROP, LEAF_RETURN = 8.4, 19.0
 # share of the crown's leaves still on; spring uses LEAF_OUT
@@ -121,7 +134,7 @@ GAPS = ((-0.8, 26.7, 13, 6.2, 1), (25.2, 17.7, 3, 3.1, 0.9), (28.8, 24.5, 4.2, 4
 FLUTTER = (0.45, 0.85)
 # leaves shifting in the light: each eases to a new level WANDER times a year, at its own
 # moments, and at most WANDER_REACH along the shades either way
-WANDER = 18
+WANDER = 24
 WANDER_REACH = ((0.0, 0.12), (6.0, 0.12), (7.5, 0.06), (8.0, 0.06), (9.0, 0.15), (10.0, 0.17),
                 (10.5, 0.23), (11.5, 0.24), (12.5, 0.3), (15.3, 0.3), (15.4, 0.12))
 CROWN_DETAIL = 0.8  # share of the measured light's finest detail that stays put
@@ -138,13 +151,19 @@ BEAMS_FROM = 36  # first row that a shaft of sunlight reaches
 ROPES = ((70, 34), (92, 39))  # each rope's knot under the low limb: (column, first row)
 SEAT = (81.5, 112, 13.5)  # seat centre at rest (column, row) and half its length
 SWING = (3.7, 4.2)  # largest angle in degrees, and seconds per swing
-LEAPS = ((1.5, 49, 107, 68, 106, 17), (9.3, 18, 110, 35, 109, 15))  # fish: t, x0, y0, x1, y1, h
+LEAPS = ((1.5, 49, 107, 68, 106, 17), (9.3, 18, 110, 35, 109, 15),
+         (23.6, 84, 108, 101, 107, 14))  # fish: t, x0, y0, x1, y1, h
 LEAP = 0.88  # seconds a fish spends in the air
 FLIGHT = ((0.75, 24, 142), (1.0, 27, 140.5), (1.4, 33, 139.5), (1.8, 38, 135.5), (2.0, 42, 132),
           (2.2, 47, 129.5), (2.4, 54, 129.5), (2.6, 61, 131.5), (2.8, 69, 134.5),
           (3.0, 76, 134.5), (3.2, 83, 133.5), (3.4, 89, 134.5), (3.6, 94, 137.5),
           (3.8, 98, 141.5), (4.0, 101, 144.5), (4.3, 104, 144), (4.6, 109, 140.5),
           (4.8, 113, 139), (5.3, 127, 139), (5.5, 134, 137), (5.65, 138, 136))  # butterfly
+# the butterfly of spring comes in from the right over the meadow and flies on into FLIGHT: its
+# keys run past the end of the year, where FLIGHT's first ones return as 28.75 to 29.8
+LEAD_IN = ((25.7, 138, 124), (26.1, 124, 128), (26.5, 108, 127), (26.9, 96, 131), (27.3, 84, 136),
+           (27.8, 64, 140), (28.3, 44, 143), (28.6, 31, 141.5), (28.75, 24, 142), (29.0, 27, 140.5),
+           (29.4, 33, 139.5), (29.8, 38, 135.5), (30.0, 42, 132))
 LEAF_SLOTS = 80
 FLAKES = 81
 # the light each dot of a 2x2 block gains or loses, out of 255, whatever its colour
@@ -183,6 +202,14 @@ GREEN_LEAF = np.stack([rgb(150, 186, 70), rgb(196, 222, 98), rgb(122, 160, 58)])
 GOLD_LEAF = np.stack([rgb(232, 112, 36), rgb(250, 170, 60), rgb(206, 170, 110)])
 WINGS = rgb(246, 242, 224)
 # fmt: on
+COLD = retime(COLD, "cold")
+SNOW = retime(SNOW, "snow")
+LEAF_OUT = retime(LEAF_OUT, "leaf")
+YOUNG = retime(YOUNG, "leaf")
+CHILL = retime(CHILL, "leaf")
+FOLIAGE = retime(FOLIAGE, "leaf")
+FINE = retime(FINE, "leaf")
+GLINTS = retime(GLINTS, "glints")
 
 
 def season_of(t: float) -> str:
@@ -193,7 +220,10 @@ def season_of(t: float) -> str:
 def swing_angle(t: float) -> float:
     """Swing angle in degrees: five full swings per year."""
     peak, period = SWING
-    return peak * math.sin(TAU * (t % LOOP) / period)
+    short = (
+        round(LOOP / period) - LOOP / period
+    )  # the old swing is 1/3 of a swing short of a whole count
+    return peak * math.sin(TAU * (t % LOOP) / period + TAU * short * settle(t))
 
 
 def leaf_turn(t: float, foliage: float) -> float:
@@ -230,6 +260,7 @@ class Lakeside(Scene):
         self.grain = fbm(x * 0.3, y * 0.6, seed + 6)
         self.crown, self.crown_shade, self.opening = self.grow_crown()
         self.strands, self.strand_shade, self.strand_top = self.hang_strands()
+        self.sap_wave()
         self.limbs, self.twigs = self.grow_wood()
         self.frond = self.bare_fronds()
         self.grass = Grass(x, y, self.shore, self.trunk, self.grain, seed)
@@ -252,6 +283,8 @@ class Lakeside(Scene):
         self.beam_light = sunlight.by_row(sunlight.LIGHT_ROWS, sunlight.LIGHT, rows)
         self.water_tones = sunlight.by_row(sunlight.WATER_ROWS, sunlight.WATER, rows[rows >= WATER])
         self.glints = self.glint_cells()
+        self.lake_when = lake_when(LAKE_END - WATER, W, seed)
+        self.spring = Spring(self)
         self.leaf_on = self.leaf_start_times()
         pattern = np.array(TEXTURE, F32)[np.arange(H)[:, None] % 2, np.arange(W)[None, :] % 2]
         self.texture = (pattern / 255)[..., None]
@@ -269,7 +302,9 @@ class Lakeside(Scene):
         shade[: len(CROWN_LIGHT)] = leaves.soften(letters(CROWN_LIGHT) / 35, CROWN_DETAIL)
         # when each dot loses its leaf and grows it back, as measured
         self.falls = self.leaf_times(LEAVES_FALL, LEAF_DROP, s + 150)
-        self.returns = self.leaf_times(LEAVES_RETURN, LEAF_RETURN, s + 170)
+        self.returns = warp("leaf", self.leaf_times(LEAVES_RETURN, LEAF_RETURN, s + 170)).astype(
+            F32
+        )
         self.rhythm = leaves.flutter_rhythm(x, y, s + 180)
         self.levels, self.lag = leaves.wander_levels(x, y, s + 190, WANDER)
         # ``front`` says which clumps hide the wood behind them
@@ -312,6 +347,20 @@ class Lakeside(Scene):
         self.front_at = np.nonzero(self.wood_front)
         return limbs, twigs
 
+    def sap_wave(self) -> None:
+        """Re-time the leaves' births into a wave from the trunk (lakeside_spring_sap)."""
+        s, col = self.seed, np.arange(W, dtype=F32)
+        self.returns = crown_returns(self.XX, self.YY, self.returns, s)
+        d = self.strands
+        edge = np.where(
+            d["x"] < 58,
+            np.interp(d["x"], col, along(CROWN, col)),
+            np.interp(d["x"], col, along([p[:2] for p in LOWER], col)),
+        )
+        d["returns"] = strand_returns(d["x"], d["y"], edge, d["returns"], s)
+        self.first_return = float(min(self.returns[self.crown].min(), d["returns"].min()))
+        self.crown_births = np.sort(self.returns[self.crown])
+
     def hang_strands(self):
         # every leaf dot of every strand, how it is lit, and where its strand starts
         col = np.arange(W, dtype=F32)
@@ -324,11 +373,15 @@ class Lakeside(Scene):
         row, x = np.nonzero(level)
         y = row + BARE_TOP
         limb = along([p[:2] for p in LOWER], np.arange(W, dtype=F32))
+        top = np.minimum(limb[x], y).astype(F32)
+        tone = ((level[row, x] - 1) / 34).astype(F32)
         return {
             "x": x.astype(F32),
             "y": y.astype(F32),
-            "top": np.minimum(limb[x], y).astype(F32),
-            "tone": ((level[row, x] - 1) / 34).astype(F32),
+            "top": top,
+            "tone": tone,
+            "when": (sap_time(x.astype(F32), top, self.seed) + SLOW * (y - top)).astype(F32),
+            "sap": frond_sap(tone, x, y, self.seed),
         }
 
     def glint_cells(self) -> dict[str, np.ndarray]:
@@ -360,16 +413,24 @@ class Lakeside(Scene):
             "flakes": 0,
             "swing": swing_angle(t),
         }
+        spring = self.spring
         img = self.backdrop(t)
         img = self.far_shore(img)
+        img = spring.rainbow(img, t)
         img = self.lake(img, t)
+        img = spring.ripples(img, t)
+        img = spring.ducks(img, t)
+        img = spring.mist(img, t)
         img = self.meadow(img, t)
+        img = spring.blooms(img, t)
         img = self.tree(img, t)
         img = self.leafage(img, t)
+        img = spring.dripping(img, t)
         img = self.swing(img, t)
         img = self.fish(img, t)
         img = self.butterfly(img, t)
         img = self.falling(img, t)
+        img = spring.rain(img, t)
         img = self.snowfall(img, t)
         return self.textured(img)
 
@@ -408,8 +469,10 @@ class Lakeside(Scene):
         # the water, by row, in the season's colours
         mix = sunlight.season_mix(t, sunlight.WATER_TURN, sunlight.WATER_COLD)
         rows = slice(WATER, LAKE_END)
-        water = np.tensordot(mix, self.water_tones, axes=1)
-        img[rows] = np.where(self.water[rows, :, None], water[:, None, :], img[rows])
+        water = np.tensordot(mix, self.water_tones, axes=1)[:, None, :]
+        if 20.0 <= t % LOOP < 27.0:  # the thaw reaches the water from the far shore
+            water = thawed_water(self.water_tones, self.lake_when, t % LOOP)
+        img[rows] = np.where(self.water[rows, :, None], water, img[rows])
         img = self.shafts(img, t)
         img = self.glare(img, t, mix)
         return self.sparkle(img, t, mix)
@@ -475,6 +538,11 @@ class Lakeside(Scene):
 
     def fronds(self, img: np.ndarray, t: float) -> np.ndarray:
         f = self.frond
+        if t % LOOP > SPRING_FROM:  # the sap flushes the bare strands, then leaves hide them
+            colour, alpha = frond_colour(ramp(FROND, f["tone"]), f["sap"], f["when"], t % LOOP)
+            col = sway(f, f["top"], self.wind(t - SWAY_LAG), SWAY_BARE)
+            splat(img, col, f["y"], colour, alpha)
+            return img
         shown = bare_shown(self.strands, t % LOOP)
         if shown > 0:
             col = sway(f, f["top"], self.wind(t - SWAY_LAG), SWAY_BARE)
@@ -482,11 +550,17 @@ class Lakeside(Scene):
         return img
 
     def leafage(self, img: np.ndarray, t: float) -> np.ndarray:
-        foliage = float(curve(t, FOLIAGE))
+        spring = t % LOOP > SPRING_FROM
+        foliage = float(t % LOOP >= self.first_return) if spring else float(curve(t, FOLIAGE))
         if foliage <= 0:
             return img
         turn = keyed(t, TURN)
-        crowned = float(curve(t, LEAF_OUT if t % LOOP > SPRING_FROM else CROWN_FALL))
+        if spring:  # the share of the crown born so far
+            crowned = np.searchsorted(self.crown_births, t % LOOP, side="right") / len(
+                self.crown_births
+            )
+        else:
+            crowned = float(curve(t, CROWN_FALL))
         img, on = self.strand_leaves(img, t, turn)  # the crown hangs over the strands
         img, crown = self.crown_leaves(img, t, crowned, leaf_turn(t, crowned))
         img = self.wood_over_leaves(img)
@@ -497,9 +571,9 @@ class Lakeside(Scene):
         spring = t % LOOP > SPRING_FROM
         on = self.crown & ((t % LOOP >= self.returns) if spring else (t % LOOP < self.falls))
         reach, rare = FLUTTER
-        turned = reach * leaves.flutter(self.rhythm[:, on], t % LOOP / LOOP, rare)
+        turned = reach * leaves.flutter(self.rhythm[:, on], t % LOOP, rare)
         wandered = float(curve(t, WANDER_REACH)) * leaves.wander(
-            self.levels[:, on], self.lag[on], t % LOOP / LOOP
+            self.levels[:, on], self.lag[on], t % LOOP / LEGACY
         )
         shade = self.crown_shade[on] + turned + wandered
         shade = np.clip(shade, 0.0, 1.0)
@@ -507,12 +581,12 @@ class Lakeside(Scene):
         autumn = ramp(leaves.withered(LEAVES["autumn"], aged), shade)
         colour = ramp(LEAVES["summer"], shade) * (1.0 - turn) + autumn * turn
         young = 1.0
-        if spring:
-            colour = colour + (BUD - colour) * float(curve(t, CHILL))
-            young = float(curve(t, YOUNG))
+        if spring:  # each leaf ripens from its own birth second
+            age = np.maximum(t % LOOP - self.returns[on], 0.0)
+            colour, young = ripen(colour, BUD, age, t % LOOP)
         out = img.copy()  # a leaf on a hole's rim lets that much of the sky through
-        cover = young * (1.0 - self.opening[on])
-        out[on] = img[on] + (colour - img[on]) * cover[:, None]
+        hides = young * (1.0 - self.opening[on])
+        out[on] = img[on] + (colour - img[on]) * hides[:, None]
         return out, on
 
     def strand_leaves(self, img: np.ndarray, t: float, turn: float):
@@ -630,7 +704,9 @@ class Lakeside(Scene):
         patch += (GLINT - patch) * (k * 0.55)[..., None]
 
     def butterfly(self, img: np.ndarray, t: float) -> np.ndarray:
-        at = catmull(FLIGHT, t % LOOP)
+        tt = t % LOOP
+        k = tt + LOOP if tt < 2.0 else tt
+        at = catmull(LEAD_IN, k) if LEAD_IN[0][0] <= k <= LEAD_IN[-1][0] else catmull(FLIGHT, tt)
         if at is None:
             return img
         bx, by = at
@@ -697,14 +773,16 @@ class Lakeside(Scene):
         t %= LOOP
         if not start <= t <= end:
             return img
-        fade = min(1.0, (t - start) / 0.3, (end - t) / 0.3)
+        fade = min(1.0, (t - start) / 0.3)
         r = self.rand[:, 128 : 128 + FLAKES]
+        u = float(np.clip((t - TAPER[0]) / (TAPER[1] - TAPER[0]), 0.0, 1.0))
+        gone = u * u * (3.0 - 2.0 * u)  # share of the flakes that have stopped
         speed = 9 + 8 * r[0]
         span_y, span_x = H + 6, W + 6
         fy = (r[1] * span_y + speed * (t - start)) % span_y - 3
         drift = 2.5 * np.sin(TAU * 0.3 * t + TAU * r[3]) + 3 * (t - start)
         fx = (r[2] * span_x + drift) % span_x - 3
-        seen = (fy >= 0) & (fy < H) & (fx >= 0) & (fx < W)
+        seen = (fy >= 0) & (fy < H) & (fx >= 0) & (fx < W) & (r[5] >= gone)
         self.stats["flakes"] = int(seen.sum())
         px, py = fx[seen].astype(np.intp), fy[seen].astype(np.intp)
         splat(img, px, py, SNOWY, fade)

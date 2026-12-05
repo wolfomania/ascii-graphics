@@ -18,6 +18,8 @@ from ..cells import rank
 from ..noise import hash2, value2
 from .lakeside_leaves import flutter, flutter_rhythm
 from .lakeside_maps import letters
+from .lakeside_spring_sap import LIME, finish, grow, newborn
+from .lakeside_spring_score import warp
 from .lakeside_strand_maps import (
     STRANDS_FALL,
     STRANDS_FALL_FROM,
@@ -32,10 +34,10 @@ from .lakeside_strand_maps import (
     TAIL_MAP,
     TAIL_MAP_ROW,
 )
+from .lakeside_time import LOOP as YEAR
 
 F32 = np.float32
 TAU = 2 * np.pi
-YEAR = 21.0  # seconds in the year, as LOOP in lakeside_time
 SWAY_ROWS = 40.0  # rows below its top at which a bare strand swings furthest
 SWAY_BARE = 0.65  # dots a bare strand swings at full wind
 SWAY_LAG = 0.5  # seconds the bare strands trail behind the wind
@@ -534,7 +536,7 @@ def turning(dots: dict[str, np.ndarray], on: np.ndarray, second: float, turn: fl
     above 0 lighter, below 0 darker."""
     summer, autumn, rare = FLUTTER
     reach = summer + (autumn - summer) * turn
-    return reach * flutter(dots["rhythm"][on].T, second / YEAR, rare)
+    return reach * flutter(dots["rhythm"][on].T, second, rare)
 
 
 def aged_colour(
@@ -557,7 +559,9 @@ def aged_colour(
     olive = np.array(FRESH_COLOURS, F32) / 255.0
     steps = FRESH_STEP * np.arange(len(olive))
     olive = np.stack([np.interp(age, steps, olive[:, c]) for c in range(3)], axis=1)
-    return leaf + (olive - leaf) * np.clip(FRESH[0] - FRESH[1] * age, 0.0, 1.0)[:, None]
+    olive_share = np.clip(FRESH[0] - FRESH[1] * age, 0.0, 1.0) * (1.0 - finish(second))
+    leaf = leaf + (olive - leaf) * olive_share[:, None]
+    return leaf + newborn(age, second)[0][:, None] * LIME
 
 
 def edge_share(x: np.ndarray, y: np.ndarray, crown: np.ndarray) -> np.ndarray:
@@ -590,7 +594,10 @@ def opacity(dots: dict[str, np.ndarray], leaf: np.ndarray, second: float, turn: 
     """
     alpha = dots["alpha"][leaf]
     shown = 1.0 - (1.0 - alpha) * (1.0 - AUTUMN_CLEAR * turn * dots["boost"][leaf])
-    return shown * (1.0 - (1.0 - WILT[2]) * withering(dots, leaf, second))
+    shown = shown * (1.0 - (1.0 - WILT[2]) * withering(dots, leaf, second))
+    if second > SPRING_FROM:  # a new leaf fades in
+        return shown * grow(np.maximum(second - dots["returns"][leaf], 0.0))
+    return shown
 
 
 def hang_curtain(s: Strands, crown: np.ndarray, seed: int) -> dict[str, np.ndarray]:
@@ -670,7 +677,7 @@ def grow_strands(seed: int, crown: np.ndarray, lower: np.ndarray):
         "y": y,
         "wilts": wilts,
         "falls": falls,
-        "returns": np.minimum(returns, LEAF_LAST),
+        "returns": warp("leaf", np.minimum(returns, LEAF_LAST)).astype(F32),
         "tint": tint,
         "alpha": alpha,
         "boost": (~a["tail"]).astype(F32),

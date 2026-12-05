@@ -1,6 +1,7 @@
 """The far side of the lake: the sky, the hills behind it and the tree line on its far shore.
 
-Nothing here moves. Tables of seasons run summer (spring looks the same), autumn, winter.
+Nothing here moves, except in spring, when the thaw spreads out from the horizon (``wave``).
+Tables of seasons run summer (spring ends the same), autumn, winter.
 """
 
 from __future__ import annotations
@@ -8,10 +9,12 @@ from __future__ import annotations
 import numpy as np
 
 from ..cells import along, blobs
+from .lakeside_spring_horizon import WIDTH, ease, far_when
+from .lakeside_spring_score import retime
+from .lakeside_time import LOOP
 
 F32 = np.float32
 SUMMER, AUTUMN, WINTER = range(3)
-LOOP = 21.0  # seconds in the year; equal to LOOP in lakeside_time
 
 # fmt: off
 # ---- the year: (second, share) keyframes joined by straight lines ---------------------
@@ -23,7 +26,7 @@ TURN_AT = ((0.0, 0.0), (5.4, 0.0), (5.6, 0.07), (5.8, 0.17), (6.0, 0.31), (6.2, 
 COLD_AT = ((0.0, 0.0), (12.2, 0.0), (12.4, 0.06), (12.7, 0.26), (13.0, 0.52), (13.3, 0.69),
            (13.6, 0.87), (14.2, 0.94), (15.0, 1.0), (19.2, 1.0), (19.4, 0.95), (19.6, 0.84),
            (19.8, 0.72), (20.0, 0.51), (20.2, 0.38), (20.4, 0.26), (20.6, 0.17), (20.8, 0.11),
-           (21.0, 0.0))
+           (20.95, 0.0))
 
 # ---- sky ---------------------------------------------------------------------------
 # keyframes (second, top-edge colour, colour away from the sun, colour where the sky is
@@ -117,6 +120,9 @@ SPECKS = ("00000000000000000020080010000", "000000000000000040054400a0050",
           "03000a05000000000002000009000", "02000500000000020000004000430")
 SPECK_COLOUR = ((72, (148, 158, 175)), (78, (150, 161, 179)), (82, (159, 172, 188)))
 # fmt: on
+TURN_AT = retime(TURN_AT, "sky")
+COLD_AT = retime(COLD_AT, "sky")
+SKY = retime(SKY, "sky")
 
 
 def season_mix(t: float) -> np.ndarray:
@@ -233,14 +239,29 @@ class FarSide:
         self.cover = hill_cover(rows, width)
         self.hills = hill_stack(rows, width)
         self.shore = shore_stack(rows, width, self.trees)
+        self.when = far_when(rows, width, 7)[..., None]
 
     def sky(self, t: float, mix: np.ndarray) -> np.ndarray:
         """The sky at second ``t``; the sun's warm patch follows the mix of seasons."""
         sun = np.asarray(mix, F32) @ (np.array(SUN_GLOW, F32) / 255)
         return self.shape @ sky_colours(t) + self.spot * sun
 
+    def wave(self, t: float):
+        """Share of summer in each dot of the far side while the thaw spreads, or None."""
+        if not 20.0 <= t % LOOP < 27.0:
+            return None
+        return ease((t % LOOP - self.when) / WIDTH)
+
     def sky_and_hills(self, t: float, mix: np.ndarray) -> np.ndarray:
         """The sky at second ``t`` with the hills over it, for the season shares in ``mix``."""
+        self.t = t
+        w = self.wave(t)
+        if w is not None:  # the thaw spreads out from the horizon
+            winter, summer = sky_colours(20.0), sky_colours(0.0)
+            glow = np.array(SUN_GLOW[0], F32) / 255
+            sky = self.shape @ winter * (1.0 - w) + (self.shape @ summer + self.spot * glow) * w
+            hills = self.hills[WINTER] * (1.0 - w) + self.hills[SUMMER] * w
+            return np.clip(sky * (1.0 - self.cover) + hills * self.cover, 0.0, 1.0).astype(F32)
         hills = np.tensordot(mix, self.hills, axes=1)
         out = self.sky(t, mix) * (1.0 - self.cover) + hills * self.cover
         return np.clip(out, 0.0, 1.0).astype(F32)
@@ -248,6 +269,10 @@ class FarSide:
     def paint_shore(self, img: np.ndarray, mix: np.ndarray) -> np.ndarray:
         """Draw the far trees and the haze over the rows above the water, in place."""
         rows = self.trees.shape[0]
-        shore = np.tensordot(mix, self.shore, axes=1)
+        w = self.wave(self.t)
+        if w is not None:
+            shore = self.shore[WINTER] * (1.0 - w) + self.shore[SUMMER] * w
+        else:
+            shore = np.tensordot(mix, self.shore, axes=1)
         img[:rows] = np.where(self.trees[..., None], shore, img[:rows])
         return img

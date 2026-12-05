@@ -11,6 +11,7 @@ import numpy as np
 from ..cells import rank
 from ..draw import box_blur
 from ..noise import hash2, value2
+from .lakeside_time import LEGACY, LOOP, settle
 
 F32 = np.float32
 
@@ -101,19 +102,25 @@ def flutter_rhythm(x, y, seed, rates=(8, 16), power=2.0):
     """
     lo, hi = rates
     turns = np.floor(lo + (hi - lo + 1) * hash2(x, y, seed))
+    short = (
+        np.round(turns * LOOP / LEGACY) - turns * LOOP / LEGACY
+    )  # turns the LOOP lacks of a whole count
     phase = 2 * np.pi * hash2(x, y, seed + 1)
     luck = 2 * hash2(x, y, seed + 2) - 1
-    return np.stack([turns, phase, np.sign(luck) * np.abs(luck) ** power]).astype(F32)
+    return np.stack([turns, phase, np.sign(luck) * np.abs(luck) ** power, short]).astype(F32)
 
 
-def flutter(rhythm, year, rare=0.85):
-    """How far each leaf has turned, ``year`` of the way through the loop (0 to 1).
+def flutter(rhythm, second, rare=0.85):
+    """How far each leaf has turned, ``second`` seconds into the loop.
 
     A leaf turns each time its sine rises above ``rare``; a higher ``rare`` makes the turns
-    briefer and rarer. Whole turns a year make the loop join up.
+    briefer and rarer. Each leaf's turns are those of the old 21 s year until THAW, then settle
+    onto a whole count in the loop, so the loop joins up.
     """
-    turns, phase, size = rhythm
-    rise = np.sin(2 * np.pi * turns * year + phase)
+    turns, phase, size, short = rhythm
+    rise = np.sin(
+        2 * np.pi * turns * ((second % LOOP) / LEGACY) + phase + 2 * np.pi * short * settle(second)
+    )
     return size * np.clip((rise - rare) / (1.0 - rare), 0.0, 1.0)
 
 
@@ -123,8 +130,13 @@ def wander_levels(x, y, seed, steps):
 
     Returns float32 levels of shape (steps, *shape) and float32 lags in [0, 1).
     """
-    levels = np.stack([2.0 * hash2(x, y, seed + k) - 1.0 for k in range(steps)])
-    return levels.astype(F32), hash2(x, y, seed + steps).astype(F32)
+    old = min(
+        steps, 18
+    )  # moments in the old 21 s year keep their seeds, so those seconds are unchanged
+    levels = np.stack(
+        [2.0 * hash2(x, y, seed + (k if k < old else 100 + k)) - 1.0 for k in range(steps)]
+    )
+    return levels.astype(F32), hash2(x, y, seed + old).astype(F32)
 
 
 def wander(levels, lag, year):
@@ -134,7 +146,7 @@ def wander(levels, lag, year):
     leaf. The levels go round once a year, so the loop joins up.
     """
     steps = levels.shape[0]
-    where = year * steps + lag
+    where = year * 18 + lag  # eighteen moments an old 21 s year, whose length each moment keeps
     step = np.floor(where)
     ease = where - step
     ease = ease * ease * (3.0 - 2.0 * ease)

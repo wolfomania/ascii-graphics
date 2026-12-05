@@ -4,6 +4,7 @@ import numpy as np
 import pytest
 
 from dotscape.draw import box_blur
+from dotscape.scenes.lakeside import WANDER
 from dotscape.scenes.lakeside_leaves import (
     WITHER,
     crown_mask,
@@ -18,6 +19,7 @@ from dotscape.scenes.lakeside_leaves import (
     withered,
     zscore,
 )
+from dotscape.scenes.lakeside_time import LEGACY, LOOP
 
 Y, X = np.mgrid[0:48, 0:72].astype(np.float32)
 EVERYWHERE = np.ones(X.shape, bool)
@@ -212,7 +214,8 @@ def test_fall_order_thins_a_patch_out_unevenly_before_the_tree_is_bare():
 
 
 # ---- leaves turning in the wind ---------------------------------------------------
-YEAR = np.linspace(0.0, 1.0, 210, endpoint=False)  # a frame every tenth of a 21 s year
+SECONDS = np.arange(0.0, LOOP, 0.1)  # a frame every tenth of a second of the 28 s year
+YEAR = SECONDS / LEGACY  # the same frames in old 21 s years, which is what ``wander`` counts in
 
 
 @pytest.fixture(scope="module")
@@ -221,11 +224,14 @@ def rhythm():
 
 
 def test_flutter_rhythm_gives_whole_turns_a_phase_and_a_signed_size(rhythm):
-    turns, phase, size = rhythm
+    turns, phase, size, short = rhythm
     assert rhythm.dtype == np.float32
     assert np.array_equal(turns, np.round(turns)) and turns.min() >= 8 and turns.max() <= 16
     assert phase.min() >= 0.0 and phase.max() < 2 * np.pi
     assert size.min() >= -1.0 and size.max() <= 1.0
+    year = turns * LOOP / LEGACY + short  # the turns in the 28 s year, with those it lacks
+    assert np.abs(short).max() <= 0.5 + 1e-6
+    assert np.allclose(year, np.round(year), atol=1e-4)  # whole: the loop closes
 
 
 def test_flutter_sizes_are_mostly_small_and_now_and_then_large(rhythm):
@@ -240,43 +246,61 @@ def test_flutter_turns_half_the_leaves_toward_the_light_and_half_away(rhythm):
 
 def test_flutter_is_still_most_of_the_time_and_brief_now_and_then(rhythm):
     # Act
-    moving = np.stack([flutter(rhythm, year) != 0 for year in YEAR])
+    moving = np.stack([flutter(rhythm, second) != 0 for second in SECONDS])
 
     # Assert: a sine stays above 0.85 for 18 % of each turn
     assert moving.mean() == pytest.approx(0.18, abs=0.03)
 
 
 def test_flutter_never_goes_further_than_a_leafs_own_size(rhythm):
-    turned = np.stack([flutter(rhythm, year) for year in YEAR])
+    turned = np.stack([flutter(rhythm, second) for second in SECONDS])
     assert (np.abs(turned) <= np.abs(rhythm[2]) + 1e-6).all()
 
 
 def test_flutter_comes_round_to_the_same_place_each_year(rhythm):
-    assert np.allclose(flutter(rhythm, 0.0), flutter(rhythm, 1.0), atol=1e-4)
+    # the very end of the loop, before the clock wraps, joins up with its start
+    assert np.allclose(flutter(rhythm, 0.0), flutter(rhythm, LOOP - 1e-6), atol=1e-4)
+
+
+@pytest.mark.parametrize("second", [0.0, 7.3, 12.34, 18.9, 19.0])
+def test_flutter_keeps_the_pace_of_the_old_21_second_year_until_the_thaw(rhythm, second):
+    turns, phase, size, _ = rhythm
+    rise = np.sin(2 * np.pi * turns * (second / LEGACY) + phase)
+    old = size * np.clip((rise - 0.85) / (1.0 - 0.85), 0.0, 1.0)
+    assert np.allclose(flutter(rhythm, second), old, atol=1e-6)
 
 
 def test_a_rarer_flutter_moves_fewer_leaves(rhythm):
-    common = np.mean([(flutter(rhythm, year, rare=0.5) != 0).mean() for year in YEAR])
-    rare = np.mean([(flutter(rhythm, year, rare=0.95) != 0).mean() for year in YEAR])
+    common = np.mean([(flutter(rhythm, second, rare=0.5) != 0).mean() for second in SECONDS])
+    rare = np.mean([(flutter(rhythm, second, rare=0.95) != 0).mean() for second in SECONDS])
     assert rare < common / 2
 
 
 # ---- leaves wandering slowly in the light --------------------------------------------
 @pytest.fixture(scope="module")
 def levels():
-    return wander_levels(X, Y, 9, 21)
+    return wander_levels(X, Y, 9, WANDER)
 
 
 def test_wander_levels_give_each_leaf_a_level_at_each_moment_and_its_own_lag(levels):
     steps, lag = levels
     assert steps.dtype == np.float32 and lag.dtype == np.float32
-    assert steps.shape == (21, *X.shape) and lag.shape == X.shape
+    assert steps.shape == (WANDER, *X.shape) and lag.shape == X.shape
     assert steps.min() >= -1.0 and steps.max() <= 1.0
     assert lag.min() >= 0.0 and lag.max() < 1.0
 
 
 def test_wander_comes_round_to_the_same_place_each_year(levels):
-    assert np.allclose(wander(*levels, 0.0), wander(*levels, 1.0), atol=1e-4)
+    # ``wander`` counts in old 21 s years, so the 28 s year is a third longer than one of them
+    assert np.allclose(wander(*levels, 0.0), wander(*levels, LOOP / LEGACY), atol=1e-4)
+
+
+def test_the_moments_of_the_old_year_keep_their_levels_and_lags():
+    old = wander_levels(X, Y, 9, 18)
+    new = wander_levels(X, Y, 9, WANDER)
+    assert np.array_equal(new[0][:18], old[0])
+    assert np.array_equal(new[1], old[1])
+    assert not np.array_equal(new[0][18], new[0][0])  # and the moments added are new ones
 
 
 def test_wander_stays_between_the_levels_it_eases_through(levels):

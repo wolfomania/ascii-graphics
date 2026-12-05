@@ -36,7 +36,7 @@ Y, X = np.mgrid[0:H, 0:W].astype(np.float32)
 SUMMER = np.array([1, 0, 0], np.float32)
 AUTUMN = np.array([0, 1, 0], np.float32)
 WINTER = np.array([0, 0, 1], np.float32)
-LOOPING = ((2.0, 0.0), (4.0, 1.0), (23.0, 0.0))  # up to 1 at 4 s, back to 0 a year after the start
+LOOPING = ((2.0, 0.0), (4.0, 1.0), (30.0, 0.0))  # up to 1 at 4 s, back to 0 a year after the start
 TRACKS = ((WATER_TURN, WATER_COLD), (SHAFT_TURN, SHAFT_COLD))
 LUMA = np.array([0.2126, 0.7152, 0.0722], np.float32)
 ONE_BAND = ((10.0, 0.0, 20.0, 0.0, 0.0, 1.0),)  # columns 10 to 20, straight down, full strength
@@ -75,13 +75,13 @@ def test_track_hits_its_keys_and_joins_them_with_straight_lines():
 
 
 def test_track_repeats_every_year():
-    for t in (0.0, 3.0, 5.5, 12.25, 20.9):
+    for t in (0.0, 3.0, 5.5, 12.25, 20.9, 24.5, 27.9):
         assert track(t + YEAR, LOOPING) == pytest.approx(track(t, LOOPING))
 
 
 def test_track_before_its_first_key_runs_on_from_the_end_of_the_last_year():
-    # at 1 s the track is 22 s into its run, on the way down from 1 at 4 s to 0 at 23 s
-    assert track(1.0, LOOPING) == pytest.approx(1.0 - (22.0 - 4.0) / 19.0)
+    # at 1 s the track is 29 s into its run, on the way down from 1 at 4 s to 0 at 30 s
+    assert track(1.0, LOOPING) == pytest.approx(1.0 - (29.0 - 4.0) / 26.0)
 
 
 def test_year_is_the_length_of_the_scenes_loop():
@@ -106,7 +106,7 @@ def test_each_season_owns_its_part_of_the_year(turn, cold):
 
 @pytest.mark.parametrize(("turn", "cold"), TRACKS)
 def test_season_shares_repeat_every_year(turn, cold):
-    for t in (0.3, 6.1, 13.2, 20.7):
+    for t in (0.3, 6.1, 13.2, 20.7, 23.4, 27.8):
         assert np.allclose(season_mix(t, turn, cold), season_mix(t + YEAR, turn, cold), atol=1e-6)
 
 
@@ -328,13 +328,13 @@ def test_the_scene_lists_every_dot_of_water_with_odds_for_each_season(lakeside):
 
 
 def test_slot_of_counts_tenths_of_a_second_without_rounding_slips():
-    times = (0.0, 0.05, 0.1, 0.3, 0.7, 1.0, 20.9)
-    assert [slot_of(t) for t in times] == [0, 0, 1, 3, 7, 10, 209]
+    times = (0.0, 0.05, 0.1, 0.3, 0.7, 1.0, 20.9, 27.9)
+    assert [slot_of(t) for t in times] == [0, 0, 1, 3, 7, 10, 209, 279]
 
 
 def test_a_year_holds_a_whole_number_of_slots_and_the_slots_repeat():
     assert YEAR / SLOT == pytest.approx(round(YEAR / SLOT))
-    for t in (0.0, 1.3, 9.9, 20.95):
+    for t in (0.0, 1.3, 9.9, 20.95, 27.95):
         assert slot_of(t + YEAR) == slot_of(t)
     assert slot_of(YEAR - 1e-3) == round(YEAR / SLOT) - 1
 

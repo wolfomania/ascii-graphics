@@ -10,6 +10,9 @@ import pytest
 
 from dotscape.scenes import lakeside_strand_maps as maps
 from dotscape.scenes import lakeside_strands as ls
+from dotscape.scenes.lakeside_spring_sap import FINISH, LIME, newborn
+from dotscape.scenes.lakeside_spring_score import unwarp, warp
+from dotscape.scenes.lakeside_time import LEGACY
 
 W = 135
 CROWN_ROW = 40.0
@@ -20,6 +23,7 @@ LETTERS = string.digits + string.ascii_lowercase + string.ascii_uppercase  # bas
 STRAND_MAPS = (maps.STRANDS_WILT, maps.STRANDS_FALL, maps.STRANDS_RETURN)
 BEFORE_WITHER = 5.0  # a second at which every leaf is still on and none has begun to wither
 TOL = 1e-4  # how far, in seconds, a moment may stray from its bounds by rounding alone
+THAW = 19.0  # the second before which the year is exactly the old one
 # the phases of a leaf that is turned furthest at second 0, and of one that is between turns then
 PEAK, REST = np.pi / 2.0, -np.pi / 2.0
 # two maps for the moment tests, which count their letters from second ORIGIN: every dot of row r
@@ -524,7 +528,8 @@ def test_grown_strands_give_one_shade_and_one_top_per_leaf(grown):
     assert set(dots) == {"x", *per_leaf}  # no "fall" any more: each leaf has its moments
     assert all(len(dots[k]) == n for k in per_leaf)
     assert len(shade) == len(top) == n
-    assert dots["tint"].shape == dots["rhythm"].shape == (n, 3)
+    assert dots["tint"].shape == (n, 3)
+    assert dots["rhythm"].shape == (n, 4)  # whole turns, phase, size, and the turns the year lacks
     assert shade.dtype == np.float32
     assert shade.min() >= 0.0 and shade.max() <= 1.0
     assert dots["y"].min() == CROWN_ROW - ls.MASS_ABOVE  # none hang above the skirt's first row
@@ -610,6 +615,8 @@ def test_each_leaf_of_the_skirt_takes_the_moments_mapped_for_the_dot_it_lies_on(
         "returns": (maps.STRANDS_RETURN, maps.STRANDS_RETURN_FROM),
     }
     clear = ls.sky_from(dots["x"][skirt], dots["y"][skirt])  # where the sky shows early, gone early
+    # the thaw is stretched: the latest returns are held to the second that LEAF_LAST plays at
+    last = np.float32(warp("leaf", np.float32(ls.LEAF_LAST)))
     for key, (table, start) in mapped.items():
         letter_seconds = start + ls.TICK * ls.filled(ls.decode(table))[row, col]
         if key != "returns":
@@ -617,7 +624,9 @@ def test_each_leaf_of_the_skirt_takes_the_moments_mapped_for_the_dot_it_lies_on(
                 letter_seconds, clear - (ls.SKY_WILT if key == "wilts" else 0.0)
             )
         seconds = dots[key][skirt]
-        held = seconds < ls.LEAF_LAST  # the latest returns are held back to LEAF_LAST
+        held = seconds < (last if key == "returns" else ls.LEAF_LAST)  # the latest are held back
+        if key == "returns":  # the second of the old year that plays at each new return second
+            seconds = unwarp("leaf", seconds)
         assert within_a_tick_below(seconds[held], letter_seconds[held]).all()
 
 
@@ -646,17 +655,21 @@ def test_every_leaf_grows_back_in_spring_after_the_last_leaf_has_fallen(grown):
 def test_no_leaf_grows_back_after_the_last_second_allowed_and_the_latest_are_held_to_it(grown):
     returns = grown[0]["returns"]
     latest = maps.STRANDS_RETURN_FROM + ls.TICK * ls.decode(maps.STRANDS_RETURN).max()
-    assert ls.LEAF_LAST < ls.YEAR
+    last = np.float32(warp("leaf", np.float32(ls.LEAF_LAST)))  # LEAF_LAST is of the old year
+    assert ls.LEAF_LAST < last < ls.YEAR
     assert latest > ls.LEAF_LAST  # the measured moments go past it...
-    assert returns.max() <= ls.LEAF_LAST
-    assert (returns == np.float32(ls.LEAF_LAST)).any()  # ...so the latest leaves are held to it
+    assert returns.max() <= last
+    assert (returns == last).any()  # ...so the latest leaves are held to it
 
 
 def test_each_leaf_has_a_rhythm_of_whole_turns_a_year_a_phase_and_a_signed_size(grown):
     rhythm = grown[0]["rhythm"]
-    turns, phase, size = rhythm.T
+    turns, phase, size, short = rhythm.T
     assert rhythm.dtype == np.float32
-    assert np.array_equal(turns, np.round(turns)) and turns.min() >= 1.0  # whole: the loop closes
+    assert np.array_equal(turns, np.round(turns)) and turns.min() >= 1.0  # whole in the old year
+    year = turns * ls.YEAR / LEGACY + short  # the turns in the new year, with those it lacks
+    assert np.abs(short).max() <= 0.5 + 1e-6
+    assert np.allclose(year, np.round(year), atol=1e-4)  # whole: the loop closes
     assert phase.min() >= 0.0 and phase.max() <= 2.0 * np.pi + 1e-6
     assert np.abs(size).max() <= 1.0
     assert 0.4 < np.mean(size > 0.0) < 0.6  # about half turn into the light, half into shade
@@ -871,14 +884,15 @@ def coloured(count, **entries):
         "tint": np.zeros((count, 3), np.float32),
         "wilts": np.full(count, 12.0, np.float32),
         "returns": np.full(count, 19.0, np.float32),
-        "rhythm": np.zeros((count, 3), np.float32),
+        "rhythm": np.zeros((count, 4), np.float32),
     }
     return plain | entries
 
 
 def fluttering(*leaves):
-    """The entry that `turning` reads for leaves given as (whole turns a year, phase, size)."""
-    return {"rhythm": np.array(leaves, np.float32)}
+    """The entry that `turning` reads for leaves given as (whole turns a 21 s year, phase, size)
+    and, if the turns do not fit the 28 s year, the turns it lacks of a whole count."""
+    return {"rhythm": np.array([(*leaf, 0.0)[:4] for leaf in leaves], np.float32)}
 
 
 def test_haze_shows_through_a_veiled_leaf_in_summer_and_not_at_all_by_autumn():
@@ -922,14 +936,17 @@ def test_a_withered_leaf_keeps_part_of_its_own_stray_from_the_colour_ramp():
 
 
 def test_a_leaf_that_has_just_grown_back_is_olive_and_ripens_to_its_own_colour_with_age():
-    ripe = ls.FRESH[0] / ls.FRESH[1]  # the age at which none of the olive is left
+    second = FINISH[0]  # before the end of the year forces every leaf to ripen
+    ripe = max(ls.FRESH[0] / ls.FRESH[1], 3.0)  # the age at which no olive or lime is left
     ages = np.array([0.0, 0.35, 0.7, 1.05]) * ripe
     leaf = np.array([[0.2, 0.35, 0.15]] * 4, np.float32)
-    dots = coloured(4, returns=(ls.LEAF_LAST - ages).astype(np.float32))
-    colour = ls.aged_colour(leaf, dots, np.ones(4, bool), ls.LEAF_LAST, 1.0)
+    dots = coloured(4, returns=(second - ages).astype(np.float32))
+    colour = ls.aged_colour(leaf, dots, np.ones(4, bool), second, 1.0)
     olive = np.array(ls.FRESH_COLOURS[0], np.float32) / 255.0
     off = np.abs(colour - leaf).sum(axis=1)  # how far each is from its own colour
-    assert np.allclose(colour[0], leaf[0] + (olive - leaf[0]) * ls.FRESH[0])  # olive at first
+    lime = newborn(0.0, second)[0] * LIME  # a newborn leaf is lime as well
+    first = leaf[0] + (olive - leaf[0]) * ls.FRESH[0]
+    assert np.allclose(colour[0] - lime, first)  # olive at first
     assert off[0] > off[1] > off[2] > 0.0  # and less so with age
     assert np.allclose(colour[3], leaf[3])  # ripe, and not tan: a leaf grown back has not withered
 
@@ -974,8 +991,30 @@ def test_a_leaf_turns_only_now_and_then_and_comes_round_again_as_often_as_it_has
 
     turned = turned_after(0.0)
     assert 0.1 < np.mean(turned != 0.0) < 0.25  # it turns for a fifth of the time or less
-    assert np.allclose(turned_after(ls.YEAR / 9.0), turned, atol=1e-3)  # nine whole turns a year
+    # nine turns of the old 21 s year are twelve whole turns of this one, so none is lacking
+    assert np.allclose(turned_after(ls.YEAR / 12.0), turned, atol=1e-3)
     assert np.allclose(turned_after(ls.YEAR), turned, atol=1e-3)  # and the same a year later
+
+
+def test_a_leaf_whose_turns_do_not_fit_the_year_is_nudged_onto_a_whole_count_after_the_thaw():
+    # Arrange: eight turns of the old year are 10 2/3 of this one: the loop lacks a third
+    short = round(8 * ls.YEAR / LEGACY) - 8 * ls.YEAR / LEGACY
+    dots, on = fluttering((8, 0.4, 0.8, short)), np.ones(1, bool)
+    seconds = np.linspace(0.0, ls.YEAR, 4000, endpoint=False)
+
+    # Act
+    turned = np.array([ls.turning(dots, on, second, 0.0)[0] for second in seconds]) != 0.0
+    bouts = np.count_nonzero(turned & ~np.roll(turned, 1))
+    thaw = seconds < THAW
+    plain = fluttering((8, 0.4, 0.8))  # as the old year had it
+    old = np.array([ls.turning(plain, on, second, 0.0)[0] for second in seconds[thaw]])
+
+    # Assert: eleven whole turns, the first ones exactly the old year's, and the loop closes
+    assert bouts == round(8 * ls.YEAR / LEGACY) == 11
+    assert np.array_equal(old != 0.0, turned[thaw])
+    assert ls.turning(dots, on, ls.YEAR - 1e-6, 0.0)[0] == pytest.approx(
+        ls.turning(dots, on, 0.0, 0.0)[0], abs=1e-3
+    )
 
 
 def test_at_any_second_most_leaves_are_still_and_those_that_turn_do_so_both_ways(grown):
@@ -1005,7 +1044,7 @@ def test_every_leaf_is_turned_as_far_at_the_end_of_the_loop_as_at_its_start(grow
     for turn in (0.0, 1.0):
         start = ls.turning(dots, every, 0.0, turn)
         assert (start != 0.0).any()
-        assert np.allclose(start, ls.turning(dots, every, ls.YEAR, turn), atol=1e-3)
+        assert np.allclose(start, ls.turning(dots, every, ls.YEAR - 1e-6, turn), atol=1e-3)
 
 
 def test_a_leaf_turns_the_same_wherever_it_is_asked_for_and_only_the_leaves_on_are_asked(grown):
@@ -1093,12 +1132,14 @@ def test_edge_tint_scales_with_the_share_and_moves_from_the_summer_tint_to_the_a
 
 
 def with_alpha(alpha, boost):
-    """The entries that `opacity` reads, for leaves of this alpha and boost that wither at 12 s."""
+    """The entries that `opacity` reads, for leaves of this alpha and boost that wither at 12 s and
+    grow back at 19 s."""
     alpha = np.asarray(alpha, np.float32)
     return {
         "alpha": alpha,
         "boost": np.asarray(boost, np.float32),
         "wilts": np.full(len(alpha), 12.0, np.float32),
+        "returns": np.full(len(alpha), 19.0, np.float32),
     }
 
 
@@ -1145,7 +1186,28 @@ def test_a_leaf_that_has_withered_shows_less_of_itself_and_one_grown_back_shows_
     midway = ls.opacity(dots, every, then, 1.0)
     assert (seen * ls.WILT[2] < midway).all() and (midway < seen).all()  # on its way
     assert np.allclose(ls.opacity(dots, every, later, 1.0), seen * ls.WILT[2])  # as far as it goes
-    assert np.allclose(ls.opacity(dots, every, ls.LEAF_LAST, 1.0), seen)  # in spring, none withers
+    full_leaf = float(warp("leaf", ls.LEAF_LAST))  # long after the leaves have come back
+    assert np.allclose(ls.opacity(dots, every, full_leaf, 1.0), seen)  # in spring, none withers
+
+
+def test_a_leaf_that_has_just_grown_back_fades_in_as_it_ripens_to_full_cover():
+    dots = with_alpha(np.full(3, 0.8), [0.0, 1.0, 1.0])
+    every = np.ones(3, bool)
+    returns = float(dots["returns"][0])
+    seen = ls.opacity(dots, every, returns + 5.0, 1.0)  # fully back
+    first, later = (ls.opacity(dots, every, returns + wait, 1.0) for wait in (0.0, 0.2))
+    assert np.allclose(first, 0.0)  # at the second it returns, there is nothing yet
+    assert (0.0 < later).all() and (later < seen).all()  # and it fades in
+    assert np.allclose(ls.opacity(dots, every, returns - 0.5, 1.0), 0.0)  # it is not there before
+
+
+def test_by_the_end_of_the_ripening_every_leaf_has_its_own_colour_whatever_its_age():
+    leaf = np.array([[0.2, 0.35, 0.15]] * 4, np.float32)
+    ages = np.array([0.0, 0.5, 1.5, 4.0])  # born at various times
+    returns = (FINISH[1] - ages).astype(np.float32)
+    dots = coloured(4, returns=returns)
+    colour = ls.aged_colour(leaf, dots, np.ones(4, bool), FINISH[1], 1.0)
+    assert np.allclose(colour, leaf, atol=1e-6)
 
 
 def three_leaves():
@@ -1180,7 +1242,7 @@ def test_once_the_second_passes_the_start_of_spring_only_a_leafs_return_puts_it_
 
 def test_every_leaf_is_on_at_the_start_of_the_loop_and_again_at_its_very_end(grown):
     dots = grown[0]
-    for second in (0.0, ls.LEAF_LAST, ls.YEAR):
+    for second in (0.0, float(warp("leaf", ls.LEAF_LAST)), ls.YEAR):
         assert ls.leaves_on(dots, second).all()
 
 

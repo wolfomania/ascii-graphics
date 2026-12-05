@@ -10,7 +10,11 @@ import math
 import numpy as np
 
 TAU = 2 * math.pi
-LOOP = 21.0  # seconds in one year
+LEGACY = 21.0  # seconds in the year the old tables and turn counts were written for
+LOOP = 28.0  # seconds in one year
+THAW = (
+    19.0  # seconds before which the year is exactly the old one; the whole-turn clocks settle after
+)
 TICK = 0.1  # seconds per step of the maps' times
 
 
@@ -32,6 +36,21 @@ def curve(t, keys):
     return np.interp(np.asarray(t) % LOOP, ts, vs)
 
 
+def settle(t) -> float:
+    """0 up to THAW, then eases to 1 at the year's end, with no slope at either end."""
+    u = np.clip((np.asarray(t, float) % LOOP - THAW) / (LOOP - THAW), 0.0, 1.0)
+    out = u * u * (3.0 - 2.0 * u)
+    return out if out.ndim else float(out)
+
+
+def lag(turns_a_legacy_year: float) -> float:
+    """How many turns the 28 s year is short of a whole count when a turn takes what the
+    old 21 s year gave it (in -1/2 to 1/2); ``settle`` pays it off after THAW."""
+    exact = turns_a_legacy_year * LOOP / LEGACY
+    return round(exact) - exact
+
+
 def turns(t: float, n: float) -> float:
-    """Angle in radians that makes ``n`` turns per year; ``n`` must be whole."""
-    return n * TAU * (t % LOOP) / LOOP
+    """Angle in radians of ``n`` turns per LEGACY year: exactly the old angle until THAW, then
+    nudged by ``lag(n)`` turns so that the LOOP holds a whole number of them."""
+    return n * TAU * (t % LOOP) / LEGACY + TAU * lag(n) * settle(t)

@@ -6,6 +6,7 @@ import pytest
 
 from dotscape.scenes import lakeside_sky as sky
 from dotscape.scenes.lakeside import LOOP, WATER, Lakeside
+from dotscape.scenes.lakeside_spring_score import warp
 
 ROWS, WIDTH = 86, 135
 
@@ -25,7 +26,7 @@ def test_the_loop_matches_the_scene_and_the_water_starts_where_the_far_side_ends
     assert WATER == ROWS
 
 
-@pytest.mark.parametrize("t", np.arange(0.0, 21.0, 0.37))
+@pytest.mark.parametrize("t", np.arange(0.0, LOOP, 0.37))
 def test_season_mix_is_a_float32_set_of_shares_that_adds_up_to_one(t):
     mix = sky.season_mix(t)
     assert mix.dtype == np.float32 and mix.shape == (3,)
@@ -34,7 +35,7 @@ def test_season_mix_is_a_float32_set_of_shares_that_adds_up_to_one(t):
 
 
 def test_season_mix_repeats_every_year():
-    for t in (0.3, 6.1, 13.0, 19.9, 20.7):
+    for t in (0.3, 6.1, 13.0, 19.9, 20.7, 23.4, 27.8):
         assert np.allclose(sky.season_mix(t), sky.season_mix(t + LOOP))
 
 
@@ -55,9 +56,10 @@ def test_winter_comes_in_slower_than_the_water_turns_grey():
 
 
 def test_spring_thaw_hands_winter_back_to_summer_without_autumn():
-    for t in np.arange(19.2, 21.0, 0.1):
+    # the sky's thaw, stretched over the spring: the old 19.2 s to the loop's end
+    for t in np.arange(warp("sky", 19.2), LOOP, 0.1):
         assert sky.season_mix(t)[sky.AUTUMN] == pytest.approx(0.0, abs=1e-6)
-    assert sky.season_mix(20.4)[sky.SUMMER] == pytest.approx(0.74, abs=0.01)
+    assert sky.season_mix(warp("sky", 20.4))[sky.SUMMER] == pytest.approx(0.74, abs=0.01)
 
 
 # ---- the tree line ------------------------------------------------------------------
@@ -144,7 +146,7 @@ def picture(far, season):
     return far.sky_and_hills(SEASON_AT[season], mix)
 
 
-@pytest.mark.parametrize("t", np.arange(0.0, 21.0, 0.37))
+@pytest.mark.parametrize("t", np.arange(0.0, LOOP, 0.37))
 def test_the_sky_colours_are_float32_and_repeat_every_year(t):
     colours = sky.sky_colours(t)
     assert colours.dtype == np.float32 and colours.shape == (4, 3)
@@ -179,13 +181,13 @@ def test_the_sky_at_the_crowns_big_hole_holds_its_colour_while_the_leaves_come_d
 
 
 def test_the_sky_turns_grey_as_spring_comes():
-    _, far_off, _, _ = sky.sky_colours(20.0) * 255
+    _, far_off, _, _ = sky.sky_colours(warp("sky", 20.0)) * 255
     assert np.ptp(far_off) < 10  # a grey with no tint
     summer = sky.sky_colours(2.0) * 255
     assert far_off[1] < summer[1][1] - 10  # far less green than the summer sky
 
 
-@pytest.mark.parametrize("t", np.arange(0.0, 21.0, 0.5))
+@pytest.mark.parametrize("t", np.arange(0.0, LOOP, 0.5))
 def test_the_sky_and_hills_stay_in_range_all_year(far, t):
     out = far.sky_and_hills(t, sky.season_mix(t))
     assert out.min() >= 0.0 and out.max() <= 1.0
@@ -267,10 +269,13 @@ def test_paint_shore_replaces_only_the_tree_dots_and_returns_the_same_canvas(far
     assert np.allclose(img[ROWS:], 0.5)
 
 
-def test_paint_shore_keeps_float32():
+@pytest.mark.parametrize("t", [17.0, 23.0])  # in winter, and while the thaw spreads
+def test_paint_shore_keeps_float32(t):
     far = sky.FarSide(ROWS, WIDTH)
+    mix = sky.season_mix(t)
+    far.sky_and_hills(t, mix)  # the sky is painted first, and tells the shore the moment
     img = np.zeros((ROWS, WIDTH, 3), np.float32)
-    assert far.paint_shore(img, sky.season_mix(17.0)).dtype == np.float32
+    assert far.paint_shore(img, mix).dtype == np.float32
 
 
 # ---- inside the scene -------------------------------------------------------------------
@@ -279,7 +284,7 @@ def test_scene_far_side_matches_its_helpers(lakeside):
     assert np.array_equal(lakeside.tops, lakeside.far.tops)
 
 
-@pytest.mark.parametrize("t", [0.5, 6.0, 13.0, 17.0, 20.0])
+@pytest.mark.parametrize("t", [0.5, 6.0, 13.0, 17.0, 20.0, 23.0, 27.5])
 def test_scene_backdrop_is_the_season_mix_of_the_pictures(lakeside, t):
     img = lakeside.backdrop(t)
     assert img.shape == (162, WIDTH, 3) and img.dtype == np.float32

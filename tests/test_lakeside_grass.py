@@ -9,6 +9,7 @@ from dotscape.scenes.lakeside_grass import (
     SNOW_FROM,
     SNOW_STEP,
     SNOWFIELD,
+    THIN,
     TOP,
     WINTER_LIGHT,
 )
@@ -22,6 +23,8 @@ from dotscape.scenes.lakeside_grass_maps import (
 )
 from dotscape.scenes.lakeside_maps import letters
 from dotscape.scenes.lakeside_snow_maps import SNOW_LIGHT, SNOW_SETTLES, SNOW_THAWS
+from dotscape.scenes.lakeside_spring_ground import MELT, thaw_fields
+from dotscape.scenes.lakeside_time import LOOP
 
 LIGHTS = (GRASS_SUMMER, GRASS_BARE, GRASS_WINTER, SNOW_LIGHT)
 TIMES = (GRASS_TURNS, SNOW_SETTLES, SNOW_THAWS)
@@ -183,17 +186,21 @@ def test_in_spring_the_shade_comes_back_where_it_was(grass):
     assert np.allclose(back[shaded], grass.summer[shaded])
 
 
-def test_each_measured_dot_whitens_and_melts_at_its_own_measured_time(grass):
+def test_each_measured_dot_whitens_at_its_own_measured_time_and_melts_at_its_own_second(grass):
     m = grass.measured
-    settle, thaw = SNOW_FROM
+    settle, _ = SNOW_FROM
     assert np.allclose(grass.settles[m], settle + grass.rows(SNOW_SETTLES)[m] * SNOW_STEP)
-    assert np.allclose(grass.melts[m], thaw + grass.rows(SNOW_THAWS)[m] * SNOW_STEP)
+    # the thaw is no longer measured: its ragged front, from the water's edge, is a field of its own
+    assert np.array_equal(grass.melts, thaw_fields(grass)[0])
+    assert len(np.unique(grass.melts[m])) > m.sum() // 2  # each at a second of its own
 
 
 def test_the_snow_comes_between_13_and_15_and_a_half_seconds_and_goes_before_the_year_ends(grass):
     m = grass.measured
     assert 13.3 <= grass.settles[m].min() <= grass.settles[m].max() <= 15.3
-    assert 19.4 <= grass.melts[m].min() <= grass.melts[m].max() <= 20.8
+    assert MELT[0] - 1e-3 <= grass.melts[m].min() <= grass.melts[m].max() <= MELT[1] + 1e-3
+    assert grass.melts[m].max() + THIN < LOOP  # the last dot is bare before the year turns...
+    assert (grass.snow_cover(LOOP - 0.05) == 0.0).all()  # ...and so is the whole meadow
 
 
 def test_a_dot_is_bare_just_before_its_snow_and_white_just_after(grass):
@@ -205,11 +212,14 @@ def test_a_dot_is_bare_just_before_its_snow_and_white_just_after(grass):
 
 
 def test_a_dot_keeps_its_snow_until_just_before_it_melts(grass):
+    # the melt thins the cover over THIN seconds, half way at the dot's own second
     m = grass.measured
-    for t in (19.8, 20.0, 20.2):
+    for t in (22.0, 22.7, 23.4):
         cover = grass.snow_cover(t)
-        assert (cover[m & (grass.melts > t + 0.2)] > 0.99).all()
-        assert (cover[m & (grass.melts < t - 0.45)] < 0.01).all()
+        waiting, gone = m & (grass.melts > t + 0.31 * THIN), m & (grass.melts < t - 0.65 * THIN)
+        assert waiting.any() and gone.any()  # some dots are still to melt and some are bare
+        assert (cover[waiting] > 0.99).all()
+        assert (cover[gone] < 0.01).all()
 
 
 def test_the_snow_lies_as_white_as_measured(grass):
