@@ -2,13 +2,13 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:video="http://www.google.com/schemas/sitemap-video/1.1">
   <url>
     <loc>https://wolfomania.github.io/ascii-graphics/</loc>
-    <lastmod>2026-12-03</lastmod>
+    <lastmod>2026-12-05</lastmod>
     <video:video>
       <video:thumbnail_loc>https://wolfomania.github.io/ascii-graphics/poster.jpg</video:thumbnail_loc>
-      <video:title>ascii-graphics: a dot-matrix lakeside through summer, autumn and winter</video:title>
-      <video:description>A looping generative animation in 21,870 glowing dots: a willow leans over a lake with a swing on its low limb. Leaves turn and fall in autumn, snow settles and thaws in winter, and the year repeats every 21 seconds.</video:description>
+      <video:title>ascii-graphics: a dot-matrix lakeside through summer, autumn, winter and spring</video:title>
+      <video:description>A looping generative animation in 21,870 glowing dots: a willow leans over a lake with a swing on its low limb. Leaves turn and fall in autumn, snow settles in winter and melts in spring, with ducks, a sun shower and a rainbow, and the year repeats every 28 seconds.</video:description>
       <video:content_loc>https://wolfomania.github.io/ascii-graphics/lakeside.mp4</video:content_loc>
-      <video:duration>21</video:duration>
+      <video:duration>28</video:duration>
       <video:publication_date>2026-12-03T00:00:00+00:00</video:publication_date>
       <video:family_friendly>yes</video:family_friendly>
     </video:video>

@@ -4,15 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ascii-graphics: a relaxing animated ASCII landscape in dot-matrix generative art</title>
-<meta name="description" content="Watch a chill, looping ASCII-style landscape: a willow, a swing and a lake drawn in 21,870 glowing dots, passing through summer, autumn and winter every 21 seconds. Open-source Python, MIT license.">
+<meta name="description" content="Watch a chill, looping ASCII-style landscape: a willow, a swing and a lake drawn in 21,870 glowing dots, passing through summer, autumn, winter and spring every 28 seconds. Open-source Python, MIT license.">
 <link rel="canonical" href="https://wolfomania.github.io/ascii-graphics/">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preload" as="image" href="poster.jpg" fetchpriority="high">
 <meta name="theme-color" content="#000000">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="ascii-graphics">
-<meta property="og:title" content="ascii-graphics: a relaxing animated ASCII landscape, summer to winter">
-<meta property="og:description" content="Open-source dot-matrix generative art: a willow, a swing and a lake in 21,870 glowing dots, looping through summer, autumn and winter every 21 seconds.">
+<meta property="og:title" content="ascii-graphics: a relaxing animated ASCII landscape through four seasons">
+<meta property="og:description" content="Open-source dot-matrix generative art: a willow, a swing and a lake in 21,870 glowing dots, looping through summer, autumn, winter and spring every 28 seconds.">
 <meta property="og:url" content="https://wolfomania.github.io/ascii-graphics/">
 <meta property="og:image" content="https://wolfomania.github.io/ascii-graphics/og.jpg">
 <meta property="og:image:width" content="1280">
@@ -42,12 +42,12 @@
     {
       "@type": "VideoObject",
       "@id": "https://wolfomania.github.io/ascii-graphics/#video",
-      "name": "ascii-graphics: a dot-matrix lakeside through summer, autumn and winter",
-      "description": "A looping generative animation in 21,870 glowing dots: a willow leans over a lake with a swing on its low limb. Leaves turn and fall in autumn, snow settles and thaws in winter, and the year repeats every 21 seconds.",
+      "name": "ascii-graphics: a dot-matrix lakeside through summer, autumn, winter and spring",
+      "description": "A looping generative animation in 21,870 glowing dots: a willow leans over a lake with a swing on its low limb. Leaves turn and fall in autumn, snow settles in winter and melts in spring, with ducks, a sun shower and a rainbow, and the year repeats every 28 seconds.",
       "thumbnailUrl": ["https://wolfomania.github.io/ascii-graphics/poster.jpg", "https://wolfomania.github.io/ascii-graphics/og.jpg"],
       "contentUrl": "https://wolfomania.github.io/ascii-graphics/lakeside.mp4",
       "uploadDate": "2026-12-03",
-      "duration": "PT21S",
+      "duration": "PT28S",
       "width": 720,
       "height": 864,
       "genre": "Generative art",
@@ -73,11 +73,11 @@
 /* VOICE occasion, hushed: an ambient artwork shown with its gallery label
    IDEA a gallery wall: the black screen playing the work, the wall label beside it
    PICTURE the loop itself, large on black, with a season timeline of dots under it
-   COLOUR black screen; white wall, near-black ink; season colours lime #b5dc5a, orange #f2803a, ice #d4ecf7
+   COLOUR black screen; white wall, near-black ink; season colours lime #b5dc5a, orange #f2803a, ice #d4ecf7, blossom #f2a7c3
    TYPE DotGothic16 wordmark + Geist text, Geist Mono for commands and the ASCII frame
    LAYOUT laptop: screen left, sticky and full height; title, label, actions and answers right.
           Phone: title, then the screen, then the label and answers (the same order as the source) */
-:root{color-scheme:light dark;--wall:light-dark(#ffffff,#0c0c0c);--ink:light-dark(#111111,#ecebe8);--mut:light-dark(#5a5a5a,#a3a19c);--rule:light-dark(#e5e5e2,#262626);--panel:light-dark(#f4f4f1,#161616);--summer:#b5dc5a;--autumn:#f2803a;--winter:#d4ecf7}
+:root{color-scheme:light dark;--wall:light-dark(#ffffff,#0c0c0c);--ink:light-dark(#111111,#ecebe8);--mut:light-dark(#5a5a5a,#a3a19c);--rule:light-dark(#e5e5e2,#262626);--panel:light-dark(#f4f4f1,#161616);--summer:#b5dc5a;--autumn:#f2803a;--winter:#d4ecf7;--spring:#f2a7c3}
 *{box-sizing:border-box;min-width:0}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--wall);color:var(--ink);font:17px/1.6 Geist,system-ui,sans-serif;overflow-x:clip}
@@ -91,13 +91,13 @@ code,kbd,textarea{font-family:'Geist Mono',ui-monospace,Menlo,monospace}
 .screen{background:#000;color:#f4f4f1;display:flex;align-items:center;justify-content:center;padding:clamp(16px,3vw,40px) 16px}
 .work{margin:0;width:min(100%,calc(68svh * 0.8333));display:grid;gap:14px}
 .work video{display:block;width:100%;height:auto;aspect-ratio:720/864;background:#000}
-.year{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;gap:10px;align-items:end}
+.year{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) auto;gap:10px;align-items:end}
 .season{font-size:14px;color:#8b8b86;line-height:1.2}
 .season b{display:block;font-weight:500;color:#cfcfca}
 .season i{display:block;height:6px;margin-bottom:7px;border-radius:3px;background:radial-gradient(circle,var(--c) 0 2px,transparent 2.6px) 0 0/7px 6px repeat-x;opacity:.28}
 .season.on i{opacity:1}
 .season.on b{color:var(--c)}
-.season[data-s="0"]{--c:var(--summer)}.season[data-s="1"]{--c:var(--autumn)}.season[data-s="2"]{--c:var(--winter)}
+.season[data-s="0"]{--c:var(--summer)}.season[data-s="1"]{--c:var(--autumn)}.season[data-s="2"]{--c:var(--winter)}.season[data-s="3"]{--c:var(--spring)}
 .toggle{appearance:none;border:1px solid #4a4a46;background:none;color:#f4f4f1;font:inherit;font-size:14px;border-radius:999px;padding:0 14px;min-height:40px;cursor:pointer}
 .toggle:hover{border-color:#9a9a94}
 .toggle:focus-visible,.btn:focus-visible,.tab:focus-visible,.copy:focus-visible,.open a:focus-visible{outline:2px solid var(--autumn);outline-offset:2px}
@@ -135,6 +135,7 @@ textarea{width:100%;min-height:17em;resize:vertical;font-size:14px;line-height:1
 .open{margin:12px 0 0;font-size:15px;color:var(--mut)}
 .open a{color:var(--ink);font-weight:500}
 footer{margin-top:40px;font-size:15px;color:var(--mut)}
+@media(max-width:360px){.year{gap:10px 8px}.toggle{grid-column:1/-1;justify-self:end}}
 @media(min-width:900px){
   .page{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);grid-template-rows:auto 1fr}
   .screen{grid-column:1;grid-row:1/3;position:sticky;top:0;height:100svh;align-self:start}
@@ -168,19 +169,20 @@ footer{margin-top:40px;font-size:15px;color:var(--mut)}
   <header class="intro">
     <div class="inner">
       <h1><span class="mark">ascii-graphics</span>A relaxing animated ASCII landscape in dot-matrix generative art</h1>
-      <p class="lead">ascii-graphics is a chill, looping lakeside drawn in glowing dots: a willow leans over a lake with a swing on its low limb, and summer, autumn and winter pass every 21 seconds. Its open-source Python app, dotscape, computes every frame as 21,870 dots on a 135 × 162 grid.</p>
+      <p class="lead">ascii-graphics is a chill, looping lakeside drawn in glowing dots: a willow leans over a lake with a swing on its low limb, and summer, autumn, winter and spring pass every 28 seconds. Its open-source Python app, dotscape, computes every frame as 21,870 dots on a 135 × 162 grid.</p>
     </div>
   </header>
 
   <section class="screen" aria-label="The animation">
     <figure class="work">
-      <video id="loop" autoplay muted loop playsinline preload="auto" poster="poster.jpg" width="720" height="864" aria-label="Dot-matrix animation: a willow over a lake with a swing, through summer, autumn and winter">
+      <video id="loop" autoplay muted loop playsinline preload="auto" poster="poster.jpg" width="720" height="864" aria-label="Dot-matrix animation: a willow over a lake with a swing, through summer, autumn, winter and spring">
         <source src="lakeside.mp4" type="video/mp4">
       </video>
       <figcaption class="year">
         <span class="season on" data-s="0"><i></i><b>Summer</b>0–7 s</span>
         <span class="season" data-s="1"><i></i><b>Autumn</b>7–14 s</span>
         <span class="season" data-s="2"><i></i><b>Winter</b>14–21 s</span>
+        <span class="season" data-s="3"><i></i><b>Spring</b>21–28 s</span>
         <button class="toggle" id="toggle" type="button" aria-pressed="false">Pause</button>
       </figcaption>
     </figure>
@@ -191,14 +193,14 @@ footer{margin-top:40px;font-size:15px;color:var(--mut)}
       <dl class="label">
         <dt>Medium</dt><dd>Generative animation, Python and numpy</dd>
         <dt>Grid</dt><dd>135 × 162 dots, 30 frames a second</dd>
-        <dt>Loop</dt><dd>21 seconds: summer, autumn, winter</dd>
+        <dt>Loop</dt><dd>28 seconds: summer, autumn, winter, spring</dd>
         <dt>License</dt><dd>MIT, open source</dd>
       </dl>
 
       <div class="actions">
         <button class="btn primary" type="button" id="copy-agent" data-cta="copy_prompt_top">Copy a prompt for your agent</button>
         <a class="btn" href="https://github.com/wolfomania/ascii-graphics" data-cta="view_github">View on GitHub</a>
-        <a class="btn" href="https://github.com/wolfomania/ascii-graphics/releases/download/v0.1.0/lakeside_round.mp4" data-cta="download_mp4">Download the MP4 (9 MB)</a>
+        <a class="btn" href="lakeside.mp4" download data-cta="download_mp4">Download the MP4 (6 MB)</a>
       </div>
       <p class="status" id="status" role="status"></p>
 
@@ -258,12 +260,12 @@ footer{margin-top:40px;font-size:15px;color:var(--mut)}
         </section>
         <section id="how">
           <h2>How does it work?</h2>
-          <p>Python and numpy compute every frame from scratch, and a renderer draws each of the 21,870 cells as a round, glowing dot. A 21-second clock drives keyframed tracks for the light, the water and the swing, and maps stored as rows of letters in the source decide where leaves fall and snow settles. Nothing is drawn from images or video, and every moment of the loop renders the same live and in the exported MP4.</p>
+          <p>Python and numpy compute every frame from scratch, and a renderer draws each of the 21,870 cells as a round, glowing dot. A 28-second clock drives keyframed tracks for the light, the water and the swing, and maps stored as rows of letters in the source decide where leaves fall and snow settles. Nothing is drawn from images or video, and every moment of the loop renders the same live and in the exported MP4.</p>
         </section>
         <section id="run-it">
           <h2>How do I run it?</h2>
           <p>Install uv, then run the command above; it opens the lakeside in its own window. Space pauses, the arrow keys seek and q quits.</p>
-          <p>From a clone, <code>uv run dotscape</code> plays the scene, <code>uv run dotscape render lakeside.mp4</code> exports the 21-second loop at 720 × 864 (with ffmpeg installed), and <code>uv run dotscape --shape round render round.mp4</code> fades the corners into black.</p>
+          <p>From a clone, <code>uv run dotscape</code> plays the scene, <code>uv run dotscape render lakeside.mp4</code> exports the 28-second loop at 720 × 864 (with ffmpeg installed), and <code>uv run dotscape --shape round render round.mp4</code> fades the corners into black.</p>
         </section>
         <section id="own-scene">
           <h2>Can I make my own scene or add it to my project?</h2>
@@ -317,7 +319,7 @@ Done when:
 Where: [page, screen or component, and its size]
 
 Context: read its README.md. Pick the lighter of these two options for my stack, and tell me which before you edit anything:
-1. Embed an exported loop as a muted, looping, playsinline video. Export it with \`uvx --from git+${REPO} dotscape --shape round --background "#rrggbb" render loop.mp4\`, using my page colour (720 × 864 pixels, 21 seconds; needs uv and ffmpeg).
+1. Embed an exported loop as a muted, looping, playsinline video. Export it with \`uvx --from git+${REPO} dotscape --shape round --background "#rrggbb" render loop.mp4\`, using my page colour (720 × 864 pixels, 28 seconds; needs uv and ffmpeg).
 2. Install the package from Git. dotscape.scenes.get_scene("lakeside").draw(t) returns a (162, 135, 3) float32 RGB canvas, and dotscape.render.compositor.Compositor turns it into dotted pygame-ce frames; cmd_still in src/dotscape/cli.py shows the calls.
 
 Constraints: add no other dependencies, and keep the MIT notice with any code you copy.
@@ -354,8 +356,8 @@ async function copy(text, done) {
 }
 
 function tick() {
-  const t = video.currentTime % 21;
-  const now = Math.min(2, Math.floor(t / 7));
+  const t = video.currentTime % 28;
+  const now = Math.min(3, Math.floor(t / 7));
   seasons.forEach((s, i) => s.classList.toggle('on', i === now));
   if (!video.paused) requestAnimationFrame(tick);
 }
