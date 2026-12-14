@@ -570,8 +570,8 @@ openPanelFor(location.hash);
 setVariant('similar');
 
 // Background music: off on every visit, and nothing downloads until the first click.
-// December Lights, 2 min 8 s. It ends in a fade-out and a second of silence, so the whole track loops.
-const MUSIC_URL = 'music/december-lights.mp3';
+// Stillwater spans four 28-second cycles of the lakeside animation.
+const MUSIC_URL = 'music/stillwater.mp3';
 const MUSIC_GAIN = 0.6, FADE_IN = 2, FADE_OUT = 0.8; // gain, then seconds
 const music = $('#music');
 let wantOn = false, ctx = null, gain = null, source = null, buffer = null, loading = null, fadeTimer = 0, lastRamp = null;
@@ -640,7 +640,7 @@ async function startMusic() {
       source.buffer = buffer;
       source.loop = true;
       source.connect(gain);
-      source.start(0, 0);
+      source.start(0, video.currentTime % 28); // Enter the score at the current season.
     }
     fadeTo(MUSIC_GAIN, FADE_IN);
   } catch (e) { musicFailed(); }
